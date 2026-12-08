@@ -116,6 +116,11 @@ func JoinMembershipExpiry(req *JoinRequest, validity time.Duration, issuerExpiry
 
 // ContractTier returns the tier a contract grants. It returns false unless the
 // contract carries exactly one tier permit.
+//
+// It reads only the action of each permit: a delegable or constrained tier
+// permit still names its tier, and a permit that names no tier is skipped. A
+// caller that admits only the permit NewMembership builds also checks the
+// permit's Delegation and Constraints.
 func ContractTier(c *auth.Contract) (Tier, bool) {
 	if c == nil {
 		return "", false

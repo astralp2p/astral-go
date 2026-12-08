@@ -131,6 +131,26 @@ func TestContractTierIgnoresOtherPermits(t *testing.T) {
 	}
 }
 
+// TestContractTierIgnoresDelegableOrConstrainedPermit pins that ContractTier
+// reads only the permit action: a delegable or constrained tier permit still
+// names its tier. Permit.Allows refuses the constrained one
+// (TestTierActionsRefuseConstrainedPermits).
+func TestContractTierIgnoresDelegableOrConstrainedPermit(t *testing.T) {
+	for name, change := range map[string]func(p *auth.Permit){
+		"delegable":   func(p *auth.Permit) { p.Delegation = 1 },
+		"constrained": func(p *auth.Permit) { p.Constraints = constrained(astral.NewString8("some later narrowing")) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := mustMembership(t, astral.GenerateIdentity(), astral.GenerateIdentity(), TierTrusted, nil)
+			change(c.Permits[0])
+
+			if tier, ok := ContractTier(c); !ok || tier != TierTrusted {
+				t.Fatalf("got %v, %v; want trusted", tier, ok)
+			}
+		})
+	}
+}
+
 // TestMembershipSignableTextNamesTier pins the line a text signer such as a
 // Coldcard shows for each tier: the tier word, never a bare permit count, so
 // the user sees which tier a signature grants.
