@@ -8,14 +8,15 @@ import (
 )
 
 // Tier is a swarm member's tier. A membership contract carries it as one permit
-// (see NewMembership). The wire carries the word itself, so JSON and a signer's
-// display show it as written here. The zero value "" is never valid.
+// (see NewMembership). Only the user adds nodes, at every tier. The wire carries
+// the word itself, so JSON and a signer's display show it as written here. The
+// zero value "" is never valid.
 type Tier astral.String8
 
 const (
 	TierMember           Tier = "member"            // connectivity and swarm sync; adds nobody
-	TierTrusted          Tier = "trusted"           // adds members
-	TierPrivilegedMember Tier = "privileged_member" // acts for the user except expel
+	TierTrusted          Tier = "trusted"           // sees files; adds nobody
+	TierPrivilegedMember Tier = "privileged_member" // acts for the user except adding and expelling nodes
 )
 
 // Tiers lists every valid Tier, lowest first.
