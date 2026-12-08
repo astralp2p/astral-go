@@ -13,13 +13,14 @@ import (
 // declared constants.
 
 // Tier is a swarm member's tier, fixed at join (D8). A membership contract
-// carries it as one permit (see NewMembership).
+// carries it as one permit (see NewMembership). Only the user adds nodes, at
+// every tier.
 type Tier astral.String8
 
 const (
 	TierMember           Tier = "member"            // connectivity and SwarmState sync; adds nobody
-	TierTrusted          Tier = "trusted"           // adds Members and approves Member-tier JoinRequests (D5)
-	TierPrivilegedMember Tier = "privileged_member" // acts for the user except expel; signed by the user key (D2)
+	TierTrusted          Tier = "trusted"           // sees files; adds nobody
+	TierPrivilegedMember Tier = "privileged_member" // acts for the user except adding and expelling nodes
 )
 
 // Tiers lists every valid Tier, lowest first.
