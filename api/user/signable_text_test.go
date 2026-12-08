@@ -30,6 +30,8 @@ func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
 
 	rows := map[string]crypto.SignableTextObject{
 		"expulsion":     &Expulsion{Issuer: issuer, Subject: subject, ExpelledAt: latest},
+		"approval":      &Approval{Issuer: issuer, RequestID: widestRequestID()},
+		"decline":       &Decline{Issuer: issuer, RequestID: widestRequestID()},
 		"expel request": &ExpelRequest{FiledBy: issuer, Subject: subject, Timeout: latest},
 		"join request":  &JoinRequest{Joiner: subject, Carrier: issuer, Tier: TierPrivilegedMember, Timeout: latest},
 		"join request, invalid tier": &JoinRequest{
