@@ -3,6 +3,7 @@ package user
 import (
 	"bytes"
 	"errors"
+	"io"
 	"testing"
 
 	"github.com/astralp2p/astral-go/api/auth"
@@ -115,5 +116,32 @@ func TestReadClientReturnsTheRefusal(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].err == nil {
 		t.Fatalf("got %d answers; want the refusal once", len(got))
+	}
+}
+
+// The target answers the first ID and closes the stream before its eos: got
+// sees that answer, and the call says the batch was cut rather than whole.
+func TestReadClientReportsACutBatch(t *testing.T) {
+	entry := astral.NewString8("entry a")
+	ids := []*astral.ObjectID{objectID(t, entry), objectID(t, astral.NewString8("entry b"))}
+	c := clientForOp(t, "user.read_swarm_state_entry", func(_ *astral.Context, q *routing.IncomingQuery, _ readArgs) error {
+		ch := q.Accept()
+		defer ch.Close()
+		if _, err := ch.Receive(); err != nil {
+			return err
+		}
+		return ch.Send(entry)
+	})
+
+	var got []answer
+	err := c.ReadSwarmStateEntries(astral.NewContext(nil), ids, collectAnswers(&got))
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("err = %v; want %v", err, io.ErrUnexpectedEOF)
+	}
+	if len(got) != 1 || got[0].err != nil {
+		t.Fatalf("got %d answers; want the first entry once", len(got))
+	}
+	if s, ok := got[0].entry.(*astral.String8); !ok || *s != *entry {
+		t.Fatalf("answer 0 = %#v; want %v", got[0].entry, entry)
 	}
 }
