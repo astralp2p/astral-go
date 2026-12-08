@@ -48,34 +48,33 @@ func TestNewMembershipCarriesRequestID(t *testing.T) {
 	}
 }
 
-func TestNewMembershipRejectsInvalidTier(t *testing.T) {
-	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
-
-	for _, tier := range []Tier{"", "owner", "Member", "privileged"} {
-		if c, err := NewMembership(issuer, subject, tier, nil, time.Hour); err == nil {
-			t.Fatalf("tier %q: got %+v, want an error", tier, c)
-		}
-	}
-}
-
-func TestNewMembershipRejectsMissingPartiesAndDuration(t *testing.T) {
+func TestNewMembershipRejectsInvalidInput(t *testing.T) {
 	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
 
 	for _, tc := range []struct {
 		name            string
 		issuer, subject *astral.Identity
+		tier            Tier
 		duration        time.Duration
 	}{
-		{"nil issuer", nil, subject, time.Hour},
-		{"nil subject", issuer, nil, time.Hour},
-		{"zero issuer", &astral.Identity{}, subject, time.Hour},
-		{"zero subject", issuer, &astral.Identity{}, time.Hour},
-		{"zero duration", issuer, subject, 0},
-		{"negative duration", issuer, subject, -time.Hour},
+		{"nil issuer", nil, subject, TierMember, time.Hour},
+		{"nil subject", issuer, nil, TierMember, time.Hour},
+		{"zero issuer", &astral.Identity{}, subject, TierMember, time.Hour},
+		{"zero subject", issuer, &astral.Identity{}, TierMember, time.Hour},
+		{"empty tier", issuer, subject, "", time.Hour},
+		{"unknown tier", issuer, subject, "owner", time.Hour},
+		{"tier in another case", issuer, subject, "Member", time.Hour},
+		{"tier prefix", issuer, subject, "privileged", time.Hour},
+		{"zero duration", issuer, subject, TierMember, 0},
+		{"negative duration", issuer, subject, TierMember, -time.Hour},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if c, err := NewMembership(tc.issuer, tc.subject, TierMember, nil, tc.duration); err == nil {
+			c, err := NewMembership(tc.issuer, tc.subject, tc.tier, nil, tc.duration)
+			if err == nil {
 				t.Fatalf("got %+v, want an error", c)
+			}
+			if c != nil {
+				t.Fatalf("got %+v with error %v, want no contract", c, err)
 			}
 		})
 	}
