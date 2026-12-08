@@ -9,8 +9,9 @@ import (
 
 // Tier is a swarm member's tier. A membership contract carries it as one permit
 // (see NewMembership). Only the user adds nodes, at every tier. The wire carries
-// the word itself, so JSON and a signer's display show it as written here. The
-// zero value "" is never valid.
+// the word itself, so JSON shows it as written here, and a membership's
+// signable text names the tier by this word (see MemberAction). The zero value
+// "" is never valid.
 type Tier astral.String8
 
 const (

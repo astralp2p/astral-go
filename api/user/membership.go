@@ -15,8 +15,8 @@ import (
 // (NewNodeContract), which it does not replace.
 
 // MemberAction, TrustedAction and PrivilegedMemberAction are the tier permits.
-// They carry no fields beyond auth.Action and evaluate no constraints, so a tier
-// permit with constraints is refused (see SeeSwarmAction).
+// Each names its tier in a contract's signable text (auth.PermitWorder), so a
+// Coldcard shows e.g. "privileged_member".
 type MemberAction struct{ auth.Action }
 type TrustedAction struct{ auth.Action }
 type PrivilegedMemberAction struct{ auth.Action }
@@ -24,6 +24,13 @@ type PrivilegedMemberAction struct{ auth.Action }
 func (MemberAction) ObjectType() string           { return "mod.user.member_action" }
 func (TrustedAction) ObjectType() string          { return "mod.user.trusted_action" }
 func (PrivilegedMemberAction) ObjectType() string { return "mod.user.privileged_member_action" }
+
+func (MemberAction) PermitWord() string           { return string(TierMember) }
+func (TrustedAction) PermitWord() string          { return string(TierTrusted) }
+func (PrivilegedMemberAction) PermitWord() string { return string(TierPrivilegedMember) }
+
+// The tier actions carry no fields beyond auth.Action and evaluate no
+// constraints, so a tier permit with constraints is refused (see SeeSwarmAction).
 
 func (a MemberAction) WriteTo(w io.Writer) (int64, error)      { return astral.Objectify(&a).WriteTo(w) }
 func (a *MemberAction) ReadFrom(r io.Reader) (int64, error)    { return astral.Objectify(a).ReadFrom(r) }

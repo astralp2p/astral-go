@@ -2,6 +2,7 @@ package user
 
 import (
 	"bytes"
+	"encoding/hex"
 	"testing"
 	"time"
 
@@ -130,6 +131,88 @@ func TestContractTierIgnoresOtherPermits(t *testing.T) {
 	}
 }
 
+// TestMembershipSignableTextNamesTier pins the line a text signer such as a
+// Coldcard shows for each tier: the tier word, never a bare permit count, so
+// the user sees which tier a signature grants.
+func TestMembershipSignableTextNamesTier(t *testing.T) {
+	const issuer, subject = goldenIssuer, goldenSubject
+	for _, tc := range []struct {
+		tier Tier
+		want string
+	}{
+		{TierMember, issuer + " grants " + subject + " member depth 0 until 2027-12-08 00:00:00"},
+		{TierTrusted, issuer + " grants " + subject + " trusted depth 0 until 2027-12-08 00:00:00"},
+		{TierPrivilegedMember, issuer + " grants " + subject + " privileged_member depth 0 until 2027-12-08 00:00:00"},
+	} {
+		t.Run(tc.tier.String(), func(t *testing.T) {
+			c := mustMembership(t, mustIdentity(t, issuer), mustIdentity(t, subject), tc.tier, sampleRequestID())
+			c.ExpiresAt = astral.Time(time.Date(2027, 12, 8, 0, 0, 0, 0, time.UTC))
+
+			if got := c.SignableText(); got != tc.want {
+				t.Fatalf("signable text:\n got %q\nwant %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestTierWireNamesMatchMain pins what the interim and main lines must agree
+// on: the four tier type names, their encodings and the tier words. The
+// vectors were written by astral-go main cff1c5d1; a rename in either line
+// fails here.
+func TestTierWireNamesMatchMain(t *testing.T) {
+	action := auth.Action{Nonce: 0x0102030405060708, ActorID: mustIdentity(t, goldenIssuer)}
+	tier := TierPrivilegedMember
+
+	for _, tc := range []struct {
+		obj     astral.Object
+		name    string
+		encoded string
+	}{
+		{&MemberAction{action}, "mod.user.member_action",
+			"166d6f642e757365722e6d656d6265725f616374696f6e0102030405060708010279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"},
+		{&TrustedAction{action}, "mod.user.trusted_action",
+			"176d6f642e757365722e747275737465645f616374696f6e0102030405060708010279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"},
+		{&PrivilegedMemberAction{action}, "mod.user.privileged_member_action",
+			"216d6f642e757365722e70726976696c656765645f6d656d6265725f616374696f6e0102030405060708010279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"},
+		{&tier, "mod.user.tier",
+			"0d6d6f642e757365722e746965721170726976696c656765645f6d656d626572"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.obj.ObjectType(); got != tc.name {
+				t.Fatalf("object type: got %v, want %v", got, tc.name)
+			}
+			b, err := astral.EncodeBytes(tc.obj)
+			if err != nil {
+				t.Fatalf("encode: %v", err)
+			}
+			if got := hex.EncodeToString(b); got != tc.encoded {
+				t.Fatalf("encoding:\n got %v\nwant %v", got, tc.encoded)
+			}
+			decoded, _, err := astral.Decode(bytes.NewReader(b))
+			if err != nil {
+				t.Fatalf("decode by type name: %v", err)
+			}
+			if again, err := astral.EncodeBytes(decoded); err != nil || !bytes.Equal(again, b) {
+				t.Fatalf("decoded %T encodes to %x, %v", decoded, again, err)
+			}
+		})
+	}
+
+	for word, tr := range map[string]Tier{"member": TierMember, "trusted": TierTrusted, "privileged_member": TierPrivilegedMember} {
+		if string(tr) != word {
+			t.Fatalf("tier word: got %q, want %q", tr, word)
+		}
+		if w, ok := astral.New(tr.Action()).(auth.PermitWorder); !ok || w.PermitWord() != word {
+			t.Fatalf("%v does not name itself %q in a signable text", tr.Action(), word)
+		}
+	}
+
+	j, err := TierTrusted.MarshalJSON()
+	if err != nil || string(j) != `"trusted"` {
+		t.Fatalf("json: got %s, %v; want \"trusted\"", j, err)
+	}
+}
+
 func TestMembershipContractEncodingRoundTrip(t *testing.T) {
 	for _, tier := range Tiers {
 		t.Run(tier.String(), func(t *testing.T) {
@@ -229,6 +312,21 @@ func mustMembership(t *testing.T, issuer, subject *astral.Identity, tier Tier, r
 		t.Fatalf("new membership: %v", err)
 	}
 	return c
+}
+
+// goldenIssuer and goldenSubject are the secp256k1 generator G and 2G.
+const (
+	goldenIssuer  = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+	goldenSubject = "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+)
+
+func mustIdentity(t *testing.T, s string) *astral.Identity {
+	t.Helper()
+	id, err := astral.ParseIdentity(s)
+	if err != nil {
+		t.Fatalf("parse identity: %v", err)
+	}
+	return id
 }
 
 func sampleRequestID() *astral.ObjectID {
