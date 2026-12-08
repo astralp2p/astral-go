@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/api/crypto"
 	"github.com/astralp2p/astral-go/astral"
 )
@@ -36,6 +37,10 @@ func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
 		"join request":  &JoinRequest{Joiner: subject, Carrier: issuer, Tier: TierPrivilegedMember, Timeout: latest},
 		"join request, invalid tier": &JoinRequest{
 			Joiner: subject, Carrier: issuer, Tier: Tier(strings.Repeat("x", 255)), Timeout: latest,
+		},
+		"contract proposal": &ContractProposal{
+			Contract:   &auth.Contract{Issuer: issuer, Subject: subject, ExpiresAt: latest, RequestID: sampleRequestID()},
+			ProposedBy: issuer,
 		},
 	}
 	for _, tier := range Tiers {
