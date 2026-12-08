@@ -41,13 +41,7 @@ func (e *Expulsion) ReadFrom(src io.Reader) (int64, error) { return astral.Objec
 func (e Expulsion) MarshalJSON() ([]byte, error)  { return astral.Objectify(&e).MarshalJSON() }
 func (e *Expulsion) UnmarshalJSON(b []byte) error { return astral.Objectify(e).UnmarshalJSON(b) }
 
-func (e *Expulsion) SignableHash() []byte {
-	id, err := astral.ResolveObjectID(e)
-	if err != nil {
-		return nil
-	}
-	return id.Hash[:]
-}
+func (e *Expulsion) SignableHash() []byte { return signableHash(e) }
 
 func (e *Expulsion) SignableText() string {
 	return fmt.Sprintf("%s expels %s from the swarm", e.Issuer.String(), e.Subject.String())

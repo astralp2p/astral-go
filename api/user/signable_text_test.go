@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/astralp2p/astral-go/api/crypto"
 	"github.com/astralp2p/astral-go/astral"
 )
 
@@ -25,13 +26,9 @@ func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
 	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
 	latest := astral.Time(time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC))
 
-	contractRequest := &ContractRequest{FiledBy: issuer, Identity: subject, Timeout: latest}
-
-	rows := map[string]string{
-		"expulsion": (&Expulsion{Issuer: issuer, Subject: subject, ExpelledAt: latest}).SignableText(),
-		// the codec writes the permit count as a uint32
-		"contract request": contractRequestText(contractRequest, math.MaxUint32),
-		"expel request":    (&ExpelRequest{FiledBy: issuer, Subject: subject, Timeout: latest}).SignableText(),
+	rows := map[string]crypto.SignableTextObject{
+		"expulsion":     &Expulsion{Issuer: issuer, Subject: subject, ExpelledAt: latest},
+		"expel request": &ExpelRequest{FiledBy: issuer, Subject: subject, Timeout: latest},
 	}
 	for _, tier := range Tiers {
 		c, err := NewMembership(issuer, subject, tier, sampleRequestID(), time.Hour)
@@ -39,19 +36,37 @@ func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
 			t.Fatalf("membership %v: %v", tier, err)
 		}
 		c.ExpiresAt = latest
-		rows["membership "+tier.String()] = c.SignableText()
+		rows["membership "+tier.String()] = c
 	}
 
-	for name, text := range rows {
-		t.Run(name, func(t *testing.T) {
-			for i := 0; i < len(text); i++ {
-				if text[i] >= 0x80 {
-					t.Fatalf("byte %d of %q is not ASCII", i, text)
-				}
-			}
-			if n := commitmentPrefixLen + len(text); n > textSignerLimit {
-				t.Fatalf("signed message is %d bytes, over %d: %q", n, textSignerLimit, text)
-			}
-		})
+	// textRows holds the texts of inputs too big to build as an object.
+	textRows := map[string]string{
+		// the codec writes the permit count as a uint32, so it prints in at
+		// most 10 digits. math.MaxInt32 has as many and fits a 32-bit int.
+		"contract request, most permits": contractRequestText(
+			&ContractRequest{FiledBy: issuer, Identity: subject, Timeout: latest}, math.MaxInt32),
 	}
+
+	for name, obj := range rows {
+		checkSignableText(t, name, obj.SignableText())
+	}
+	for name, text := range textRows {
+		checkSignableText(t, name, text)
+	}
+}
+
+// checkSignableText checks that text is ASCII and that the message a text
+// signer signs for it is within textSignerLimit.
+func checkSignableText(t *testing.T, name, text string) {
+	t.Helper()
+	t.Run(name, func(t *testing.T) {
+		for i := 0; i < len(text); i++ {
+			if text[i] >= 0x80 {
+				t.Fatalf("byte %d of %q is not ASCII", i, text)
+			}
+		}
+		if n := commitmentPrefixLen + len(text); n > textSignerLimit {
+			t.Fatalf("signed message is %d bytes, over %d: %q", n, textSignerLimit, text)
+		}
+	})
 }
