@@ -14,8 +14,8 @@ import (
 type Tier astral.String8
 
 const (
-	TierMember           Tier = "member"            // connectivity and swarm sync; adds nobody
-	TierTrusted          Tier = "trusted"           // sees files; adds nobody
+	TierMember           Tier = "member"            // connectivity and swarm sync
+	TierTrusted          Tier = "trusted"           // sees files
 	TierPrivilegedMember Tier = "privileged_member" // acts for the user except adding and expelling nodes
 )
 
