@@ -10,6 +10,9 @@ import (
 // SwarmMembershipAction is the permit type embedded in node contracts; its
 // ObjectType string is what IsNodeContract checks to identify a valid swarm
 // membership contract.
+//
+// Deprecated: a membership replaces the node contract and carries a tier
+// permit instead (MemberAction, TrustedAction, PrivilegedMemberAction).
 type SwarmMembershipAction struct {
 	auth.Action
 }

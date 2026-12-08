@@ -11,8 +11,8 @@ import (
 )
 
 // A membership is an auth.Contract that carries exactly one tier permit. There
-// is no separate membership wire type. It sits next to the node contract
-// (NewNodeContract), which it does not replace.
+// is no separate membership wire type. It replaces the node contract
+// (NewNodeContract).
 
 // MemberAction, TrustedAction and PrivilegedMemberAction are the tier permits.
 // Each names its tier in a contract's signable text (auth.PermitWorder), so a
