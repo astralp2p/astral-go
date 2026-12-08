@@ -2,6 +2,7 @@ package user
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,7 +20,8 @@ const (
 )
 
 // TestEverySignableTextIsAsciiAndWithin240Bytes covers each text the user key
-// signs, at its widest inputs: an identity always prints as 66 hex
+// signs, and each other signable text of this package, such as the carrier's
+// JoinRequest, at its widest inputs: an identity always prints as 66 hex
 // characters, and a time prints with a four-digit year at most. Each type that
 // adds a signable text adds its row here.
 func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
@@ -29,6 +31,10 @@ func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
 	rows := map[string]crypto.SignableTextObject{
 		"expulsion":     &Expulsion{Issuer: issuer, Subject: subject, ExpelledAt: latest},
 		"expel request": &ExpelRequest{FiledBy: issuer, Subject: subject, Timeout: latest},
+		"join request":  &JoinRequest{Joiner: subject, Carrier: issuer, Tier: TierPrivilegedMember, Timeout: latest},
+		"join request, invalid tier": &JoinRequest{
+			Joiner: subject, Carrier: issuer, Tier: Tier(strings.Repeat("x", 255)), Timeout: latest,
+		},
 	}
 	for _, tier := range Tiers {
 		c, err := NewMembership(issuer, subject, tier, sampleRequestID(), time.Hour)
