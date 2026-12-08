@@ -20,13 +20,14 @@ type Expulsion struct {
 	// (astral.ResolveObjectID) of the stored signed request. Nil when the user
 	// expels with no request.
 	//
-	// The link is for tracing only: an expulsion counts once the user key has
-	// signed it. SignableText leaves it out, so a text signature does not cover
-	// it; SignableHash does.
+	// SignableText leaves it out, so the text a Coldcard user reads does not
+	// change. A text signature still covers it: mod/crypto prefixes the text
+	// with a commitment, the first 15 bytes of SignableHash, which RequestID
+	// changes.
 	//
-	// why last: fields encode in order with no tags; appending keeps the
-	// earlier fields at their offsets. New swarms only (D11): an expulsion
-	// encoded with another field layout does not decode.
+	// why: fields encode in order with no tags, so appending keeps the earlier
+	// fields at their offsets. New swarms only: an expulsion encoded without
+	// this field does not decode.
 	RequestID *astral.ObjectID
 }
 

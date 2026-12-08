@@ -195,7 +195,7 @@ func TestExpulsionEncodingWithRequestIDGolden(t *testing.T) {
 	}
 }
 
-// RequestID is for tracing, so the text a signer reads stays as it was.
+// SignableText leaves RequestID out, so the text a signer reads stays as it was.
 func TestExpulsionTextUnchanged(t *testing.T) {
 	const want = "031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f" +
 		" expels 024d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766 from the swarm"
@@ -207,16 +207,19 @@ func TestExpulsionTextUnchanged(t *testing.T) {
 	}
 }
 
-// A Coldcard signs text of at most 240 ASCII bytes. Identities print at one
-// fixed width, set or zero, so these inputs are the longest the text takes.
+// A Coldcard signs a message of at most 240 ASCII bytes. The message is not
+// the bare text: astrald mod/crypto (formatSignableText) signs
+// "[<commitment>] <text>", where the commitment is 20 base64 characters.
+// Identities print at one fixed width, set or zero, so these inputs are the
+// longest the text takes.
 func TestExpulsionTextIsASCIIWithin240Bytes(t *testing.T) {
 	for name, e := range map[string]*Expulsion{
 		"vector": vectorExpulsion(vectorRequestID()),
 		"zero":   {Issuer: &astral.Identity{}, Subject: &astral.Identity{}},
 	} {
 		text := e.SignableText()
-		if len(text) > 240 {
-			t.Errorf("%v: len(SignableText) = %d; want at most 240", name, len(text))
+		if n := len("[") + 20 + len("] ") + len(text); n > 240 {
+			t.Errorf("%v: signed message is %d bytes; want at most 240: %q", name, n, text)
 		}
 		if i := strings.IndexFunc(text, func(r rune) bool { return r > 0x7f }); i >= 0 {
 			t.Errorf("%v: SignableText has a non-ASCII byte at %d: %q", name, i, text)
@@ -256,6 +259,21 @@ func TestSignedExpulsionVerifiesWithRequestID(t *testing.T) {
 	got.RequestID = &astral.ObjectID{Size: 128, Hash: sha256.Sum256([]byte("another request"))}
 	if ecdsa.VerifyASN1(pub, got.SignableHash(), got.IssuerSig.Data) {
 		t.Error("expulsion with another RequestID still verifies")
+	}
+}
+
+// An expulsion encoded before RequestID existed is the payload of a nil
+// RequestID without its last byte, the presence byte of RequestID.
+func TestExpulsionOldLayoutDoesNotDecode(t *testing.T) {
+	var buf bytes.Buffer
+	if _, err := vectorExpulsion(nil).WriteTo(&buf); err != nil {
+		t.Fatalf("WriteTo: %v", err)
+	}
+	old := buf.Bytes()[:buf.Len()-1]
+
+	var got Expulsion
+	if _, err := got.ReadFrom(bytes.NewReader(old)); err == nil {
+		t.Fatal("an expulsion encoded without RequestID decodes")
 	}
 }
 
