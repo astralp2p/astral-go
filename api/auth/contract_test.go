@@ -165,19 +165,26 @@ type contractWithoutRequestID struct {
 	ExpiresAt astral.Time
 }
 
+// legacyContractBytes writes c's fields in the layout before RequestID.
+func legacyContractBytes(t *testing.T, c *Contract) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if _, err := astral.Objectify(&contractWithoutRequestID{c.Issuer, c.Subject, c.Permits, c.ExpiresAt}).WriteTo(&buf); err != nil {
+		t.Fatalf("write legacy: %v", err)
+	}
+	return buf.Bytes()
+}
+
 // TestNilRequestIDWritesOneByte pins that RequestID was appended: the earlier
 // fields keep their bytes and a nil RequestID adds only its nil flag.
 func TestNilRequestIDWritesOneByte(t *testing.T) {
 	c := goldenContract(t, nil)
 
-	var legacy, current bytes.Buffer
-	if _, err := astral.Objectify(&contractWithoutRequestID{c.Issuer, c.Subject, c.Permits, c.ExpiresAt}).WriteTo(&legacy); err != nil {
-		t.Fatalf("write legacy: %v", err)
-	}
+	var current bytes.Buffer
 	if _, err := c.WriteTo(&current); err != nil {
 		t.Fatalf("write: %v", err)
 	}
-	if want := append(legacy.Bytes(), 0); !bytes.Equal(current.Bytes(), want) {
+	if want := append(legacyContractBytes(t, c), 0); !bytes.Equal(current.Bytes(), want) {
 		t.Fatalf("payload:\n got %x\nwant %x", current.Bytes(), want)
 	}
 }
@@ -186,14 +193,10 @@ func TestNilRequestIDWritesOneByte(t *testing.T) {
 // RequestID: a contract written in the earlier layout fails to decode. New
 // swarms only (D11).
 func TestLegacyContractDoesNotDecode(t *testing.T) {
-	c := goldenContract(t, nil)
+	legacy := legacyContractBytes(t, goldenContract(t, nil))
 
-	var legacy bytes.Buffer
-	if _, err := astral.Objectify(&contractWithoutRequestID{c.Issuer, c.Subject, c.Permits, c.ExpiresAt}).WriteTo(&legacy); err != nil {
-		t.Fatalf("write legacy: %v", err)
-	}
 	var got Contract
-	if _, err := got.ReadFrom(&legacy); err == nil {
+	if _, err := got.ReadFrom(bytes.NewReader(legacy)); err == nil {
 		t.Fatal("a legacy contract decoded; update the compatibility note on Contract.RequestID")
 	}
 }
