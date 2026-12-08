@@ -15,6 +15,19 @@ type Expulsion struct {
 	Issuer     *astral.Identity
 	Subject    *astral.Identity
 	ExpelledAt astral.Time
+
+	// RequestID names the expel request this expulsion answers: the entry ID
+	// (astral.ResolveObjectID) of the stored signed request. Nil when the user
+	// expels with no request.
+	//
+	// The link is for tracing only: an expulsion counts once the user key has
+	// signed it. SignableText leaves it out, so a text signature does not cover
+	// it; SignableHash does.
+	//
+	// why last: fields encode in order with no tags; appending keeps the
+	// earlier fields at their offsets. New swarms only (D11): an expulsion
+	// encoded with another field layout does not decode.
+	RequestID *astral.ObjectID
 }
 
 var _ crypto.SignableTextObject = &Expulsion{}
