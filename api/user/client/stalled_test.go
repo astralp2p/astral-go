@@ -26,7 +26,7 @@ func stalledClient(t *testing.T) *Client {
 		user.OpAssets, user.OpBootstrap, user.OpContract, user.OpDeriveIdentity, user.OpExpel, user.OpInfo,
 		user.OpJoin, user.OpListExpelled, user.OpListSiblings, user.OpNewNodeContract,
 		user.OpRemoveAsset, user.OpRequestMembership, user.OpSwarmStatus, user.OpSyncAssets,
-		user.OpSyncWith,
+		user.OpSyncWith, user.OpFollowSwarmState, user.OpReadSwarmStateEntry,
 	} {
 		op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
 			conn := q.AcceptRaw()
@@ -78,6 +78,15 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 		"SwarmStatus":       func(ctx *astral.Context) error { _, err := c.SwarmStatus(ctx); return err },
 		"SyncAssets":        func(ctx *astral.Context) error { _, _, err := c.SyncAssets(ctx, 0); return err },
 		"SyncWith":          func(ctx *astral.Context) error { return c.SyncWith(ctx, node) },
+		"FollowSwarmState": func(ctx *astral.Context) error {
+			ids, errPtr := c.FollowSwarmState(ctx, true)
+			for range ids {
+			}
+			return *errPtr
+		},
+		"ReadSwarmStateEntries": func(ctx *astral.Context) error {
+			return c.ReadSwarmStateEntries(ctx, []*astral.ObjectID{object}, func(astral.Object, error) {})
+		},
 	}
 
 	for name, call := range calls {

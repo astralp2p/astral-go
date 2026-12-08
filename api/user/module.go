@@ -26,6 +26,8 @@ const (
 	OpRelayContracts       = "user.relay_contracts"
 	OpSetSwarmJoinPolicy   = "user.set_swarm_join_policy"
 	OpSetSwarmInvitePolicy = "user.set_swarm_invite_policy"
+	OpFollowSwarmState     = "user.follow_swarm_state"
+	OpReadSwarmStateEntry  = "user.read_swarm_state_entry"
 
 	OpSetContractAcceptPolicy = "user.set_contract_accept_policy"
 )
