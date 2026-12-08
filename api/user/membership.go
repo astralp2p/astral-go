@@ -49,23 +49,62 @@ func noConstraints(cs *astral.Bundle) bool { return cs == nil || len(cs.Objects(
 // contract carries one non-delegable tier permit and expires after duration.
 // It refuses a zero issuer or subject, an invalid tier and a duration that is
 // not positive, as astral-go main does.
+//
+// NewMembership reads the clock, so two calls never build the same body. The
+// membership that answers a JoinRequest must have one body that every node
+// computes alike; it is built with NewMembershipUntil and JoinMembershipExpiry.
 func NewMembership(issuer, subject *astral.Identity, tier Tier, requestID *astral.ObjectID, duration time.Duration) (*auth.Contract, error) {
+	if duration <= 0 {
+		return nil, errors.New("membership: duration must be positive")
+	}
+	return NewMembershipUntil(issuer, subject, tier, requestID, astral.Time(time.Now().Add(duration)))
+}
+
+// NewMembershipUntil is NewMembership with an explicit expiry: the contract
+// expires at expiresAt, which must be set. It reads no clock, so the same
+// arguments always build the same body; whether expiresAt lies in the future
+// is the caller's to check.
+func NewMembershipUntil(issuer, subject *astral.Identity, tier Tier, requestID *astral.ObjectID, expiresAt astral.Time) (*auth.Contract, error) {
 	switch {
 	case issuer.IsZero() || subject.IsZero():
 		return nil, errors.New("membership: issuer and subject are required")
 	case !tier.IsValid():
 		return nil, fmt.Errorf("membership: invalid tier %q", string(tier))
-	case duration <= 0:
-		return nil, errors.New("membership: duration must be positive")
+	case expiresAt.Time().IsZero():
+		return nil, errors.New("membership: expiry is required")
 	}
 
 	return &auth.Contract{
 		Issuer:    issuer,
 		Subject:   subject,
 		Permits:   []*auth.Permit{{Action: astral.String8(tier.Action())}},
-		ExpiresAt: astral.Time(time.Now().Add(duration)),
+		ExpiresAt: expiresAt,
 		RequestID: requestID,
 	}, nil
+}
+
+// JoinMembershipExpiry returns the expiry of the membership that answers req:
+// req.FiledAt plus validity, but no later than issuerExpiry, the expiry of the
+// issuer's own membership. A zero issuerExpiry sets no bound. The user key
+// issues every membership that answers a join and holds no membership itself,
+// so a join passes zero. The result is a function of its arguments alone,
+// never of the time of signing, so every node that builds or checks the
+// membership for req builds the same body.
+//
+// FiledAt is the carrier's claim: checking that req is not filed in the future
+// is the caller's.
+//
+// note: the signature is astral-go main's, issuerExpiry included, so callers
+// compile unchanged on main.
+func JoinMembershipExpiry(req *JoinRequest, validity time.Duration, issuerExpiry astral.Time) astral.Time {
+	if req == nil {
+		return astral.Time{}
+	}
+	expires := req.FiledAt.Time().Add(validity)
+	if bound := issuerExpiry.Time(); !bound.IsZero() && bound.Before(expires) {
+		expires = bound
+	}
+	return astral.Time(expires)
 }
 
 // ContractTier returns the tier a contract grants. It returns false unless the
@@ -90,6 +129,42 @@ func ContractTier(c *auth.Contract) (Tier, bool) {
 		}
 	}
 	return found, found != ""
+}
+
+// TierOnly reports whether c holds tier's permit and nothing else: one
+// non-delegable, unconstrained permit, as NewMembership builds it.
+//
+// why: ContractTier ignores permits that name no tier, so a membership could
+// carry more than its tier; a check that a membership grants only its tier
+// reads this one rule.
+func TierOnly(c *auth.Contract, tier Tier) bool {
+	if c == nil || len(c.Permits) != 1 || c.Permits[0] == nil {
+		return false
+	}
+	p := c.Permits[0]
+	return string(p.Action) == tier.Action() && p.Delegation == 0 && noConstraints(p.Constraints)
+}
+
+// Membership is a view over a signed membership contract and its tier. It is
+// not a wire type: its codec methods are the embedded SignedContract's, so it
+// encodes as that contract alone.
+type Membership struct {
+	*auth.SignedContract
+	Tier Tier
+}
+
+// MembershipOf views c as a membership. It returns false when c is nil or does
+// not carry exactly one tier permit. It checks neither signatures, expiry nor
+// expels; a membership counts only with a valid IssuerSig and SubjectSig.
+func MembershipOf(c *auth.SignedContract) (*Membership, bool) {
+	if c.IsNil() {
+		return nil, false
+	}
+	tier, ok := ContractTier(c.Contract)
+	if !ok {
+		return nil, false
+	}
+	return &Membership{SignedContract: c, Tier: tier}, true
 }
 
 func init() {

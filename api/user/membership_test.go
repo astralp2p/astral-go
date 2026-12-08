@@ -236,3 +236,120 @@ func sampleRequestID() *astral.ObjectID {
 	copy(id.Hash[:], bytes.Repeat([]byte{0xab}, 32))
 	return id
 }
+
+// NewMembershipUntil reads no clock: the same arguments build the same bytes.
+func TestNewMembershipUntilIsDeterministic(t *testing.T) {
+	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
+	at := astral.Time(timeWithNanos())
+
+	var bodies [2][]byte
+	for i := range bodies {
+		c, err := NewMembershipUntil(issuer, subject, TierTrusted, sampleRequestID(), at)
+		if err != nil {
+			t.Fatalf("new membership: %v", err)
+		}
+		if !TierOnly(c, TierTrusted) || !c.ExpiresAt.Time().Equal(at.Time()) {
+			t.Fatalf("got %+v", c)
+		}
+		if bodies[i], err = astral.EncodeBytes(c); err != nil {
+			t.Fatalf("encode: %v", err)
+		}
+	}
+	if !bytes.Equal(bodies[0], bodies[1]) {
+		t.Fatal("the same arguments built two bodies")
+	}
+
+	if c, err := NewMembershipUntil(issuer, subject, TierTrusted, nil, astral.Time{}); err == nil {
+		t.Fatalf("zero expiry: got %+v, want an error", c)
+	}
+}
+
+// The user key issues every membership that answers a join and holds no
+// membership of its own, so the expiry is FiledAt plus the validity astrald
+// passes, a year. An issuer's earlier expiry bounds it.
+func TestJoinMembershipExpiryIsFiledAtPlus365d(t *testing.T) {
+	const year = 365 * 24 * time.Hour
+	req := &JoinRequest{FiledAt: astral.Time(timeWithNanos())}
+	full := timeWithNanos().Add(year)
+
+	for _, c := range []struct {
+		name   string
+		issuer astral.Time
+		want   time.Time
+	}{
+		{"user key, no bound", astral.Time{}, full},
+		{"issuer outlives it", astral.Time(full.Add(time.Hour)), full},
+		{"issuer expires first", astral.Time(full.Add(-time.Hour)), full.Add(-time.Hour)},
+	} {
+		got := JoinMembershipExpiry(req, year, c.issuer)
+		if !got.Time().Equal(c.want) {
+			t.Errorf("%v: got %v, want %v", c.name, got.Time(), c.want)
+		}
+	}
+
+	if got := JoinMembershipExpiry(nil, year, astral.Time{}); !got.Time().IsZero() {
+		t.Errorf("nil request: got %v, want the zero time", got.Time())
+	}
+}
+
+func TestTierOnlyRejectsExtraPermits(t *testing.T) {
+	c := mustMembership(t, astral.GenerateIdentity(), astral.GenerateIdentity(), TierTrusted, nil)
+	if !TierOnly(c, TierTrusted) {
+		t.Fatal("TierOnly refused a membership NewMembership built")
+	}
+	if TierOnly(c, TierMember) {
+		t.Fatal("TierOnly accepted another tier")
+	}
+
+	tier := astral.String8(TierTrusted.Action())
+	for name, c := range map[string]*auth.Contract{
+		"nil":         nil,
+		"no permit":   {},
+		"nil permit":  {Permits: []*auth.Permit{nil}},
+		"delegable":   {Permits: []*auth.Permit{{Action: tier, Delegation: 1}}},
+		"constrained": {Permits: []*auth.Permit{{Action: tier, Constraints: constrained(astral.NewString8("x"))}}},
+		"extra":       {Permits: []*auth.Permit{{Action: tier}, {Action: astral.String8(SeeSwarmAction{}.ObjectType())}}},
+	} {
+		if TierOnly(c, TierTrusted) {
+			t.Errorf("TierOnly accepted %v", name)
+		}
+	}
+}
+
+// MembershipOf adds the tier and nothing else: the view shares the contract and
+// encodes as the signed contract alone.
+func TestMembershipOfView(t *testing.T) {
+	for _, tier := range Tiers {
+		sc := &auth.SignedContract{Contract: mustMembership(t, astral.GenerateIdentity(), astral.GenerateIdentity(), tier, sampleRequestID())}
+		m, ok := MembershipOf(sc)
+		if !ok || m.Tier != tier || m.SignedContract != sc {
+			t.Fatalf("%v: got %+v, %v", tier, m, ok)
+		}
+
+		var view, contract bytes.Buffer
+		if _, err := m.WriteTo(&view); err != nil {
+			t.Fatalf("%v: write view: %v", tier, err)
+		}
+		if _, err := sc.WriteTo(&contract); err != nil {
+			t.Fatalf("%v: write contract: %v", tier, err)
+		}
+		if !bytes.Equal(view.Bytes(), contract.Bytes()) || m.ObjectType() != sc.ObjectType() {
+			t.Fatalf("%v: the view does not encode as its contract", tier)
+		}
+	}
+
+	two := &auth.Contract{Permits: []*auth.Permit{
+		{Action: astral.String8(TierMember.Action())},
+		{Action: astral.String8(TierTrusted.Action())},
+	}}
+	for name, sc := range map[string]*auth.SignedContract{
+		"nil":              nil,
+		"no body":          {},
+		"node contract":    {Contract: mustNodeContract(t)},
+		"two tier permits": {Contract: two},
+	} {
+		if m, ok := MembershipOf(sc); ok {
+			t.Errorf("%v: got %+v, want no membership", name, m)
+		}
+	}
+}
