@@ -16,6 +16,23 @@ type Contract struct {
 	Permits []*Permit
 
 	ExpiresAt astral.Time
+
+	// RequestID names the request this contract answers: the entry ID
+	// (astral.ResolveObjectID) of the stored signed request, not the ID of the
+	// request body. An offer (a contract only its issuer has signed) and the
+	// contract its subject completes from it carry the same RequestID. Nil when
+	// the contract answers no stored request.
+	//
+	// The link never adds or redirects authority: a contract has authority only
+	// when both its issuer and its subject signed it.
+	//
+	// why a request, not its answer: an offer is itself the answer, and an
+	// entry cannot name an entry that contains it.
+	// why last: fields encode in order with no tags; appending keeps the
+	// earlier fields at their offsets, and the layout is astral-go main's.
+	// New swarms only (D11): a contract encoded with another field layout does
+	// not decode.
+	RequestID *astral.ObjectID
 }
 
 type Permit struct {

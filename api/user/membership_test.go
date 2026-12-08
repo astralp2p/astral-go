@@ -14,7 +14,7 @@ func TestNewMembershipCarriesOneTierPermit(t *testing.T) {
 
 	for _, tier := range Tiers {
 		t.Run(tier.String(), func(t *testing.T) {
-			c := NewMembership(issuer, subject, tier, time.Hour)
+			c := mustMembership(t, issuer, subject, tier, nil)
 
 			if len(c.Permits) != 1 {
 				t.Fatalf("permits: got %d, want 1", len(c.Permits))
@@ -36,9 +36,55 @@ func TestNewMembershipCarriesOneTierPermit(t *testing.T) {
 	}
 }
 
+func TestNewMembershipCarriesRequestID(t *testing.T) {
+	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
+
+	for _, requestID := range []*astral.ObjectID{nil, sampleRequestID()} {
+		c := mustMembership(t, issuer, subject, TierMember, requestID)
+		if c.RequestID != requestID {
+			t.Fatalf("request id: got %v, want %v", c.RequestID, requestID)
+		}
+	}
+}
+
+func TestNewMembershipRejectsInvalidTier(t *testing.T) {
+	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
+
+	for _, tier := range []Tier{"", "owner", "Member", "privileged"} {
+		if c, err := NewMembership(issuer, subject, tier, nil, time.Hour); err == nil {
+			t.Fatalf("tier %q: got %+v, want an error", tier, c)
+		}
+	}
+}
+
+func TestNewMembershipRejectsMissingPartiesAndDuration(t *testing.T) {
+	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
+
+	for _, tc := range []struct {
+		name            string
+		issuer, subject *astral.Identity
+		duration        time.Duration
+	}{
+		{"nil issuer", nil, subject, time.Hour},
+		{"nil subject", issuer, nil, time.Hour},
+		{"zero issuer", &astral.Identity{}, subject, time.Hour},
+		{"zero subject", issuer, &astral.Identity{}, time.Hour},
+		{"zero duration", issuer, subject, 0},
+		{"negative duration", issuer, subject, -time.Hour},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if c, err := NewMembership(tc.issuer, tc.subject, TierMember, nil, tc.duration); err == nil {
+				t.Fatalf("got %+v, want an error", c)
+			}
+		})
+	}
+}
+
 func TestContractTierRoundTrip(t *testing.T) {
+	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
+
 	for _, tier := range Tiers {
-		got, ok := ContractTier(NewMembership(&astral.Identity{}, &astral.Identity{}, tier, time.Hour))
+		got, ok := ContractTier(mustMembership(t, issuer, subject, tier, nil))
 		if !ok || got != tier {
 			t.Fatalf("tier %v: got %v, %v", tier, got, ok)
 		}
@@ -61,7 +107,9 @@ func TestContractTierRejects(t *testing.T) {
 			{Action: astral.String8(TierMember.Action())},
 			{Action: astral.String8(TierMember.Action())},
 		}}},
-		{"invalid tier", NewMembership(&astral.Identity{}, &astral.Identity{}, "owner", time.Hour)},
+		{"invalid tier", &auth.Contract{Permits: []*auth.Permit{
+			{Action: astral.String8(Tier("owner").Action())},
+		}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tier, ok := ContractTier(tc.c); ok {
@@ -74,7 +122,7 @@ func TestContractTierRejects(t *testing.T) {
 // TestContractTierIgnoresOtherPermits pins that only tier permits count: a
 // membership that also carries a non-tier permit still has its tier.
 func TestContractTierIgnoresOtherPermits(t *testing.T) {
-	c := NewMembership(&astral.Identity{}, &astral.Identity{}, TierTrusted, time.Hour)
+	c := mustMembership(t, astral.GenerateIdentity(), astral.GenerateIdentity(), TierTrusted, nil)
 	c.Permits = append(c.Permits, &auth.Permit{Action: astral.String8(SeeSwarmAction{}.ObjectType())})
 
 	if tier, ok := ContractTier(c); !ok || tier != TierTrusted {
@@ -85,7 +133,7 @@ func TestContractTierIgnoresOtherPermits(t *testing.T) {
 func TestMembershipContractEncodingRoundTrip(t *testing.T) {
 	for _, tier := range Tiers {
 		t.Run(tier.String(), func(t *testing.T) {
-			sent := NewMembership(astral.GenerateIdentity(), astral.GenerateIdentity(), tier, time.Hour)
+			sent := mustMembership(t, astral.GenerateIdentity(), astral.GenerateIdentity(), tier, sampleRequestID())
 
 			var buf bytes.Buffer
 			if _, err := sent.WriteTo(&buf); err != nil {
@@ -98,6 +146,9 @@ func TestMembershipContractEncodingRoundTrip(t *testing.T) {
 			if gotTier, ok := ContractTier(&got); !ok || gotTier != tier {
 				t.Fatalf("decoded tier: got %v, %v", gotTier, ok)
 			}
+			if got.RequestID == nil || *got.RequestID != *sent.RequestID {
+				t.Fatalf("decoded request id: got %v, want %v", got.RequestID, sent.RequestID)
+			}
 
 			j, err := sent.MarshalJSON()
 			if err != nil {
@@ -109,6 +160,9 @@ func TestMembershipContractEncodingRoundTrip(t *testing.T) {
 			}
 			if gotTier, ok := ContractTier(&js); !ok || gotTier != tier {
 				t.Fatalf("json tier: got %v, %v", gotTier, ok)
+			}
+			if js.RequestID == nil || *js.RequestID != *sent.RequestID {
+				t.Fatalf("json request id: got %v, want %v", js.RequestID, sent.RequestID)
 			}
 		})
 	}
@@ -166,4 +220,19 @@ func mustNodeContract(t *testing.T) *auth.Contract {
 		t.Fatalf("new node contract: %v", err)
 	}
 	return c
+}
+
+func mustMembership(t *testing.T, issuer, subject *astral.Identity, tier Tier, requestID *astral.ObjectID) *auth.Contract {
+	t.Helper()
+	c, err := NewMembership(issuer, subject, tier, requestID, time.Hour)
+	if err != nil {
+		t.Fatalf("new membership: %v", err)
+	}
+	return c
+}
+
+func sampleRequestID() *astral.ObjectID {
+	id := &astral.ObjectID{Size: 1234}
+	copy(id.Hash[:], bytes.Repeat([]byte{0xab}, 32))
+	return id
 }

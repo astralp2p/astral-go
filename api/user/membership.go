@@ -1,6 +1,8 @@
 package user
 
 import (
+	"errors"
+	"fmt"
 	"io"
 	"time"
 
@@ -42,16 +44,28 @@ func (a PrivilegedMemberAction) ApplyConstraints(cs *astral.Bundle) bool { retur
 func noConstraints(cs *astral.Bundle) bool { return cs == nil || len(cs.Objects()) == 0 }
 
 // NewMembership builds the membership contract by which issuer admits subject
-// at tier. The contract carries one non-delegable permit, the tier's action,
-// and expires after duration. An invalid tier yields a permit with an empty
-// action, which ContractTier does not recognise.
-func NewMembership(issuer, subject *astral.Identity, tier Tier, duration time.Duration) *auth.Contract {
+// at tier. requestID is the entry ID of the stored request the membership
+// answers (auth.Contract.RequestID), or nil when it answers no request. The
+// contract carries one non-delegable tier permit and expires after duration.
+// It refuses a zero issuer or subject, an invalid tier and a duration that is
+// not positive, as astral-go main does.
+func NewMembership(issuer, subject *astral.Identity, tier Tier, requestID *astral.ObjectID, duration time.Duration) (*auth.Contract, error) {
+	switch {
+	case issuer.IsZero() || subject.IsZero():
+		return nil, errors.New("membership: issuer and subject are required")
+	case !tier.IsValid():
+		return nil, fmt.Errorf("membership: invalid tier %q", string(tier))
+	case duration <= 0:
+		return nil, errors.New("membership: duration must be positive")
+	}
+
 	return &auth.Contract{
 		Issuer:    issuer,
 		Subject:   subject,
 		Permits:   []*auth.Permit{{Action: astral.String8(tier.Action())}},
 		ExpiresAt: astral.Time(time.Now().Add(duration)),
-	}
+		RequestID: requestID,
+	}, nil
 }
 
 // ContractTier returns the tier a contract grants. It returns false unless the
