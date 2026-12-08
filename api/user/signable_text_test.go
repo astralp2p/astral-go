@@ -1,10 +1,10 @@
 package user
 
 import (
+	"math"
 	"testing"
 	"time"
 
-	"github.com/astralp2p/astral-go/api/crypto"
 	"github.com/astralp2p/astral-go/astral"
 )
 
@@ -25,8 +25,13 @@ func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
 	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
 	latest := astral.Time(time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC))
 
-	rows := map[string]crypto.SignableTextObject{
-		"expulsion": &Expulsion{Issuer: issuer, Subject: subject, ExpelledAt: latest},
+	contractRequest := &ContractRequest{FiledBy: issuer, Identity: subject, Timeout: latest}
+
+	rows := map[string]string{
+		"expulsion": (&Expulsion{Issuer: issuer, Subject: subject, ExpelledAt: latest}).SignableText(),
+		// the codec writes the permit count as a uint32
+		"contract request": contractRequestText(contractRequest, math.MaxUint32),
+		"expel request":    (&ExpelRequest{FiledBy: issuer, Subject: subject, Timeout: latest}).SignableText(),
 	}
 	for _, tier := range Tiers {
 		c, err := NewMembership(issuer, subject, tier, sampleRequestID(), time.Hour)
@@ -34,12 +39,11 @@ func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
 			t.Fatalf("membership %v: %v", tier, err)
 		}
 		c.ExpiresAt = latest
-		rows["membership "+tier.String()] = c
+		rows["membership "+tier.String()] = c.SignableText()
 	}
 
-	for name, obj := range rows {
+	for name, text := range rows {
 		t.Run(name, func(t *testing.T) {
-			text := obj.SignableText()
 			for i := 0; i < len(text); i++ {
 				if text[i] >= 0x80 {
 					t.Fatalf("byte %d of %q is not ASCII", i, text)
