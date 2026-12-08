@@ -21,6 +21,13 @@ import (
 //
 // note: the fields are proposed defaults; the design names the request, not
 // its fields.
+//
+// todo: add ValidTimeout and Expired as ContractRequest has them, and build
+// SignableHash and SignableText on signableHash and signableTime, once
+// ValidRequestTimeout and those helpers are in this package. Until then a
+// filer takes RequestDeadline(FiledAt) as the default Timeout, an admitter
+// calls ValidRequestTimeout(r.FiledAt, r.Timeout), and a reader compares now
+// with Timeout itself.
 type ApphostRegisterIdentityRequest struct {
 	FiledBy *astral.Identity
 	Name    astral.String8
