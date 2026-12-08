@@ -7,12 +7,21 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// ConnectAction requests permission for Actor to keep connectivity with this
-// node: the action a sibling checks before it links to, or keeps a link with,
-// another node of its swarm.
+// ConnectAction requests permission for Actor, the caller, to keep
+// connectivity with this node. The node being called checks it, in the ops a
+// sibling calls as itself to link to it or keep a link with it:
+// nodes.resolve_endpoints, nodes.migrate_session, nat.node_punch,
+// nat.node_consume_hole, nat.reflect_udp, kcp.new_ephemeral_listener,
+// kcp.close_ephemeral_listener, kcp.set_endpoint_local_port and
+// kcp.remove_endpoint_local_port.
 //
 // It carries no nouns. It covers no network administration, which stays
 // auth.AdminNetworkAction.
+//
+// why a permit of one does not allow the other: a permit matches by action
+// type alone, and the split lets a sibling link without administering the
+// network. The called node may still admit an AdminNetworkAction holder to
+// ConnectAction through its own handler, for the caller only.
 type ConnectAction struct {
 	auth.Action
 }
