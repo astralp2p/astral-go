@@ -141,50 +141,101 @@ func TestApprovalDeclineMatchMainGolden(t *testing.T) {
 	}
 }
 
-// The issuer signs SignableHash. A reader that knows only the type name gets
-// an Approval whose signature verifies against its Signer, and the signature
-// fails once the approval names another request.
-func TestSignedApprovalDecodesByTypeName(t *testing.T) {
+// signedAnswer is what a reader checks on a decoded SignedApproval or
+// SignedDecline: the body's hash and signer, and the issuer's signature.
+type signedAnswer interface {
+	crypto.SignableObject
+	Signer() *astral.Identity
+	Signature() *crypto.Signature
+}
+
+// signedAnswerKinds makes each answer that issuer gives to req, and its signed
+// form.
+var signedAnswerKinds = []struct {
+	name   string
+	answer func(issuer *astral.Identity, req *astral.ObjectID) crypto.SignableObject
+	sign   func(body crypto.SignableObject, sig *crypto.Signature) signedAnswer
+}{
+	{
+		name: "approval",
+		answer: func(issuer *astral.Identity, req *astral.ObjectID) crypto.SignableObject {
+			return NewApproval(issuer, req)
+		},
+		sign: func(body crypto.SignableObject, sig *crypto.Signature) signedAnswer {
+			return &SignedApproval{Approval: body.(*Approval), IssuerSig: sig}
+		},
+	},
+	{
+		name: "decline",
+		answer: func(issuer *astral.Identity, req *astral.ObjectID) crypto.SignableObject {
+			return NewDecline(issuer, req)
+		},
+		sign: func(body crypto.SignableObject, sig *crypto.Signature) signedAnswer {
+			return &SignedDecline{Decline: body.(*Decline), IssuerSig: sig}
+		},
+	},
+}
+
+// The issuer signs SignableHash, which is the hash of the answer's object ID.
+// A reader that knows only the type name gets an answer whose Signer is the
+// issuer and whose signature verifies. The signature fails for the same
+// answer to another request.
+func TestSignedAnswersDecodeByTypeName(t *testing.T) {
 	priv := secp256k1.PrivKeyFromBytes(append(make([]byte, 31), 1)) // G
-	a := NewApproval(answerIssuer(t), sampleRequestID())
-	sig, err := ecdsa.SignASN1(rand.Reader, priv.ToECDSA(), a.SignableHash())
-	if err != nil {
-		t.Fatalf("sign: %v", err)
+	issuer := answerIssuer(t)
+	for _, kind := range signedAnswerKinds {
+		t.Run(kind.name, func(t *testing.T) {
+			body := kind.answer(issuer, sampleRequestID())
+			id, err := astral.ResolveObjectID(body)
+			if err != nil {
+				t.Fatalf("object id: %v", err)
+			}
+			if !bytes.Equal(body.SignableHash(), id.Hash[:]) {
+				t.Fatalf("SignableHash is %x, want the object ID hash %x", body.SignableHash(), id.Hash)
+			}
+			sig, err := ecdsa.SignASN1(rand.Reader, priv.ToECDSA(), body.SignableHash())
+			if err != nil {
+				t.Fatalf("sign: %v", err)
+			}
+
+			got := decodeSignedAnswer(t, kind.sign(body, &crypto.Signature{Scheme: crypto.SchemeASN1, Data: sig}))
+			if !got.Signer().IsEqual(issuer) {
+				t.Fatalf("Signer is %v, want the issuer %v", got.Signer(), issuer)
+			}
+			if got.Signature() == nil || !bytes.Equal(got.Signature().Data, sig) {
+				t.Fatalf("Signature is %v, want the issuer's signature", got.Signature())
+			}
+			if !bytes.Equal(got.SignableHash(), id.Hash[:]) {
+				t.Fatalf("decoded SignableHash is %x, want %x", got.SignableHash(), id.Hash)
+			}
+			pub := issuer.PublicKey().ToECDSA()
+			if !ecdsa.VerifyASN1(pub, got.SignableHash(), got.Signature().Data) {
+				t.Fatal("the decoded answer does not verify")
+			}
+			other := kind.answer(issuer, widestRequestID())
+			if ecdsa.VerifyASN1(pub, other.SignableHash(), got.Signature().Data) {
+				t.Error("the signature also verifies the answer to another request")
+			}
+		})
 	}
-	data, err := astral.EncodeBytes(&SignedApproval{
-		Approval:  a,
-		IssuerSig: &crypto.Signature{Scheme: crypto.SchemeASN1, Data: sig},
-	})
+}
+
+// decodeSignedAnswer sends a signed answer through the wire and decodes it by
+// its type name alone.
+func decodeSignedAnswer(t *testing.T, sent signedAnswer) signedAnswer {
+	t.Helper()
+	data, err := astral.EncodeBytes(sent)
 	if err != nil {
 		t.Fatalf("encode: %v", err)
 	}
-
 	obj, _, err := astral.Decode(bytes.NewReader(data))
 	if err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	got, ok := obj.(*SignedApproval)
-	if !ok {
-		t.Fatalf("decoded %T, want *SignedApproval", obj)
+	if reflect.TypeOf(obj) != reflect.TypeOf(sent) {
+		t.Fatalf("decoded %T, want %T", obj, sent)
 	}
-	if got.IsNil() {
-		t.Fatal("decoded approval has no body")
-	}
-	if !got.Signer().IsEqual(a.Issuer) {
-		t.Fatalf("Signer is %v, want the issuer %v", got.Signer(), a.Issuer)
-	}
-	if !got.RequestID.IsEqual(a.RequestID) {
-		t.Fatalf("RequestID is %v, want %v", got.RequestID, a.RequestID)
-	}
-	pub := got.Signer().PublicKey().ToECDSA()
-	if !ecdsa.VerifyASN1(pub, got.SignableHash(), got.Signature().Data) {
-		t.Fatal("decoded approval does not verify")
-	}
-
-	got.RequestID = widestRequestID()
-	if ecdsa.VerifyASN1(pub, got.SignableHash(), got.Signature().Data) {
-		t.Error("an approval of another request still verifies")
-	}
+	return obj.(signedAnswer)
 }
 
 func TestSignedAnswersIsNil(t *testing.T) {
