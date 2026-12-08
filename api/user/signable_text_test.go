@@ -42,6 +42,8 @@ func TestEverySignableTextIsAsciiAndWithin240Bytes(t *testing.T) {
 			Contract:   &auth.Contract{Issuer: issuer, Subject: subject, ExpiresAt: latest, RequestID: sampleRequestID()},
 			ProposedBy: issuer,
 		},
+		// a text the host key signs
+		"apphost register identity request": widestApphostRegisterRequest(issuer, latest),
 	}
 	for _, tier := range Tiers {
 		c, err := NewMembership(issuer, subject, tier, sampleRequestID(), time.Hour)
