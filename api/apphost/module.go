@@ -20,6 +20,7 @@ const (
 	MethodRevoke                = "apphost.revoke"
 	MethodSetAppRegisterPolicy  = "apphost.set_app_register_policy"
 	MethodRequestGrant          = "apphost.request_grant"
+	MethodRequestContract       = "apphost.request_contract"
 	MethodSetGrantRequestPolicy = "apphost.set_grant_request_policy"
 	MethodWhoami                = "apphost.whoami"
 	MethodHosts                 = "apphost.hosts"

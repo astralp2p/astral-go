@@ -30,6 +30,6 @@ func Default() *Client {
 	return defaultClient
 }
 
-func (client *Client) queryCh(ctx *astral.Context, method string, args any) (*channel.Channel, error) {
-	return client.astral.WithTarget(client.targetID).QueryChannel(ctx, method, args)
+func (client *Client) queryCh(ctx *astral.Context, method string, args any, cfg ...channel.ConfigFunc) (*channel.Channel, error) {
+	return client.astral.WithTarget(client.targetID).QueryChannel(ctx, method, args, cfg...)
 }

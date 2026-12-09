@@ -179,3 +179,17 @@ func TestRequestGrant_EndsWithCtx(t *testing.T) {
 		})
 	}
 }
+
+// The host waits for an answer to the contract request while the app stays
+// connected, so only ctx ends a wait that nobody answers.
+func TestRequestContract_EndsWithCtx(t *testing.T) {
+	for name, router := range stalledRouters(t, apphost.MethodRequestContract) {
+		t.Run(name, func(t *testing.T) {
+			client := New(nil, astrald.New(router))
+			endsWithCtx(t, func(ctx *astral.Context) error {
+				_, err := client.RequestContract(ctx, []*auth.Permit{{Action: "mod.auth.see_objects_action"}}, nil)
+				return err
+			})
+		})
+	}
+}

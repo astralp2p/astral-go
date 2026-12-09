@@ -28,6 +28,9 @@ const (
 	OpSetSwarmInvitePolicy = "user.set_swarm_invite_policy"
 	OpFollowSwarmState     = "user.follow_swarm_state"
 	OpReadSwarmStateEntry  = "user.read_swarm_state_entry"
+	OpSwarmRequests        = "user.swarm_requests"
+	OpAnswerRequest        = "user.answer_request"
+	OpCarryJoin            = "user.carry_join"
 
 	OpSetContractAcceptPolicy = "user.set_contract_accept_policy"
 )
