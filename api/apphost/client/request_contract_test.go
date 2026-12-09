@@ -4,10 +4,12 @@ import (
 	"errors"
 	"io"
 	"testing"
+	"time"
 
 	"github.com/astralp2p/astral-go/api/apphost"
 	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
+	"github.com/astralp2p/astral-go/lib/astrald"
 )
 
 func appContract() *auth.SignedContract {
@@ -88,5 +90,45 @@ func TestRequestContract_NoContractIsAnError(t *testing.T) {
 	got, err = client.RequestContract(astral.NewContext(nil), permits, nil)
 	if got != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("got %v, %v; want nil, %v", got, err, io.ErrUnexpectedEOF)
+	}
+}
+
+// A nil permit is refused before the query is routed, so nothing reaches the
+// host and no send fails on it.
+func TestRequestContract_RefusesANilPermit(t *testing.T) {
+	client, router := recordingClient(t, appContract())
+	permits := []*auth.Permit{{Action: "mod.auth.see_objects_action"}, nil}
+	got, err := client.RequestContract(astral.NewContext(nil), permits, nil)
+	if got != nil || !errors.Is(err, apphost.ErrProtocolError) {
+		t.Fatalf("got %v, %v; want nil, %v", got, err, apphost.ErrProtocolError)
+	}
+	if router.queryString != "" {
+		t.Fatalf("routed %q; want no query", router.queryString)
+	}
+}
+
+// A host refuses a caller it does not authorize before it reads the permits.
+// The caller gets the refusal whatever it has left to send, over each
+// transport, and the call returns without waiting on ctx.
+func TestRequestContract_ReturnsARefusalSentBeforeThePermitsAreRead(t *testing.T) {
+	permits := bulkPermits(transportBufferBytes)
+	for name, router := range refusingHosts(t, apphost.MethodRequestContract, auth.ErrNotPermitted) {
+		t.Run(name, func(t *testing.T) {
+			client := New(nil, astrald.New(router))
+			done := make(chan error, 1)
+			go func() {
+				_, err := client.RequestContract(astral.NewContext(nil), permits, nil)
+				done <- err
+			}()
+
+			select {
+			case err := <-done:
+				if !errors.Is(err, auth.ErrNotPermitted) {
+					t.Fatalf("err = %v; want %v", err, auth.ErrNotPermitted)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("still sending permits 5 s after the host refused")
+			}
+		})
 	}
 }
