@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/astralp2p/astral-go/api/apphost"
-	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 	libapphost "github.com/astralp2p/astral-go/lib/apphost"
 	"github.com/astralp2p/astral-go/lib/astrald"
@@ -128,14 +127,14 @@ func endsWithCtx(t *testing.T, call func(*astral.Context) error) {
 	}
 }
 
-// The node accepts apphost.register before it answers, so only ctx ends a
-// wait for a node that never answers.
+// The node accepts apphost.register before the registration is decided, so
+// only ctx ends a wait for an approval that never comes.
 func TestRegisterWith_EndsWithCtx(t *testing.T) {
 	for name, router := range stalledRouters(t, apphost.MethodRegister) {
 		t.Run(name, func(t *testing.T) {
 			client := New(nil, astrald.New(router))
 			endsWithCtx(t, func(ctx *astral.Context) error {
-				_, err := client.RegisterWith(ctx, &apphost.RegisterRequest{Name: "app", GrantPermits: []*auth.Permit{{Action: "mod.user.see_swarm_action"}}})
+				_, err := client.RegisterWith(ctx, &apphost.RegisterRequest{Name: "app"})
 				return err
 			})
 		})

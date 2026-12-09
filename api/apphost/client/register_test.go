@@ -85,11 +85,31 @@ func scopeServices(t *testing.T, p *auth.Permit) []astral.String8 {
 	return scope.Rules[0].Services
 }
 
-func TestRegister_SendsOneRegisterRequestAndNoArguments(t *testing.T) {
+// registrantNonce requires the routed query to be apphost.register with the
+// nonce argument alone, and returns the nonce.
+func registrantNonce(t *testing.T, router *recordingRouter) string {
+	t.Helper()
+	path, params := query.Parse(router.queryString)
+	if path != apphost.MethodRegister {
+		t.Fatalf("path: want %v, got %q", apphost.MethodRegister, path)
+	}
+	nonce, ok := params["nonce"]
+	if !ok || len(params) != 1 {
+		t.Fatalf("want the nonce argument alone, got %v", params)
+	}
+	if nonce == "" {
+		t.Fatal("the nonce argument is empty")
+	}
+	return nonce
+}
+
+// The op reads one object after accept, so an app asking for nothing still
+// sends one.
+func TestRegister_SendsOneEmptyRequestAndTheNonce(t *testing.T) {
 	src := sampleToken()
 	client, router := recordingClient(t, src)
 
-	token, err := client.Register(astral.NewContext(nil), &auth.Permit{Action: "mod.user.see_swarm_action"}, &auth.Permit{Action: "mod.auth.see_objects_action"})
+	token, err := client.Register(astral.NewContext(nil))
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -97,57 +117,58 @@ func TestRegister_SendsOneRegisterRequestAndNoArguments(t *testing.T) {
 		t.Fatalf("identity: want %v, got %v", src.Identity, token.Identity)
 	}
 
-	noArguments(t, router, "apphost.register")
+	registrantNonce(t, router)
 	req := onlyObject[*apphost.RegisterRequest](t, router)
-	if len(req.GrantPermits) != 2 || req.GrantPermits[0].Action != "mod.user.see_swarm_action" || req.GrantPermits[1].Action != "mod.auth.see_objects_action" {
-		t.Fatalf("grant permits arrived as %+v", req.GrantPermits)
-	}
-	if req.Name != "" || len(req.ContractPermits) != 0 {
+	if req.Name != "" || req.Vfs != nil || req.Evaluator != nil {
 		t.Fatalf("Register sent %+v", req)
 	}
 }
 
-func TestRegisterWith_SendsNameBothListsAndConstraints(t *testing.T) {
+func TestRegisterWith_SendsNameAndSwitches(t *testing.T) {
 	client, router := recordingClient(t, sampleToken())
 
 	_, err := client.RegisterWith(astral.NewContext(nil), &apphost.RegisterRequest{
-		Name:            "smithd@dell /home/robzon/.smith/daemon",
-		GrantPermits:    []*auth.Permit{discoveryPermit(t, "inference")},
-		ContractPermits: []*auth.Permit{{Action: "mod.auth.store_objects_action"}},
+		Name: "smithd@dell /home/robzon/.smith/daemon",
+		Vfs:  astral.NewBool(false),
 	})
 	if err != nil {
 		t.Fatalf("RegisterWith: %v", err)
 	}
 
-	noArguments(t, router, "apphost.register")
+	registrantNonce(t, router)
 	req := onlyObject[*apphost.RegisterRequest](t, router)
 	if req.Name != "smithd@dell /home/robzon/.smith/daemon" {
 		t.Fatalf("name: got %q", req.Name)
 	}
-	if len(req.GrantPermits) != 1 || req.GrantPermits[0].Action != "mod.services.service_discovery_action" {
-		t.Fatalf("grant permits arrived as %+v", req.GrantPermits)
-	}
-	if got := scopeServices(t, req.GrantPermits[0]); len(got) != 1 || got[0] != "inference" {
-		t.Fatalf("scope services: got %v", got)
-	}
-	if len(req.ContractPermits) != 1 || req.ContractPermits[0].Action != "mod.auth.store_objects_action" {
-		t.Fatalf("contract permits arrived as %+v", req.ContractPermits)
+	if req.Vfs == nil || bool(*req.Vfs) || req.Evaluator != nil {
+		t.Fatalf("switches arrived as vfs %v, evaluator %v", req.Vfs, req.Evaluator)
 	}
 }
 
-// The op reads one object after accept, so an app asking for nothing still
-// sends one.
-func TestRegister_WithNoPermitsStillSendsTheObject(t *testing.T) {
+// A call after a dropped one re-attaches only when it presents the nonce the
+// dropped call presented, so every call of one client presents one nonce, and
+// another client never presents it.
+func TestRegister_OneClientPresentsOneNonce(t *testing.T) {
 	client, router := recordingClient(t, sampleToken())
-
 	if _, err := client.Register(astral.NewContext(nil)); err != nil {
 		t.Fatalf("Register: %v", err)
 	}
+	first := registrantNonce(t, router)
 
-	noArguments(t, router, "apphost.register")
-	req := onlyObject[*apphost.RegisterRequest](t, router)
-	if req.Name != "" || len(req.GrantPermits) != 0 || len(req.ContractPermits) != 0 {
-		t.Fatalf("Register with no permits sent %+v", req)
+	router.answer = encoded(t, sampleToken())
+	if _, err := client.RegisterWith(astral.NewContext(nil), &apphost.RegisterRequest{Name: "app"}); err != nil {
+		t.Fatalf("RegisterWith: %v", err)
+	}
+	if again := registrantNonce(t, router); again != first {
+		t.Fatalf("the second call presented %q; want %q", again, first)
+	}
+
+	other, otherRouter := recordingClient(t, sampleToken())
+	if _, err := other.Register(astral.NewContext(nil)); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	if registrantNonce(t, otherRouter) == first {
+		t.Fatal("two clients presented one nonce")
 	}
 }
 

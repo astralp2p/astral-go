@@ -109,12 +109,12 @@ err := apps.ServeWith(ctx, routing.NewApp(api), reg)
 
 ## Node permits
 
-Each piece of a served app calls node ops that check an action. The app's
-identity holds each action through a signed contract; `apphost.register`
-asks for `mod.auth.serve_apps_action` and `mod.auth.use_blueprints_action` on
-every registration, and for others only when the app names them in the
-`GrantPermits` or `ContractPermits` of the `mod.apphost.register_request` it
-sends. The node writes them once an approval answers the request.
+Each piece of a served app calls node ops that check an action. Every app
+its host registered holds `mod.auth.serve_apps_action` and
+`mod.auth.use_blueprints_action` on that host. The
+`mod.apphost.register_request` asks for no permit; the app asks for any other
+action, such as `mod.auth.serve_objects_action`, with
+`apphost.request_contract`, which answers with a signed contract.
 
 | Option | Node op | Action |
 |---|---|---|

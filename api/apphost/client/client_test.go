@@ -35,6 +35,13 @@ func (nopWriteCloser) Close() error { return nil }
 // recordingClient returns a client whose node answers with objects.
 func recordingClient(t *testing.T, objects ...astral.Object) (*Client, *recordingRouter) {
 	t.Helper()
+	router := &recordingRouter{answer: encoded(t, objects...)}
+	return New(nil, astrald.New(router)), router
+}
+
+// encoded returns objects as the node sends them.
+func encoded(t *testing.T, objects ...astral.Object) *bytes.Buffer {
+	t.Helper()
 
 	var buf bytes.Buffer
 	s := channel.NewSender(&buf)
@@ -43,9 +50,7 @@ func recordingClient(t *testing.T, objects ...astral.Object) (*Client, *recordin
 			t.Fatalf("encode %s: %v", o.ObjectType(), err)
 		}
 	}
-
-	router := &recordingRouter{answer: &buf}
-	return New(nil, astrald.New(router)), router
+	return &buf
 }
 
 // decodeAll decodes the objects in b, as the node reads what the client sent.
