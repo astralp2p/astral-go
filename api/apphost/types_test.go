@@ -88,12 +88,8 @@ func TestApphostWireTypesRoundTrip(t *testing.T) {
 			fresh: &Grant{}, json: &Grant{},
 		},
 		{
-			name: "register request",
-			obj: &RegisterRequest{
-				Name:            "smithd",
-				GrantPermits:    []*auth.Permit{discoveryPermit(t, "inference")},
-				ContractPermits: []*auth.Permit{{Action: "mod.user.see_swarm_action"}},
-			},
+			name:  "register request",
+			obj:   &RegisterRequest{Name: "smithd"},
 			fresh: &RegisterRequest{}, json: &RegisterRequest{},
 		},
 		{
@@ -263,11 +259,11 @@ func TestRegisterRequestSwitchesSurviveDecode(t *testing.T) {
 	}
 }
 
-// TestRegisterRequestJSONWithoutSwitchesAsksForBoth: a JSON request written before the switches existed asks for
-// a VFS and the evaluator.
+// TestRegisterRequestJSONWithoutSwitchesAsksForBoth: a JSON request that names
+// neither switch asks for a VFS and the evaluator.
 func TestRegisterRequestJSONWithoutSwitchesAsksForBoth(t *testing.T) {
 	var req RegisterRequest
-	if err := json.Unmarshal([]byte(`{"Name":"app","GrantPermits":[],"ContractPermits":[]}`), &req); err != nil {
+	if err := json.Unmarshal([]byte(`{"Name":"app"}`), &req); err != nil {
 		t.Fatal(err)
 	}
 	if !req.RequestsVFS() || !req.RequestsEvaluator() {

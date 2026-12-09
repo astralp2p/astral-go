@@ -4,14 +4,14 @@ import (
 	"fmt"
 
 	"github.com/astralp2p/astral-go/api/apphost"
-	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 	"github.com/astralp2p/astral-go/astral/channel"
+	"github.com/astralp2p/astral-go/lib/query"
 )
 
 // Register provisions a fresh guest identity on the default node.
-func Register(ctx *astral.Context, permits ...*auth.Permit) (*apphost.AccessToken, error) {
-	return Default().Register(ctx, permits...)
+func Register(ctx *astral.Context) (*apphost.AccessToken, error) {
+	return Default().Register(ctx)
 }
 
 // RegisterWith provisions a fresh guest identity on the default node.
@@ -19,42 +19,41 @@ func RegisterWith(ctx *astral.Context, req *apphost.RegisterRequest) (*apphost.A
 	return Default().RegisterWith(ctx, req)
 }
 
-// Register provisions a fresh guest identity end to end: the node generates a
-// keypair, signs an app contract between the new identity and itself, and
-// mints an access token for it. This is how an app bootstraps itself on first
-// run, so the session issuing the query is normally anonymous — the credential
-// being asked for is the one the caller does not have yet.
+// Register provisions a fresh guest identity end to end: once the
+// registration is approved, the node generates a keypair, signs the new
+// identity's RelayFor contract to the node, and mints an access token for the
+// identity. This is how an app bootstraps itself on first run, so the session
+// issuing the query is normally anonymous — the credential being asked for is
+// the one the caller does not have yet.
 //
-// permits are the permits the new identity asks to hold as node-local grants,
-// each a full auth.Permit with its constraints. A grant authorizes on this
-// node alone, and grants add up. Asking is not receiving: the node's register
-// policy decides what it writes, and the answer carries the token alone, so a
-// caller learns what it holds by using it.
+// Register asks for no permits; an app asks for them with RequestContract.
+// RegisterWith also names the app and sets its VFS switches.
 //
-// Register asks for grants alone, so nothing it names becomes portable.
-// RegisterWith also names the app and asks for contract permits.
+// Every call of one client presents the client's registrant nonce as the
+// nonce argument, so a call after a dropped one re-attaches to the
+// registration the dropped call filed and receives its token, instead of
+// filing another. One client registers one app; registering several apps
+// takes a client each.
 //
-// The node accepts the query before its register policy decides, so a refusal
-// arrives as the error object apphost.ErrRegistrationDeclined, which surfaces
-// here as an error, as does any failure past the accept gate. A delegated
-// policy may wait on a person. The wait ends with ctx: Register closes the
-// query, which tells the policy that nobody waits for its answer, and returns
-// ctx's error.
-func (client *Client) Register(ctx *astral.Context, permits ...*auth.Permit) (*apphost.AccessToken, error) {
-	return client.RegisterWith(ctx, &apphost.RegisterRequest{GrantPermits: permits})
+// The node accepts the query before the registration is decided, so a refusal
+// arrives as an error object, which surfaces here as an error, as does any
+// failure past the accept gate. The wait may be long, as an approval may wait
+// on a person. It ends with ctx: Register closes the query, which tells the
+// node that nobody waits for its answer, and returns ctx's error.
+func (client *Client) Register(ctx *astral.Context) (*apphost.AccessToken, error) {
+	return client.RegisterWith(ctx, &apphost.RegisterRequest{})
 }
 
-// RegisterWith is Register with the whole registration: the app's name and
-// both permit lists, each permit with its constraints. The node's register
-// policy decides what it writes. The query carries no arguments; req travels
-// on the channel as one object, even when it is empty. A nil req is refused
-// with apphost.ErrProtocolError before anything is sent.
+// RegisterWith is Register with the whole registration: the app's name and its
+// VFS switches. The query carries the nonce argument alone; req travels on the
+// channel as one object, even when it is empty. A nil req is refused with
+// apphost.ErrProtocolError before anything is sent.
 func (client *Client) RegisterWith(ctx *astral.Context, req *apphost.RegisterRequest) (*apphost.AccessToken, error) {
 	if req == nil {
 		return nil, fmt.Errorf("%w: nil register request", apphost.ErrProtocolError)
 	}
 
-	ch, err := client.queryCh(ctx, apphost.MethodRegister, nil)
+	ch, err := client.queryCh(ctx, apphost.MethodRegister, query.Args{"nonce": client.registrant})
 	if err != nil {
 		return nil, err
 	}
