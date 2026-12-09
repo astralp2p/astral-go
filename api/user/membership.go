@@ -12,7 +12,7 @@ import (
 
 // A membership is an auth.Contract that carries exactly one tier permit. There
 // is no separate membership wire type: SwarmState stores it as an
-// auth.SignedContract under EntryContracts.
+// auth.SignedContract.
 
 // MemberAction, TrustedAction and PrivilegedMemberAction are the tier permits.
 // Each names its tier in a contract's signable text (auth.PermitWorder), so a
