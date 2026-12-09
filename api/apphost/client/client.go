@@ -21,6 +21,11 @@ type Client struct {
 	// why per client: a call after a dropped one re-attaches to the
 	// registration the dropped call filed only when it presents the same
 	// nonce, and an app calls again with the client it called with.
+	//
+	// note: the nonce is a bearer credential, as whoever presents it while the
+	// registration is open takes the app's token. It travels in the query
+	// string, so the node must redact the nonce argument from its logs as it
+	// redacts token and passphrase (secretArgs in astrald core/query_log.go).
 	registrant string
 }
 
