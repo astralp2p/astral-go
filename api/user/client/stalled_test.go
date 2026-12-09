@@ -24,7 +24,7 @@ func stalledClient(t *testing.T) *Client {
 		user.OpAcceptContract,
 		user.OpBootstrap, user.OpContract, user.OpDeriveIdentity, user.OpExpel, user.OpInfo,
 		user.OpJoin, user.OpListExpelled, user.OpListSiblings, user.OpNewNodeContract,
-		user.OpSwarmStatus,
+		user.OpSwarmStatus, user.OpFollowSwarmState, user.OpReadSwarmStateEntry,
 	} {
 		op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
 			conn := q.AcceptRaw()
@@ -48,6 +48,7 @@ func stalledClient(t *testing.T) *Client {
 func TestEveryCallEndsWithCtx(t *testing.T) {
 	c := stalledClient(t)
 	node := astral.GenerateIdentity()
+	object, _ := astral.ResolveObjectID(astral.NewString8("entry"))
 	contract := &auth.Contract{Issuer: node, Subject: node}
 
 	calls := map[string]func(*astral.Context) error{
@@ -64,6 +65,15 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 		"ListSiblings":   func(ctx *astral.Context) error { _, err := c.ListSiblings(ctx, 0); return err },
 		"NewContract":    func(ctx *astral.Context) error { _, err := c.NewContract(ctx, "alias"); return err },
 		"SwarmStatus":    func(ctx *astral.Context) error { _, err := c.SwarmStatus(ctx); return err },
+		"FollowSwarmState": func(ctx *astral.Context) error {
+			ids, errPtr := c.FollowSwarmState(ctx, true)
+			for range ids {
+			}
+			return *errPtr
+		},
+		"ReadSwarmStateEntries": func(ctx *astral.Context) error {
+			return c.ReadSwarmStateEntries(ctx, []*astral.ObjectID{object}, func(astral.Object, error) {})
+		},
 	}
 
 	for name, call := range calls {
