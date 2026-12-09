@@ -15,6 +15,7 @@ const (
 	MethodHoldObject      = "apphost.hold_object"
 	MethodUnholdObject    = "apphost.unhold_object"
 	MethodListHeldObjects = "apphost.list_held_objects"
+	MethodRequestContract = "apphost.request_contract"
 	MethodWhoami          = "apphost.whoami"
 	MethodHosts           = "apphost.hosts"
 )

@@ -18,4 +18,7 @@ const (
 	OpRelayContracts      = "user.relay_contracts"
 	OpFollowSwarmState    = "user.follow_swarm_state"
 	OpReadSwarmStateEntry = "user.read_swarm_state_entry"
+	OpSwarmRequests       = "user.swarm_requests"
+	OpAnswerRequest       = "user.answer_request"
+	OpCarryJoin           = "user.carry_join"
 )

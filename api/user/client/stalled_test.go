@@ -25,6 +25,7 @@ func stalledClient(t *testing.T) *Client {
 		user.OpBootstrap, user.OpContract, user.OpDeriveIdentity, user.OpExpel, user.OpInfo,
 		user.OpJoin, user.OpListExpelled, user.OpListSiblings, user.OpNewNodeContract,
 		user.OpSwarmStatus, user.OpFollowSwarmState, user.OpReadSwarmStateEntry,
+		user.OpSwarmRequests, user.OpAnswerRequest, user.OpCarryJoin,
 	} {
 		op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
 			conn := q.AcceptRaw()
@@ -73,6 +74,13 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 		},
 		"ReadSwarmStateEntries": func(ctx *astral.Context) error {
 			return c.ReadSwarmStateEntries(ctx, []*astral.ObjectID{object}, func(astral.Object, error) {})
+		},
+		"SwarmRequests": func(ctx *astral.Context) error {
+			return c.SwarmRequests(ctx, func(*astral.ObjectID, user.RequestStatus, astral.Object) {})
+		},
+		"AnswerRequest": func(ctx *astral.Context) error { _, err := c.AnswerRequest(ctx, object, true); return err },
+		"CarryJoin": func(ctx *astral.Context) error {
+			return c.CarryJoin(ctx, user.TierMember, func(astral.Object) (astral.Object, error) { return nil, nil })
 		},
 	}
 

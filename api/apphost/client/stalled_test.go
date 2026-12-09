@@ -5,12 +5,15 @@ import (
 	"errors"
 	"io"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/astralp2p/astral-go/api/apphost"
+	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
+	"github.com/astralp2p/astral-go/astral/channel"
 	libapphost "github.com/astralp2p/astral-go/lib/apphost"
 	"github.com/astralp2p/astral-go/lib/astrald"
 	"github.com/astralp2p/astral-go/lib/query"
@@ -34,11 +37,20 @@ func stalledRouters(t *testing.T, methods ...string) map[string]astrald.Router {
 
 func stalledOps(t *testing.T, methods []string) astrald.Router {
 	t.Helper()
+	return opsHost(t, methods, func(conn io.ReadWriter) {
+		_, _ = io.Copy(io.Discard, conn)
+	})
+}
+
+// opsHost routes each of methods in-process to an op that accepts the query,
+// runs serve on the raw conn, and closes it.
+func opsHost(t *testing.T, methods []string, serve func(io.ReadWriter)) astrald.Router {
+	t.Helper()
 	router := routing.NewOpRouter()
 	for _, method := range methods {
 		op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
 			conn := q.AcceptRaw()
-			_, _ = io.Copy(io.Discard, conn)
+			serve(conn)
 			return conn.Close()
 		})
 		if err != nil {
@@ -61,10 +73,21 @@ func (r *opsRouter) RouteQuery(ctx *astral.Context, q *astral.InFlightQuery) (as
 func (*opsRouter) GuestID() *astral.Identity { return nil }
 func (*opsRouter) HostID() *astral.Identity  { return nil }
 
-// socketRouter connects every query to a listener that reads and never writes.
+// socketRouter connects every query to a listener at addr.
 type socketRouter struct{ addr string }
 
+// stalledSocket connects every query to a listener that reads and never
+// writes.
 func stalledSocket(t *testing.T) astrald.Router {
+	t.Helper()
+	return socketHost(t, func(c net.Conn) {
+		_, _ = io.Copy(io.Discard, c)
+	})
+}
+
+// socketHost connects every query to a listener that runs serve on each
+// connection. The connections stay open until the test ends.
+func socketHost(t *testing.T, serve func(net.Conn)) astrald.Router {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -82,7 +105,7 @@ func stalledSocket(t *testing.T) astrald.Router {
 			mu.Lock()
 			conns = append(conns, c)
 			mu.Unlock()
-			go func() { _, _ = io.Copy(io.Discard, c) }()
+			go serve(c)
 		}
 	}()
 	t.Cleanup(func() {
@@ -152,4 +175,60 @@ func TestWhoami_EndsWithCtx(t *testing.T) {
 			})
 		})
 	}
+}
+
+// The host waits for an answer to the contract request while the app stays
+// connected, so only ctx ends a wait that nobody answers.
+func TestRequestContract_EndsWithCtx(t *testing.T) {
+	for name, router := range stalledRouters(t, apphost.MethodRequestContract) {
+		t.Run(name, func(t *testing.T) {
+			client := New(nil, astrald.New(router))
+			endsWithCtx(t, func(ctx *astral.Context) error {
+				_, err := client.RequestContract(ctx, []*auth.Permit{{Action: "mod.auth.see_objects_action"}}, nil)
+				return err
+			})
+		})
+	}
+}
+
+// transportBufferBytes is more than the buffers of a loopback socket hold, so
+// a caller that sends this much to a peer that does not read blocks in a write.
+const transportBufferBytes = 16 << 20
+
+// bulkPermits returns permits whose encoding takes at least size bytes.
+func bulkPermits(size int) []*auth.Permit {
+	action := astral.String8(strings.Repeat("a", 255))
+	permits := make([]*auth.Permit, size/len(action)+1)
+	for i := range permits {
+		permits[i] = &auth.Permit{Action: action}
+	}
+	return permits
+}
+
+// A refusing node answers a query with refusal and reads nothing the caller
+// sends, as a node does that refuses a caller before it reads the request.
+//
+// refusingHosts reaches one over each transport stalledRouters does. The
+// in-process node closes its end after the refusal; the socket node keeps its
+// end open until the test ends, so only the refusal can end the call.
+func refusingHosts(t *testing.T, method string, refusal astral.Object) map[string]astrald.Router {
+	t.Helper()
+	return map[string]astrald.Router{
+		"in-process": refusingOps(t, method, refusal),
+		"socket":     refusingSocket(t, refusal),
+	}
+}
+
+func refusingOps(t *testing.T, method string, refusal astral.Object) astrald.Router {
+	t.Helper()
+	return opsHost(t, []string{method}, func(conn io.ReadWriter) {
+		_ = channel.NewSender(conn).Send(refusal)
+	})
+}
+
+func refusingSocket(t *testing.T, refusal astral.Object) astrald.Router {
+	t.Helper()
+	return socketHost(t, func(c net.Conn) {
+		_ = channel.NewSender(c).Send(refusal)
+	})
 }
