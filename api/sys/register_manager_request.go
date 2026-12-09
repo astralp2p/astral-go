@@ -29,13 +29,16 @@ var PolicyNames = []string{
 }
 
 // RegisterManagerRequest is the registration an app sends to
-// sys.register_manager to become the node's manager. Name, GrantPermits and
-// ContractPermits mean what they mean in apphost.RegisterRequest. Policies
-// names the policies the manager answers: the node stores each as a delegate
-// whose identity is the new manager.
+// sys.register_manager to become the node's manager. Name means what it means
+// in apphost.RegisterRequest. ContractPermits are the permits the manager asks
+// to hold in a signed node→manager contract, each with its constraints.
+// Policies names the policies the manager answers: the node stores each as a
+// delegate whose identity is the new manager.
+//
+// note: the manager keeps ContractPermits as its one permit list, although an
+// apphost.RegisterRequest asks for none; whether it keeps them is still open.
 type RegisterManagerRequest struct {
 	Name            astral.String8
-	GrantPermits    []*auth.Permit
 	ContractPermits []*auth.Permit
 	Policies        []*PolicyBinding
 }
