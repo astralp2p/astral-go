@@ -8,16 +8,20 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// Approval answers the request RequestID with yes. Issuer signs it.
+// Approval answers the request RequestID with yes. Issuer signs it. It answers
+// every request kind except a JoinRequest, whose yes is the user key's
+// signature on the membership (join decision 2a).
 //
-// An Approval counts whenever it is given: nodes cannot tell when it was
-// signed, so, like the Decline rule (D3), its effect needs no clock. Answering
-// nodes do not sign answers to an expired request.
+// An Approval is a trace and a trigger, and it grants nothing: the node that
+// produces the request's result acts on it, the result counts without it, and
+// an Approval and a Decline of the same request both stay. Nodes cannot tell
+// when an answer was signed, so answering nodes do not sign answers to an
+// expired request. The answer action of the request's kind, such as
+// ApproveContractRequestAction, says who may approve it.
 type Approval struct {
 	Issuer *astral.Identity
-	// RequestID is the entry ID of the stored signed request it answers
-	// (*SignedContractRequest, *SignedJoinRequest or *SignedExpelRequest),
-	// not the ID of the request body.
+	// RequestID is the entry ID of the stored signed request it answers, not
+	// the ID of the request body.
 	RequestID *astral.ObjectID
 }
 
@@ -64,10 +68,12 @@ func (a *SignedApproval) Signature() *crypto.Signature { return a.IssuerSig }
 
 func (a *SignedApproval) IsNil() bool { return a == nil || a.Approval == nil }
 
-// Decline answers the request RequestID with no. Issuer signs it. A Decline
-// closes its request: no contract for it is accepted or co-signed afterwards. A
-// contract its issuer and subject both signed before keeps its authority; only
-// an expel of a party in its chain or its expiry ends it.
+// Decline answers the request RequestID with no. Issuer signs it. It answers
+// every request kind, a JoinRequest included.
+//
+// A Decline is a trace, not a lock, and it grants nothing: a result for the
+// same request still counts after it, and a contract both parties signed keeps
+// its authority.
 type Decline struct {
 	Issuer *astral.Identity
 	// RequestID is the entry ID of the stored signed request, as in Approval.

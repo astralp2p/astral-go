@@ -30,7 +30,7 @@ func signedEntries() []astral.Object {
 	cr := NewContractRequest(filer, subject, []*auth.Permit{{Action: "test.action", Delegation: 2}})
 	return []astral.Object{
 		&SignedContractRequest{ContractRequest: cr, FiledBySig: dummySig()},
-		&SignedJoinRequest{JoinRequest: NewJoinRequest(subject, filer, TierTrusted), JoinerSig: dummySig()},
+		&SignedJoinRequest{JoinRequest: NewJoinRequest(subject, filer, TierTrusted), CarrierSig: dummySig()},
 		&SignedExpelRequest{ExpelRequest: NewExpelRequest(filer, subject), FiledBySig: dummySig()},
 		&SignedApproval{Approval: NewApproval(filer, sampleRequestID()), IssuerSig: dummySig()},
 		&SignedDecline{Decline: NewDecline(filer, sampleRequestID()), IssuerSig: dummySig()},
