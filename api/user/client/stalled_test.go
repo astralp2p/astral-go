@@ -70,7 +70,7 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 		"DeriveIdentity":    func(ctx *astral.Context) error { _, err := c.DeriveIdentity(ctx, "", ""); return err },
 		"Expel":             func(ctx *astral.Context) error { _, err := c.Expel(ctx, node); return err },
 		"Info":              func(ctx *astral.Context) error { _, err := c.Info(ctx); return err },
-		"Join":              func(ctx *astral.Context) error { _, err := c.Join(ctx, node.String()); return err },
+		"Join":              func(ctx *astral.Context) error { _, err := c.Join(ctx, node.String(), user.TierMember); return err },
 		"ListExpelled":      func(ctx *astral.Context) error { _, err := c.ListExpelled(ctx); return err },
 		"ListSiblings":      func(ctx *astral.Context) error { _, err := c.ListSiblings(ctx, 0); return err },
 		"NewContract":       func(ctx *astral.Context) error { _, err := c.NewContract(ctx, "alias"); return err },
