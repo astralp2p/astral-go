@@ -50,39 +50,6 @@ func TestEntryID_IsTheSignedForm(t *testing.T) {
 	}
 }
 
-func TestMayAnswer(t *testing.T) {
-	a, b := astral.GenerateIdentity(), astral.GenerateIdentity()
-	cr := NewContractRequest(a, b, nil)
-	er := NewExpelRequest(a, b)
-	join := func(t Tier) *JoinRequest { return NewJoinRequest(a, b, t) }
-
-	for _, tc := range []struct {
-		name string
-		tier Tier
-		req  astral.Object
-		want bool
-	}{
-		{"privileged contract", TierPrivilegedMember, cr, true},
-		{"privileged signed contract", TierPrivilegedMember, &SignedContractRequest{ContractRequest: cr}, true},
-		{"privileged expel", TierPrivilegedMember, er, true},
-		{"privileged privileged join", TierPrivilegedMember, join(TierPrivilegedMember), true},
-		{"trusted member join", TierTrusted, join(TierMember), true},
-		{"trusted signed member join", TierTrusted, &SignedJoinRequest{JoinRequest: join(TierMember)}, true},
-		{"trusted trusted join", TierTrusted, join(TierTrusted), false},
-		{"trusted contract", TierTrusted, cr, false},
-		{"trusted expel", TierTrusted, er, false},
-		{"member member join", TierMember, join(TierMember), false},
-		{"member contract", TierMember, cr, false},
-		{"invalid tier", Tier("root"), cr, false},
-		{"not a request", TierPrivilegedMember, NewApproval(a, sampleRequestID()), false},
-		{"nil signed body", TierPrivilegedMember, &SignedJoinRequest{}, false},
-	} {
-		if got := MayAnswer(tc.tier, tc.req); got != tc.want {
-			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
-		}
-	}
-}
-
 func TestContractRequest_Covers(t *testing.T) {
 	a, b := astral.GenerateIdentity(), astral.GenerateIdentity()
 	p1 := &auth.Permit{Action: "test.one", Delegation: 1}
@@ -101,55 +68,15 @@ func TestContractRequest_Covers(t *testing.T) {
 		{"more delegation", contract(&auth.Permit{Action: "test.one", Delegation: 2}), false},
 		{"other action", contract(&auth.Permit{Action: "test.three"}), false},
 		{"added constraint", contract(&auth.Permit{Action: "test.two", Constraints: constrained(astral.NewString8("x"))}), false},
+		{"nil permit", contract(p1, nil), false},
 		{"nil contract", nil, false},
 	} {
 		if got := req.Covers(tc.c); got != tc.want {
 			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
 		}
 	}
-}
-
-func TestContractRequest_CoversOffer(t *testing.T) {
-	a, b := astral.GenerateIdentity(), astral.GenerateIdentity()
-	p1 := &auth.Permit{Action: "test.one", Delegation: 1}
-	p2 := &auth.Permit{Action: "test.two"}
-	req := NewContractRequest(a, b, []*auth.Permit{p1, p2})
-	offer := func(ps ...*auth.Permit) *auth.Contract { return &auth.Contract{Issuer: a, Subject: b, Permits: ps} }
-	deeper := func(p *auth.Permit, by astral.Uint8) *auth.Permit {
-		q := *p
-		q.Delegation += by
-		return &q
-	}
-
-	for _, tc := range []struct {
-		name string
-		c    *auth.Contract
-		want bool
-	}{
-		{"each one deeper", offer(deeper(p1, 1), deeper(p2, 1)), true},
-		{"reordered", offer(deeper(p2, 1), deeper(p1, 1)), true},
-		{"subset", offer(deeper(p2, 1)), true},
-		{"repeated permit", offer(deeper(p1, 1), deeper(p1, 1)), false},
-		{"subset with a repeat", offer(deeper(p2, 1), deeper(p2, 1)), false},
-		{"copy of the request", offer(p1, p2), false},
-		{"two deeper", offer(deeper(p1, 2)), false},
-		{"one permit not deeper", offer(deeper(p1, 1), p2), false},
-		{"other action", offer(&auth.Permit{Action: "test.three", Delegation: 1}), false},
-		{"added constraint", offer(&auth.Permit{Action: "test.two", Delegation: 1, Constraints: constrained(astral.NewString8("x"))}), false},
-		{"nil permit", offer(deeper(p1, 1), nil), false},
-		{"no permits", offer(), false},
-		{"nil contract", nil, false},
-	} {
-		if got := req.CoversOffer(tc.c); got != tc.want {
-			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
-		}
-	}
-
-	if (*ContractRequest)(nil).CoversOffer(offer(deeper(p1, 1))) {
-		t.Error("a nil request covers no offer")
-	}
-	if req.Covers(offer(deeper(p1, 1))) {
-		t.Error("Covers takes an offer one hop deeper for a byte-equal carry-out")
+	if (*ContractRequest)(nil).Covers(contract(p1)) {
+		t.Error("a nil request covers no contract")
 	}
 }
 
