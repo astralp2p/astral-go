@@ -22,7 +22,7 @@ type joinArgs struct {
 // membership the target sends.
 func TestJoinClientTierArg(t *testing.T) {
 	carrier := astral.GenerateIdentity().String()
-	membership := relayContract(astral.GenerateIdentity(), 1)
+	membership := signedMembership(t, astral.GenerateIdentity(), 1)
 
 	bound := make(chan joinArgs, 1)
 	c := clientForOp(t, user.OpJoin, func(_ *astral.Context, q *routing.IncomingQuery, args joinArgs) error {
