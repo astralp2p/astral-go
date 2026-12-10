@@ -3,6 +3,7 @@ package user
 import (
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/astralp2p/astral-go/api/crypto"
 	"github.com/astralp2p/astral-go/astral"
@@ -21,13 +22,6 @@ import (
 //
 // note: the fields are proposed defaults; the design names the request, not
 // its fields.
-//
-// todo: add ValidTimeout and Expired as ContractRequest has them, and build
-// SignableHash and SignableText on signableHash and signableTime, once
-// ValidRequestTimeout and those helpers are in this package. Until then a
-// filer takes RequestDeadline(FiledAt) as the default Timeout, an admitter
-// calls ValidRequestTimeout(r.FiledAt, r.Timeout), and a reader compares now
-// with Timeout itself.
 type ApphostRegisterIdentityRequest struct {
 	FiledBy *astral.Identity
 	Name    astral.String8
@@ -72,13 +66,7 @@ func (r *ApphostRegisterIdentityRequest) UnmarshalJSON(b []byte) error {
 	return astral.Objectify(r).UnmarshalJSON(b)
 }
 
-func (r *ApphostRegisterIdentityRequest) SignableHash() []byte {
-	id, err := astral.ResolveObjectID(r)
-	if err != nil {
-		return nil
-	}
-	return id.Hash[:]
-}
+func (r *ApphostRegisterIdentityRequest) SignableHash() []byte { return signableHash(r) }
 
 // SignableText: <filed by> asks to register an app until <timeout>
 //
@@ -87,11 +75,21 @@ func (r *ApphostRegisterIdentityRequest) SignableHash() []byte {
 // mod/crypto prefixes the text with a commitment to SignableHash.
 func (r *ApphostRegisterIdentityRequest) SignableText() string {
 	return fmt.Sprintf("%s asks to register an app until %s",
-		r.FiledBy.String(), r.Timeout.Time().Format("2006-01-02 15:04:05"))
+		r.FiledBy.String(), signableTime(r.Timeout))
 }
 
 // Signer returns the identity whose signature the request carries: the host.
 func (r *ApphostRegisterIdentityRequest) Signer() *astral.Identity { return r.FiledBy }
+
+// ValidTimeout reports whether Timeout is within RequestTimeout of FiledAt.
+func (r *ApphostRegisterIdentityRequest) ValidTimeout() bool {
+	return ValidRequestTimeout(r.FiledAt, r.Timeout)
+}
+
+// Expired reports whether now is past Timeout.
+func (r *ApphostRegisterIdentityRequest) Expired(now time.Time) bool {
+	return now.After(r.Timeout.Time())
+}
 
 // SignedApphostRegisterIdentityRequest is the SwarmState form of an
 // ApphostRegisterIdentityRequest.

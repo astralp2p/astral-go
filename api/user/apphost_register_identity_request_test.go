@@ -151,3 +151,42 @@ func TestRegisterRequestCarriesOriginNameAndRegistrantHash(t *testing.T) {
 		}
 	}
 }
+
+// A request is answerable until Timeout, which may lie at most RequestTimeout
+// after FiledAt, as for the other requests.
+func TestApphostRegisterIdentityRequestValidTimeoutAndExpired(t *testing.T) {
+	r := vectorApphostRegisterRequest()
+	filed := r.FiledAt.Time()
+
+	for name, tc := range map[string]struct {
+		timeout time.Time
+		valid   bool
+	}{
+		"default deadline": {filed.Add(RequestTimeout), true},
+		"shorter":          {filed.Add(time.Minute), true},
+		"beyond the cap":   {filed.Add(RequestTimeout + time.Nanosecond), false},
+		"at FiledAt":       {filed, false},
+		"before FiledAt":   {filed.Add(-time.Second), false},
+	} {
+		r.Timeout = astral.Time(tc.timeout)
+		if got := r.ValidTimeout(); got != tc.valid {
+			t.Errorf("%v: ValidTimeout = %v; want %v", name, got, tc.valid)
+		}
+	}
+
+	r.Timeout = RequestDeadline(r.FiledAt)
+	timeout := r.Timeout.Time()
+	for name, tc := range map[string]struct {
+		now     time.Time
+		expired bool
+	}{
+		"just filed":    {filed, false},
+		"at Timeout":    {timeout, false},
+		"after Timeout": {timeout.Add(time.Nanosecond), true},
+		"long after":    {timeout.Add(24 * time.Hour), true},
+	} {
+		if got := r.Expired(tc.now); got != tc.expired {
+			t.Errorf("%v: Expired = %v; want %v", name, got, tc.expired)
+		}
+	}
+}

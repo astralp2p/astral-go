@@ -7,6 +7,7 @@ const (
 	OpMnemonic            = "user.mnemonic"
 	OpForgetMnemonic      = "user.forget_mnemonic"
 	OpJoin                = "user.join"
+	OpAdopt               = "user.adopt"
 	OpSwarmStatus         = "user.swarm_status"
 	OpListSiblings        = "user.list_siblings"
 	OpContract            = "user.contract"

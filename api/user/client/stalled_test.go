@@ -21,7 +21,7 @@ func stalledClient(t *testing.T) *Client {
 	ops := routing.NewOpRouter()
 	for _, name := range []string{
 		user.OpBootstrap, user.OpContract, user.OpDeriveIdentity, user.OpExpel, user.OpInfo,
-		user.OpJoin, user.OpListExpelled, user.OpListSiblings,
+		user.OpJoin, user.OpAdopt, user.OpListExpelled, user.OpListSiblings,
 		user.OpSwarmStatus, user.OpFollowSwarmState, user.OpReadSwarmStateEntry,
 		user.OpSwarmRequests, user.OpAnswerRequest, user.OpCarryJoin, user.OpFileExpelRequest,
 	} {
@@ -56,6 +56,7 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 		"Expel":          func(ctx *astral.Context) error { _, err := c.Expel(ctx, node); return err },
 		"Info":           func(ctx *astral.Context) error { _, err := c.Info(ctx); return err },
 		"Join":           func(ctx *astral.Context) error { _, err := c.Join(ctx, node.String(), user.TierMember); return err },
+		"Adopt":          func(ctx *astral.Context) error { _, err := c.Adopt(ctx, node.String(), user.TierMember); return err },
 		"ListExpelled":   func(ctx *astral.Context) error { _, err := c.ListExpelled(ctx); return err },
 		"ListSiblings":   func(ctx *astral.Context) error { _, err := c.ListSiblings(ctx, 0); return err },
 		"SwarmStatus":    func(ctx *astral.Context) error { _, err := c.SwarmStatus(ctx); return err },
