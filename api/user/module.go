@@ -10,6 +10,7 @@ const (
 	OpAdopt               = "user.adopt"
 	OpSwarmStatus         = "user.swarm_status"
 	OpListSiblings        = "user.list_siblings"
+	OpIntroduce           = "user.introduce"
 	OpContract            = "user.contract"
 	OpExpel               = "user.expel"
 	OpListExpelled        = "user.list_expelled"
