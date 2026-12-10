@@ -137,15 +137,7 @@ func TestSwarmEnums_RoundTrip(t *testing.T) {
 		v := v
 		values = append(values, &v)
 	}
-	for _, v := range RequestStatuses {
-		v := v
-		values = append(values, &v)
-	}
 	for _, v := range []EntryVerdict{EntryAccept, EntryDrop, EntryWait} {
-		v := v
-		values = append(values, &v)
-	}
-	for _, v := range EntryKinds {
 		v := v
 		values = append(values, &v)
 	}
@@ -174,38 +166,11 @@ func TestSwarmEnums_RoundTrip(t *testing.T) {
 }
 
 func TestSwarmEnums_IsValid(t *testing.T) {
-	if Tier("").IsValid() || Tier("admin").IsValid() || RequestStatus("").IsValid() ||
-		EntryVerdict("").IsValid() || EntryKind("tmp").IsValid() {
+	if Tier("").IsValid() || Tier("admin").IsValid() || EntryVerdict("").IsValid() {
 		t.Fatal("an undeclared value reports valid")
 	}
-	if !TierPrivilegedMember.IsValid() || !RequestExpired.IsValid() || !EntryWait.IsValid() || !EntryExpels.IsValid() {
+	if !TierPrivilegedMember.IsValid() || !EntryWait.IsValid() {
 		t.Fatal("a declared value reports invalid")
-	}
-	for _, s := range RequestStatuses {
-		if !s.IsValid() {
-			t.Fatalf("%q reports invalid", s)
-		}
-	}
-	if len(RequestStatuses) != 6 || !RequestOffered.IsValid() || !RequestFulfilled.IsValid() {
-		t.Fatal("RequestStatuses lacks offered or fulfilled")
-	}
-}
-
-func TestEntryKindOf(t *testing.T) {
-	want := []EntryKind{EntryRequests, EntryRequests, EntryRequests, EntryApprovals, EntryDeclines}
-	for i, e := range signedEntries() {
-		if got, ok := EntryKindOf(e); !ok || got != want[i] {
-			t.Errorf("%s: got %q %v, want %q", e.ObjectType(), got, ok, want[i])
-		}
-	}
-	if k, ok := EntryKindOf(&auth.SignedContract{}); !ok || k != EntryContracts {
-		t.Errorf("signed contract: got %q %v", k, ok)
-	}
-	if k, ok := EntryKindOf(sampleSignedExpulsion()); !ok || k != EntryExpels {
-		t.Errorf("expulsion: got %q %v", k, ok)
-	}
-	if _, ok := EntryKindOf(&Approval{}); ok {
-		t.Error("an unsigned body is not an entry")
 	}
 }
 

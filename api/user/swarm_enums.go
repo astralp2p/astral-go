@@ -32,37 +32,6 @@ func (t Tier) IsValid() bool {
 
 func (t Tier) String() string { return string(t) }
 
-// RequestStatus is a request's status, derived from SwarmState and never stored.
-// Precedence: fulfilled, declined, approved, expired, offered, pending.
-//
-// why fulfilled first: a Decline closes only its request; a contract both
-// parties signed keeps its authority, so the status shows it.
-type RequestStatus astral.String8
-
-const (
-	RequestPending   RequestStatus = "pending"   // no answer yet and the timeout has not passed
-	RequestOffered   RequestStatus = "offered"   // a valid offer exists and the timeout has not passed
-	RequestFulfilled RequestStatus = "fulfilled" // a contract with both signatures names the request
-	RequestApproved  RequestStatus = "approved"  // an ExpelRequest has a counting Approval, or the user key expelled its Subject, and no Decline
-	RequestDeclined  RequestStatus = "declined"  // a Decline exists and no contract fulfils the request
-	RequestExpired   RequestStatus = "expired"   // the timeout has passed with no other status
-)
-
-// RequestStatuses lists every valid RequestStatus.
-var RequestStatuses = []RequestStatus{
-	RequestPending, RequestOffered, RequestFulfilled, RequestApproved, RequestDeclined, RequestExpired,
-}
-
-func (s RequestStatus) IsValid() bool {
-	switch s {
-	case RequestPending, RequestOffered, RequestFulfilled, RequestApproved, RequestDeclined, RequestExpired:
-		return true
-	}
-	return false
-}
-
-func (s RequestStatus) String() string { return string(s) }
-
 // EntryVerdict is what the merge check decides about an entry offered to
 // SwarmState.
 type EntryVerdict astral.String8
@@ -79,30 +48,6 @@ func (v EntryVerdict) IsValid() bool {
 
 func (v EntryVerdict) String() string { return string(v) }
 
-// EntryKind names a SwarmState directory: swarmstate/<kind>/<ObjectID>.
-type EntryKind astral.String8
-
-const (
-	EntryRequests  EntryKind = "requests"  // SignedContractRequest, SignedJoinRequest, SignedExpelRequest
-	EntryApprovals EntryKind = "approvals" // SignedApproval
-	EntryDeclines  EntryKind = "declines"  // SignedDecline
-	EntryContracts EntryKind = "contracts" // auth.SignedContract, memberships included
-	EntryExpels    EntryKind = "expels"    // SignedExpulsion
-)
-
-// EntryKinds lists every valid EntryKind.
-var EntryKinds = []EntryKind{EntryRequests, EntryApprovals, EntryDeclines, EntryContracts, EntryExpels}
-
-func (k EntryKind) IsValid() bool {
-	switch k {
-	case EntryRequests, EntryApprovals, EntryDeclines, EntryContracts, EntryExpels:
-		return true
-	}
-	return false
-}
-
-func (k EntryKind) String() string { return string(k) }
-
 // --- codecs: each enum encodes as its string8 word ---
 
 func (*Tier) ObjectType() string                    { return "mod.user.tier" }
@@ -111,15 +56,6 @@ func (t Tier) WriteTo(w io.Writer) (int64, error)   { return astral.String8(t).W
 func (t *Tier) ReadFrom(r io.Reader) (int64, error) { return (*astral.String8)(t).ReadFrom(r) }
 func (t Tier) MarshalJSON() ([]byte, error)         { return json.Marshal(string(t)) }
 func (t *Tier) UnmarshalJSON(b []byte) error        { return json.Unmarshal(b, (*string)(t)) }
-
-func (*RequestStatus) ObjectType() string                  { return "mod.user.request_status" }
-func (*RequestStatus) UnderlyingPrimitive() string         { return "string8" }
-func (s RequestStatus) WriteTo(w io.Writer) (int64, error) { return astral.String8(s).WriteTo(w) }
-func (s *RequestStatus) ReadFrom(r io.Reader) (int64, error) {
-	return (*astral.String8)(s).ReadFrom(r)
-}
-func (s RequestStatus) MarshalJSON() ([]byte, error)  { return json.Marshal(string(s)) }
-func (s *RequestStatus) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, (*string)(s)) }
 
 func (*EntryVerdict) ObjectType() string                  { return "mod.user.entry_verdict" }
 func (*EntryVerdict) UnderlyingPrimitive() string         { return "string8" }
@@ -130,19 +66,10 @@ func (v *EntryVerdict) ReadFrom(r io.Reader) (int64, error) {
 func (v EntryVerdict) MarshalJSON() ([]byte, error)  { return json.Marshal(string(v)) }
 func (v *EntryVerdict) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, (*string)(v)) }
 
-func (*EntryKind) ObjectType() string                    { return "mod.user.entry_kind" }
-func (*EntryKind) UnderlyingPrimitive() string           { return "string8" }
-func (k EntryKind) WriteTo(w io.Writer) (int64, error)   { return astral.String8(k).WriteTo(w) }
-func (k *EntryKind) ReadFrom(r io.Reader) (int64, error) { return (*astral.String8)(k).ReadFrom(r) }
-func (k EntryKind) MarshalJSON() ([]byte, error)         { return json.Marshal(string(k)) }
-func (k *EntryKind) UnmarshalJSON(b []byte) error        { return json.Unmarshal(b, (*string)(k)) }
-
 func init() {
 	var (
 		tier    Tier
-		status  RequestStatus
 		verdict EntryVerdict
-		kind    EntryKind
 	)
-	astral.MustAdd(&tier, &status, &verdict, &kind)
+	astral.MustAdd(&tier, &verdict)
 }
