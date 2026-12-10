@@ -1,6 +1,8 @@
 package astrald
 
 import (
+	"sync/atomic"
+
 	"github.com/astralp2p/astral-go/astral"
 	"github.com/astralp2p/astral-go/astral/channel"
 	libapphost "github.com/astralp2p/astral-go/lib/apphost"
@@ -14,22 +16,30 @@ type Client struct {
 	targetID *astral.Identity
 }
 
-var defaultClient *Client
+// why: the nodes of one process set and read the default client from their
+// own goroutines.
+var defaultClient atomic.Pointer[Client]
 
 func New(router Router) *Client {
 	return &Client{Router: router}
 }
 
+// Default returns the default client. When none is set, it creates one on
+// lib/apphost's default router; concurrent first calls return the same one.
 func Default() *Client {
-	if defaultClient == nil {
-		defaultClient = New(libapphost.DefaultRouter())
+	for {
+		if c := defaultClient.Load(); c != nil {
+			return c
+		}
+		// note: a SetDefault(nil) between the swap and the load sends the loop round again.
+		defaultClient.CompareAndSwap(nil, New(libapphost.DefaultRouter()))
 	}
-
-	return defaultClient
 }
 
+// SetDefault sets the default client. A nil client leaves Default to create
+// one again.
 func SetDefault(client *Client) {
-	defaultClient = client
+	defaultClient.Store(client)
 }
 
 // Query routes an outbound query to client.targetID using the client's own guest identity as the caller.

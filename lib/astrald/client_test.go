@@ -98,3 +98,54 @@ func TestQueryEndsWithCtxWhileTheHostHoldsTheToken(t *testing.T) {
 		})
 	}
 }
+
+// The nodes of one process start and run concurrently, so one node's
+// SetDefault meets another node's Default. -race reports any access to the
+// default client that is not synchronized.
+func TestDefaultAndSetDefaultRaceFree(t *testing.T) {
+	SetDefault(nil)
+	t.Cleanup(func() { SetDefault(nil) })
+
+	set := New(libapphost.NewRouter("tcp:127.0.0.1:0", ""))
+	got := make(chan *Client, 16)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(2)
+		go func() { defer wg.Done(); got <- Default() }()
+		go func() { defer wg.Done(); SetDefault(set) }()
+	}
+	wg.Wait()
+	close(got)
+
+	for c := range got {
+		if c == nil {
+			t.Fatal("Default() = nil during SetDefault")
+		}
+	}
+	if Default() != set {
+		t.Fatal("Default() is not the client of the last SetDefault")
+	}
+}
+
+// Concurrent first calls of Default agree on one client, so a change made
+// through one of them reaches every other caller.
+func TestDefaultCreatesOneClient(t *testing.T) {
+	SetDefault(nil)
+	t.Cleanup(func() { SetDefault(nil) })
+
+	got := make(chan *Client, 8)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() { defer wg.Done(); got <- Default() }()
+	}
+	wg.Wait()
+	close(got)
+
+	first := <-got
+	for c := range got {
+		if c != first {
+			t.Fatal("concurrent first calls of Default() returned different clients")
+		}
+	}
+}
