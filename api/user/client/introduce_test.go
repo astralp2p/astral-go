@@ -8,14 +8,13 @@ import (
 
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
-	"github.com/astralp2p/astral-go/lib/astrald"
 	"github.com/astralp2p/astral-go/lib/routing"
 )
 
 // astrald names the target of user.introduce `identity` and declares it
-// required. The op below
-// mirrors astrald's declaration and answers with reply, so routing the real
-// client through it pins the wire key and the reply handling.
+// required. The op below mirrors astrald's declaration and answers with reply,
+// so routing the real client through it pins the wire key and the reply
+// handling.
 
 type introduceArgs struct {
 	Identity *astral.Identity `query:"required"`
@@ -36,27 +35,11 @@ func (n *introduceNode) Introduce(_ *astral.Context, q *routing.IncomingQuery, a
 	return ch.Send(n.reply)
 }
 
-func clientForIntroduce(t *testing.T, node *introduceNode) *Client {
-	t.Helper()
-
-	ops := routing.NewOpRouter()
-	op, err := routing.NewOp(node.Introduce)
-	if err != nil {
-		t.Fatalf("NewOp: %v", err)
-	}
-	if err = ops.AddOp(user.OpIntroduce, op); err != nil {
-		t.Fatalf("AddOp: %v", err)
-	}
-
-	id := astral.GenerateIdentity()
-	return New(id, astrald.New(&localRouter{inner: ops, id: id}))
-}
-
 // The argument the client sends binds to the op's required identity field, and the
 // op's ack reaches the caller as a nil error.
 func TestIntroduceBindsTheRequiredIdentity(t *testing.T) {
 	node := &introduceNode{bound: make(chan *astral.Identity, 1), reply: &astral.Ack{}}
-	client := clientForIntroduce(t, node)
+	client := clientForOp(t, user.OpIntroduce, node.Introduce)
 
 	target := astral.GenerateIdentity()
 
@@ -80,7 +63,7 @@ func TestIntroduceBindsTheRequiredIdentity(t *testing.T) {
 // A refusal the op sends reaches the caller as an error carrying its message.
 func TestIntroducePassesTheRefusal(t *testing.T) {
 	node := &introduceNode{bound: make(chan *astral.Identity, 1), reply: user.ErrIntroduceSelf}
-	client := clientForIntroduce(t, node)
+	client := clientForOp(t, user.OpIntroduce, node.Introduce)
 
 	err := client.Introduce(astral.NewContext(nil), astral.GenerateIdentity())
 	if err == nil {
