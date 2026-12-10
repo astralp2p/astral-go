@@ -52,22 +52,6 @@ func (s RequestStatus) IsValid() bool {
 
 func (s RequestStatus) String() string { return string(s) }
 
-// EntryVerdict is what the merge check decides about an entry offered to
-// SwarmState.
-type EntryVerdict astral.String8
-
-const (
-	EntryAccept EntryVerdict = "accept" // store it and pass it on
-	EntryDrop   EntryVerdict = "drop"   // never store it and never pass it on
-	EntryWait   EntryVerdict = "wait"   // hold it; check it again after the next merge
-)
-
-func (v EntryVerdict) IsValid() bool {
-	return v == EntryAccept || v == EntryDrop || v == EntryWait
-}
-
-func (v EntryVerdict) String() string { return string(v) }
-
 // --- codecs: each enum encodes as its string8 word ---
 
 func (*Tier) ObjectType() string                    { return "mod.user.tier" }
@@ -86,20 +70,10 @@ func (s *RequestStatus) ReadFrom(r io.Reader) (int64, error) {
 func (s RequestStatus) MarshalJSON() ([]byte, error)  { return json.Marshal(string(s)) }
 func (s *RequestStatus) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, (*string)(s)) }
 
-func (*EntryVerdict) ObjectType() string                  { return "mod.user.entry_verdict" }
-func (*EntryVerdict) UnderlyingPrimitive() string         { return "string8" }
-func (v EntryVerdict) WriteTo(w io.Writer) (int64, error) { return astral.String8(v).WriteTo(w) }
-func (v *EntryVerdict) ReadFrom(r io.Reader) (int64, error) {
-	return (*astral.String8)(v).ReadFrom(r)
-}
-func (v EntryVerdict) MarshalJSON() ([]byte, error)  { return json.Marshal(string(v)) }
-func (v *EntryVerdict) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, (*string)(v)) }
-
 func init() {
 	var (
-		tier    Tier
-		status  RequestStatus
-		verdict EntryVerdict
+		tier   Tier
+		status RequestStatus
 	)
-	astral.MustAdd(&tier, &status, &verdict)
+	astral.MustAdd(&tier, &status)
 }

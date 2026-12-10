@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
 	"github.com/astralp2p/astral-go/lib/astrald"
@@ -21,11 +20,10 @@ func stalledClient(t *testing.T) *Client {
 	t.Helper()
 	ops := routing.NewOpRouter()
 	for _, name := range []string{
-		user.OpAcceptContract,
 		user.OpBootstrap, user.OpContract, user.OpDeriveIdentity, user.OpExpel, user.OpInfo,
-		user.OpJoin, user.OpListExpelled, user.OpListSiblings, user.OpNewNodeContract,
+		user.OpJoin, user.OpListExpelled, user.OpListSiblings,
 		user.OpSwarmStatus, user.OpFollowSwarmState, user.OpReadSwarmStateEntry,
-		user.OpSwarmRequests, user.OpAnswerRequest, user.OpCarryJoin,
+		user.OpSwarmRequests, user.OpAnswerRequest, user.OpCarryJoin, user.OpFileExpelRequest,
 	} {
 		op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
 			conn := q.AcceptRaw()
@@ -50,12 +48,8 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 	c := stalledClient(t)
 	node := astral.GenerateIdentity()
 	object, _ := astral.ResolveObjectID(astral.NewString8("entry"))
-	contract := &auth.Contract{Issuer: node, Subject: node}
 
 	calls := map[string]func(*astral.Context) error{
-		"AcceptContract": func(ctx *astral.Context) error {
-			return c.AcceptContract(ctx, &auth.SignedContract{Contract: contract})
-		},
 		"Bootstrap":      func(ctx *astral.Context) error { _, err := c.Bootstrap(ctx, "some words", ""); return err },
 		"Contract":       func(ctx *astral.Context) error { _, err := c.Contract(ctx); return err },
 		"DeriveIdentity": func(ctx *astral.Context) error { _, err := c.DeriveIdentity(ctx, "", ""); return err },
@@ -64,7 +58,6 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 		"Join":           func(ctx *astral.Context) error { _, err := c.Join(ctx, node.String(), user.TierMember); return err },
 		"ListExpelled":   func(ctx *astral.Context) error { _, err := c.ListExpelled(ctx); return err },
 		"ListSiblings":   func(ctx *astral.Context) error { _, err := c.ListSiblings(ctx, 0); return err },
-		"NewContract":    func(ctx *astral.Context) error { _, err := c.NewContract(ctx, "alias"); return err },
 		"SwarmStatus":    func(ctx *astral.Context) error { _, err := c.SwarmStatus(ctx); return err },
 		"FollowSwarmState": func(ctx *astral.Context) error {
 			ids, errPtr := c.FollowSwarmState(ctx, true)
@@ -79,6 +72,9 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 			return c.SwarmRequests(ctx, func(*astral.ObjectID, user.RequestStatus, astral.Object) {})
 		},
 		"AnswerRequest": func(ctx *astral.Context) error { _, err := c.AnswerRequest(ctx, object, true); return err },
+		"FileExpelRequest": func(ctx *astral.Context) error {
+			return c.FileExpelRequest(ctx, node, func(astral.Object) error { return nil })
+		},
 		"CarryJoin": func(ctx *astral.Context) error {
 			return c.CarryJoin(ctx, user.TierMember, func(astral.Object) (astral.Object, error) { return nil, nil })
 		},
