@@ -27,11 +27,12 @@ func New(router Router) *Client {
 // Default returns the default client. When none is set, it creates one on
 // lib/apphost's default router; concurrent first calls return the same one.
 func Default() *Client {
+	// note: a SetDefault(nil) between the swap and the load makes Default go
+	// round the loop again.
 	for {
 		if c := defaultClient.Load(); c != nil {
 			return c
 		}
-		// note: a SetDefault(nil) between the swap and the load sends the loop round again.
 		defaultClient.CompareAndSwap(nil, New(libapphost.DefaultRouter()))
 	}
 }
