@@ -403,6 +403,10 @@ func TestSignableText_WorstCase(t *testing.T) {
 	ms.ExpiresAt = worstTime
 	// a membership is a contract: auth tests the permit-list worst case
 
+	pr := &ContractProposal{Contract: ms, ProposedBy: worstIdentity()}
+	// the text names the contract by its ID: print the widest ID in its place
+	prText := strings.Replace(pr.SignableText(), mustID(t, ms).String(), worstObjectID().String(), 1)
+
 	for _, tc := range []struct {
 		obj  crypto.SignableTextObject
 		text string
@@ -415,6 +419,7 @@ func TestSignableText_WorstCase(t *testing.T) {
 		{de, de.SignableText()},
 		{ex, ex.SignableText()},
 		{ms, ms.SignableText()}, // one tier permit
+		{pr, prText},
 	} {
 		line := signableLine(t, tc.obj, tc.text)
 		if len(line) > 240 {
