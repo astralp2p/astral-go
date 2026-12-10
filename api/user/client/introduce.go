@@ -11,7 +11,8 @@ import (
 // in both directions at once. Each node admits the other's membership through
 // SwarmState, by signature and anchor, so their rosters list each other. The
 // target pushes no contract. The call blocks until the target answers; the
-// answer is an ack. Mirrors the astrald op OpIntroduce.
+// answer is an ack, and a stream that ends before the ack returns
+// io.ErrUnexpectedEOF. Mirrors the astrald op OpIntroduce.
 //
 // The target refuses a query of network origin, refuses without an active
 // contract with user.ErrNoActiveContract, refuses node naming the target or its
@@ -25,7 +26,7 @@ func (client *Client) Introduce(ctx *astral.Context, node *astral.Identity) (err
 	}
 	defer ch.Close()
 
-	return ctxErr(ctx, ch.Switch(channel.ExpectAck, channel.PassErrors, channel.WithContext(ctx)))
+	return ctxErr(ctx, ch.Switch(channel.ExpectAck, channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
 }
 
 // Introduce calls the operation on the default client.

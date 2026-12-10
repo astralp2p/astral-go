@@ -2,6 +2,7 @@ package user
 
 import (
 	"errors"
+	"io"
 	"testing"
 	"time"
 
@@ -91,5 +92,14 @@ func TestIntroducePassesTheRefusal(t *testing.T) {
 	var msg *astral.ErrorMessage
 	if !errors.As(err, &msg) {
 		t.Fatalf("want an *astral.ErrorMessage, got %T", err)
+	}
+}
+
+// A target that accepts the query and closes without the ack did not answer:
+// the caller gets io.ErrUnexpectedEOF, not a nil error that reads as introduced.
+func TestIntroduceCutBeforeTheAck(t *testing.T) {
+	err := clientSending(t, user.OpIntroduce).Introduce(astral.NewContext(nil), astral.GenerateIdentity())
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("err = %v; want %v", err, io.ErrUnexpectedEOF)
 	}
 }
