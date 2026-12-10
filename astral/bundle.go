@@ -34,8 +34,9 @@ func (b *Bundle) Append(objects ...Object) error {
 		b.index = make(map[string]int)
 	}
 
+	var err error
 	for _, o := range objects {
-		err := b.append(o)
+		b.objects, b.index, err = appendUnique(b.objects, b.index, o)
 		if err != nil {
 			return err
 		}
@@ -174,7 +175,7 @@ func (b *Bundle) ReadFrom(r io.Reader) (n int64, err error) {
 func appendUnique(objects []Object, index map[string]int, o Object) ([]Object, map[string]int, error) {
 	objectID, err := ResolveObjectID(o)
 	if err != nil {
-		return objects, index, err
+		return objects, index, fmt.Errorf("error resolving object id: %w", err)
 	}
 
 	idstr := objectID.String()
@@ -222,13 +223,17 @@ func (b *Bundle) MarshalJSON() ([]byte, error) {
 	return json.Marshal(list)
 }
 
-func (a *Bundle) UnmarshalJSON(bytes []byte) error {
+func (b *Bundle) UnmarshalJSON(bytes []byte) error {
 	var jlist []JSONAdapter
-	a.index = make(map[string]int)
-
 	if err := json.Unmarshal(bytes, &jlist); err != nil {
 		return err
 	}
+
+	// why: decode into locals and commit under the lock, as ReadFrom does. Resetting the
+	// index up front and appending to the old objects hid them from Fetch, admitted a
+	// second copy of one, and raced with every other method.
+	var objects []Object
+	index := make(map[string]int)
 
 	for _, j := range jlist {
 		obj := New(j.Type)
@@ -244,30 +249,16 @@ func (a *Bundle) UnmarshalJSON(bytes []byte) error {
 			}
 		}
 
-		// append object will also handle index
-		err = a.append(obj)
+		objects, index, err = appendUnique(objects, index, obj)
 		if err != nil {
 			return err
 		}
 	}
 
-	return nil
-}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.objects, b.index = objects, index
 
-func (b *Bundle) append(object Object) error {
-	objectID, err := ResolveObjectID(object)
-	if err != nil {
-		return fmt.Errorf("error resolving object id: %w", err)
-	}
-
-	// reject duplicates
-	idstr := objectID.String()
-	if _, found := b.index[idstr]; found {
-		return fmt.Errorf("%w: %s", ErrDuplicateObject, idstr)
-	}
-
-	b.objects = append(b.objects, object)
-	b.index[idstr] = len(b.objects) - 1
 	return nil
 }
 
