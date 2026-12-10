@@ -137,22 +137,34 @@ type value interface {
 	json.Unmarshaler
 }
 
+// addrFirst returns v as a T: the address of v when v is addressable, else the value.
+// It reports false when that is not a T, or when v cannot be interfaced, so the caller
+// falls back to the reflective codec instead of a reflect panic.
+//
+// why: the address first, and the value only when there is no address. v.Interface()
+// copies a struct, mutex included, so it reads a Bundle's lock and slice while another
+// goroutine holds the lock. The pointer's method set holds every value-receiver method
+// too, so the copy finds nothing the address does not. structValue.ObjectType is the
+// exception: it still copies a struct whose ObjectType has a value receiver, as a call
+// of that method copies the struct anyway.
+func addrFirst[T any](v reflect.Value) (t T, ok bool) {
+	switch {
+	case !v.CanInterface():
+		return t, false
+	case v.CanAddr():
+		t, ok = v.Addr().Interface().(T)
+	default:
+		t, ok = v.Interface().(T)
+	}
+	return
+}
+
 func objectify(v reflect.Value) (value, error) {
 	switch v.Kind() {
 	case reflect.Interface, reflect.Ptr:
 	default:
-		// why: the address first, and the value only when there is no address. v.Interface()
-		// copies a struct, mutex included, so it reads a Bundle's lock and slice while another
-		// goroutine holds the lock. The pointer's method set holds every value-receiver method
-		// too, so the copy finds nothing the address does not.
-		if v.CanAddr() {
-			if v, ok := v.Addr().Interface().(value); ok {
-				return v, nil
-			}
-		} else if v.CanInterface() {
-			if v, ok := v.Interface().(value); ok {
-				return v, nil
-			}
+		if v, ok := addrFirst[value](v); ok {
+			return v, nil
 		}
 	}
 

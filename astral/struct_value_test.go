@@ -2,6 +2,7 @@ package astral
 
 import (
 	"bytes"
+	"io"
 	"slices"
 	"testing"
 )
@@ -56,5 +57,18 @@ func TestStruct(t *testing.T) {
 		t.Fatal("numbers not equal")
 	case slices.Compare(src.SomeList, dst.SomeList) != 0:
 		t.Fatal("lists not equal")
+	}
+}
+
+// The zero structValue holds no struct. It writes and reads nothing instead of
+// panicking on its invalid reflect.Value.
+func TestStructValueZeroWritesAndReadsNothing(t *testing.T) {
+	var zero structValue
+
+	if n, err := zero.WriteTo(io.Discard); n != 0 || err != nil {
+		t.Fatalf("WriteTo = %v, %v; want 0, nil", n, err)
+	}
+	if n, err := zero.ReadFrom(bytes.NewReader([]byte{1})); n != 0 || err != nil {
+		t.Fatalf("ReadFrom = %v, %v; want 0, nil", n, err)
 	}
 }
