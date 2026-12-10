@@ -195,10 +195,16 @@ func (b *Bundle) Objects() []Object {
 }
 
 func (b *Bundle) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
 	return fmt.Sprintf("bundle (%d objects)", len(b.objects))
 }
 
 func (b *Bundle) MarshalJSON() ([]byte, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
 	var err error
 	var list []JSONAdapter
 	for _, o := range b.objects {
