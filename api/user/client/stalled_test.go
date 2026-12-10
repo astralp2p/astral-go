@@ -24,7 +24,8 @@ func stalledClient(t *testing.T) *Client {
 		user.OpAcceptContract,
 		user.OpBootstrap, user.OpContract, user.OpDeriveIdentity, user.OpExpel, user.OpInfo,
 		user.OpJoin, user.OpListExpelled, user.OpListSiblings, user.OpNewNodeContract,
-		user.OpSwarmStatus,
+		user.OpSwarmStatus, user.OpFollowSwarmState, user.OpReadSwarmStateEntry,
+		user.OpSwarmRequests, user.OpAnswerRequest, user.OpCarryJoin,
 	} {
 		op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
 			conn := q.AcceptRaw()
@@ -48,6 +49,7 @@ func stalledClient(t *testing.T) *Client {
 func TestEveryCallEndsWithCtx(t *testing.T) {
 	c := stalledClient(t)
 	node := astral.GenerateIdentity()
+	object, _ := astral.ResolveObjectID(astral.NewString8("entry"))
 	contract := &auth.Contract{Issuer: node, Subject: node}
 
 	calls := map[string]func(*astral.Context) error{
@@ -59,11 +61,27 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 		"DeriveIdentity": func(ctx *astral.Context) error { _, err := c.DeriveIdentity(ctx, "", ""); return err },
 		"Expel":          func(ctx *astral.Context) error { _, err := c.Expel(ctx, node); return err },
 		"Info":           func(ctx *astral.Context) error { _, err := c.Info(ctx); return err },
-		"Join":           func(ctx *astral.Context) error { _, err := c.Join(ctx, node.String()); return err },
+		"Join":           func(ctx *astral.Context) error { _, err := c.Join(ctx, node.String(), user.TierMember); return err },
 		"ListExpelled":   func(ctx *astral.Context) error { _, err := c.ListExpelled(ctx); return err },
 		"ListSiblings":   func(ctx *astral.Context) error { _, err := c.ListSiblings(ctx, 0); return err },
 		"NewContract":    func(ctx *astral.Context) error { _, err := c.NewContract(ctx, "alias"); return err },
 		"SwarmStatus":    func(ctx *astral.Context) error { _, err := c.SwarmStatus(ctx); return err },
+		"FollowSwarmState": func(ctx *astral.Context) error {
+			ids, errPtr := c.FollowSwarmState(ctx, true)
+			for range ids {
+			}
+			return *errPtr
+		},
+		"ReadSwarmStateEntries": func(ctx *astral.Context) error {
+			return c.ReadSwarmStateEntries(ctx, []*astral.ObjectID{object}, func(astral.Object, error) {})
+		},
+		"SwarmRequests": func(ctx *astral.Context) error {
+			return c.SwarmRequests(ctx, func(*astral.ObjectID, user.RequestStatus, astral.Object) {})
+		},
+		"AnswerRequest": func(ctx *astral.Context) error { _, err := c.AnswerRequest(ctx, object, true); return err },
+		"CarryJoin": func(ctx *astral.Context) error {
+			return c.CarryJoin(ctx, user.TierMember, func(astral.Object) (astral.Object, error) { return nil, nil })
+		},
 	}
 
 	for name, call := range calls {
