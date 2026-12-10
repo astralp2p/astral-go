@@ -3,6 +3,7 @@ package user
 import (
 	"bytes"
 	"crypto/ecdsa"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -28,6 +29,8 @@ type swarmStateVectors struct {
 	Expulsions        []expulsionVector       `json:"expulsions"`
 	ContractProposal  contractProposalVector  `json:"contract_proposal"`
 	ContractSignature contractSignatureVector `json:"contract_signature"`
+
+	ApphostRegisterIdentityRequest apphostRegisterVector `json:"apphost_register_identity_request"`
 }
 
 type joinRequestVector struct {
@@ -91,6 +94,24 @@ type contractSignatureVector struct {
 	SigScheme  string `json:"sig_scheme"`
 	SigData    string `json:"sig_data"`
 	Payload    string `json:"payload"` // ContractSignature.WriteTo, hex
+}
+
+type apphostRegisterVector struct {
+	FiledBy           string    `json:"filed_by"`
+	Name              string    `json:"name"`
+	Origin            string    `json:"origin"`
+	RegistrantNonce   string    `json:"registrant_nonce"`
+	RegistrantHash    string    `json:"registrant_hash"` // SHA-256 of registrant_nonce
+	RequestsVFS       bool      `json:"requests_vfs"`
+	RequestsEvaluator bool      `json:"requests_evaluator"`
+	FiledAt           time.Time `json:"filed_at"`
+	Timeout           time.Time `json:"timeout"`
+	Payload           string    `json:"payload"` // ApphostRegisterIdentityRequest.WriteTo, hex
+	SignableHash      string    `json:"signable_hash"`
+	SignableText      string    `json:"signable_text"`
+	FiledBySig        string    `json:"filed_by_sig"` // DER by the filer's key over signable_hash
+	Signed            string    `json:"signed"`       // astral.EncodeBytes of the signed request, hex
+	SignedID          string    `json:"signed_id"`    // the entry ID, which the app's RelayFor contract names
 }
 
 func loadSwarmStateVectors(t *testing.T) *swarmStateVectors {
@@ -406,4 +427,49 @@ func TestGoldenContractProposalEncoding(t *testing.T) {
 	if got := hex.EncodeToString(buf.Bytes()); got != sv.Payload {
 		t.Errorf("ContractSignature payload:\n got %v\nwant %v", got, sv.Payload)
 	}
+}
+
+// The register request writes, hashes and reads as the vector, its
+// RegistrantHash is the SHA-256 of the registrant's nonce, and the vector
+// signature verifies under FiledBy, its Signer, only. The signed request
+// encodes to the vector entry and entry ID.
+//
+// The payload is the fields in order: FiledBy behind a presence byte (01) as
+// a compressed key, Name and Origin as string8, RegistrantHash as bytes8,
+// RequestsVFS and RequestsEvaluator as one byte each, FiledAt and Timeout as
+// big-endian Unix nanoseconds. SignableHash is SHA-256 over the stamp
+// 41444330, the type name as a string8 and the payload.
+func TestGoldenApphostRegisterIdentityRequest(t *testing.T) {
+	v := loadSwarmStateVectors(t).ApphostRegisterIdentityRequest
+	nonceHash := sha256.Sum256([]byte(v.RegistrantNonce))
+	if got := hex.EncodeToString(nonceHash[:]); got != v.RegistrantHash {
+		t.Fatalf("SHA-256 of the nonce = %v; want %v", got, v.RegistrantHash)
+	}
+	r := &ApphostRegisterIdentityRequest{
+		FiledBy:           vectorIdentity(t, v.FiledBy),
+		Name:              astral.String8(v.Name),
+		Origin:            astral.String8(v.Origin),
+		RegistrantHash:    vectorHex(t, v.RegistrantHash),
+		RequestsVFS:       astral.Bool(v.RequestsVFS),
+		RequestsEvaluator: astral.Bool(v.RequestsEvaluator),
+		FiledAt:           astral.Time(v.FiledAt),
+		Timeout:           astral.Time(v.Timeout),
+	}
+	checkSignable(t, r, v.Payload, v.SignableHash, v.SignableText)
+
+	sig := vectorHex(t, v.FiledBySig)
+	_, other := vectorKey(2)
+	for _, k := range []struct {
+		name string
+		key  *astral.Identity
+		want bool
+	}{{"filer", r.Signer(), true}, {"seed 2", other, false}} {
+		if got := ecdsa.VerifyASN1(k.key.PublicKey().ToECDSA(), r.SignableHash(), sig); got != k.want {
+			t.Errorf("signature verifies under the %v key: %v; want %v", k.name, got, k.want)
+		}
+	}
+	checkEncoding(t, &SignedApphostRegisterIdentityRequest{
+		ApphostRegisterIdentityRequest: r,
+		FiledBySig:                     &crypto.Signature{Scheme: crypto.SchemeASN1, Data: sig},
+	}, v.Signed, v.SignedID)
 }

@@ -407,6 +407,8 @@ func TestSignableText_WorstCase(t *testing.T) {
 	// the text names the contract by its ID: print the widest ID in its place
 	prText := strings.Replace(pr.SignableText(), mustID(t, ms).String(), worstObjectID().String(), 1)
 
+	ar := widestApphostRegisterRequest(worstIdentity(), worstTime)
+
 	for _, tc := range []struct {
 		obj  crypto.SignableTextObject
 		text string
@@ -420,6 +422,7 @@ func TestSignableText_WorstCase(t *testing.T) {
 		{ex, ex.SignableText()},
 		{ms, ms.SignableText()}, // one tier permit
 		{pr, prText},
+		{ar, ar.SignableText()},
 	} {
 		line := signableLine(t, tc.obj, tc.text)
 		if len(line) > 240 {

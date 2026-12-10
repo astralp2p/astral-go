@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/astralp2p/astral-go/api/auth"
-	"github.com/astralp2p/astral-go/api/services"
 	"github.com/astralp2p/astral-go/astral"
 )
 
@@ -47,37 +45,14 @@ func roundTrip(t *testing.T, obj, fresh, freshJSON astral.Object) {
 	}
 }
 
-func bundle(t *testing.T, objects ...astral.Object) *astral.Bundle {
-	t.Helper()
-	b := astral.NewBundle()
-	if err := b.Append(objects...); err != nil {
-		t.Fatal(err)
-	}
-	return b
-}
-
-func discoveryPermit(t *testing.T, service astral.String8) *auth.Permit {
-	t.Helper()
-	return &auth.Permit{
-		Action: astral.String8(services.ServiceDiscoveryAction{}.ObjectType()),
-		Constraints: bundle(t, &services.DiscoveryScope{Rules: []*services.DiscoveryRule{
-			{Services: []astral.String8{service}},
-		}}),
-	}
-}
-
 func TestApphostWireTypesRoundTrip(t *testing.T) {
 	for _, tc := range []struct {
 		name             string
 		obj, fresh, json astral.Object
 	}{
 		{
-			name: "register request",
-			obj: &RegisterRequest{
-				Name:            "smithd",
-				GrantPermits:    []*auth.Permit{discoveryPermit(t, "inference")},
-				ContractPermits: []*auth.Permit{{Action: "mod.user.see_swarm_action"}},
-			},
+			name:  "register request",
+			obj:   &RegisterRequest{Name: "smithd"},
 			fresh: &RegisterRequest{}, json: &RegisterRequest{},
 		},
 		{
@@ -151,11 +126,11 @@ func TestRegisterRequestSwitchesSurviveDecode(t *testing.T) {
 	}
 }
 
-// TestRegisterRequestJSONWithoutSwitchesAsksForBoth: a JSON request written before the switches existed asks for
-// a VFS and the evaluator.
+// TestRegisterRequestJSONWithoutSwitchesAsksForBoth: a JSON request that names
+// neither switch asks for a VFS and the evaluator.
 func TestRegisterRequestJSONWithoutSwitchesAsksForBoth(t *testing.T) {
 	var req RegisterRequest
-	if err := json.Unmarshal([]byte(`{"Name":"app","GrantPermits":[],"ContractPermits":[]}`), &req); err != nil {
+	if err := json.Unmarshal([]byte(`{"Name":"app"}`), &req); err != nil {
 		t.Fatal(err)
 	}
 	if !req.RequestsVFS() || !req.RequestsEvaluator() {
