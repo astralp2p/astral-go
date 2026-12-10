@@ -255,8 +255,8 @@ func TestObjectify_PrimitiveRoundTrip(t *testing.T) {
 	t.Run("float64", func(t *testing.T) { primitiveRoundTrip(t, float64(2.71828)) })
 }
 
-// bundleHolder holds a Bundle by value and another by pointer, the way auth.Permit holds
-// its Constraints.
+// bundleHolder holds a Bundle by value and another by pointer. Linked is the shape
+// auth.Permit has; Inline is the by-value case.
 type bundleHolder struct {
 	Inline Bundle
 	Linked *Bundle

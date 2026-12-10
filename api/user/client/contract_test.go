@@ -9,7 +9,6 @@ import (
 	"github.com/astralp2p/astral-go/api/crypto"
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
-	"github.com/astralp2p/astral-go/lib/astrald"
 	"github.com/astralp2p/astral-go/lib/routing"
 )
 
@@ -25,24 +24,6 @@ func (n *contractNode) Contract(_ *astral.Context, q *routing.IncomingQuery) err
 	return ch.Send(n.reply)
 }
 
-// clientForContract routes the op under the literal name astrald serves, so the
-// client's constant must match it.
-func clientForContract(t *testing.T, node *contractNode) *Client {
-	t.Helper()
-
-	ops := routing.NewOpRouter()
-	op, err := routing.NewOp(node.Contract)
-	if err != nil {
-		t.Fatalf("NewOp: %v", err)
-	}
-	if err = ops.AddOp("user.contract", op); err != nil {
-		t.Fatalf("AddOp: %v", err)
-	}
-
-	id := astral.GenerateIdentity()
-	return New(id, astrald.New(&localRouter{inner: ops, id: id}))
-}
-
 func TestContractReturnsTheSignedContract(t *testing.T) {
 	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
 	want := &auth.SignedContract{
@@ -56,7 +37,8 @@ func TestContractReturnsTheSignedContract(t *testing.T) {
 		SubjectSig: &crypto.Signature{Scheme: "asn1", Data: []byte{4, 5, 6}},
 	}
 
-	got, err := clientForContract(t, &contractNode{reply: want}).Contract(astral.NewContext(nil))
+	node := &contractNode{reply: want}
+	got, err := clientForOp(t, "user.contract", node.Contract).Contract(astral.NewContext(nil))
 	if err != nil {
 		t.Fatalf("Contract: %v", err)
 	}
@@ -81,7 +63,8 @@ func TestContractReturnsTheSignedContract(t *testing.T) {
 func TestContractPassesTheRefusals(t *testing.T) {
 	for _, refusal := range []astral.Error{user.ErrNoActiveContract, auth.ErrNotPermitted} {
 		t.Run(refusal.Error(), func(t *testing.T) {
-			got, err := clientForContract(t, &contractNode{reply: refusal}).Contract(astral.NewContext(nil))
+			node := &contractNode{reply: refusal}
+			got, err := clientForOp(t, "user.contract", node.Contract).Contract(astral.NewContext(nil))
 			if err == nil {
 				t.Fatalf("want the refusal, got %v", got)
 			}

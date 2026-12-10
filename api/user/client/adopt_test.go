@@ -53,7 +53,7 @@ func TestAdoptReturnsTheRefusal(t *testing.T) {
 		replies []astral.Object
 		want    error
 	}{
-		{"refusal", []astral.Object{user.ErrAlreadyClaimed}, user.ErrAlreadyClaimed},
+		{"refusal", []astral.Object{user.ErrNoActiveContract}, user.ErrNoActiveContract},
 		{"cut", nil, io.ErrUnexpectedEOF},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

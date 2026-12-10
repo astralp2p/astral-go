@@ -16,10 +16,12 @@ import (
 // expires, so ctx bounds that wait. A later call re-attaches to the same
 // request while it is open.
 //
-// The target refuses a query of any origin other than local, a caller that
-// may not claim it, a target that already holds a membership, and a node that
-// does not resolve or names the target; the call returns the refusal. A
-// stream that ends before the membership returns io.ErrUnexpectedEOF.
+// The target admits a local query and an invitation: a query that arrives
+// over a link from the node that node names, which Adopt sends. It refuses a
+// query of any other origin, a caller that may not claim it, a target that
+// already holds a membership, and a node that does not resolve or names the
+// target; the call returns the refusal. A stream that ends before the
+// membership returns io.ErrUnexpectedEOF.
 func (client *Client) Join(ctx *astral.Context, node string, tier user.Tier) (signed *auth.SignedContract, err error) {
 	ch, err := client.queryCh(ctx, user.OpJoin, query.Args{"node": node, "tier": tier})
 	if err != nil {

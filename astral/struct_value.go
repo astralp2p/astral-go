@@ -17,8 +17,9 @@ var emptyObjectReflectType = reflect.TypeOf(EmptyObject{})
 // objectTyperReflectType lets structValue test a struct's method set without copying the struct.
 var objectTyperReflectType = reflect.TypeFor[ObjectTyper]()
 
-// note: the non-root shortcuts try the address before the value, as objectify does, so an
-// addressable struct is never copied.
+// structValue is the reflective codec of a struct. Unless root, it hands off to the
+// struct's own codec methods when the struct has them; root marks the struct Objectify
+// wraps, whose own methods call this codec, so a hand-off would loop.
 type structValue struct {
 	reflect.Value
 	root bool
@@ -38,6 +39,12 @@ func (s structValue) ObjectType() string {
 }
 
 func (s structValue) WriteTo(w io.Writer) (n int64, err error) {
+	// why: the zero structValue holds no struct, and every accessor of its Value panics.
+	// It writes nothing, as a zero Runtime carrier does.
+	if !s.Value.IsValid() {
+		return 0, nil
+	}
+
 	ow, gerr := enterWriter(w, frameName("struct"))
 	defer ow.exit()
 	if gerr != nil {
@@ -50,11 +57,7 @@ func (s structValue) WriteTo(w io.Writer) (n int64, err error) {
 
 	// use struct's own WriteTo only if it's not a root element to avoid infinite loops
 	if !s.root {
-		if s.CanAddr() {
-			if o, ok := s.Addr().Interface().(Object); ok {
-				return o.WriteTo(w)
-			}
-		} else if o, ok := s.Interface().(Object); ok {
+		if o, ok := addrFirst[Object](s.Value); ok {
 			return o.WriteTo(w)
 		}
 	}
@@ -84,6 +87,12 @@ func (s structValue) WriteTo(w io.Writer) (n int64, err error) {
 }
 
 func (s structValue) ReadFrom(r io.Reader) (n int64, err error) {
+	// why: the zero structValue holds no struct, and every accessor of its Value panics.
+	// It reads nothing, as a zero Runtime carrier does.
+	if !s.Value.IsValid() {
+		return 0, nil
+	}
+
 	or, gerr := enterReader(r, frameName("struct"))
 	defer or.exit()
 	if gerr != nil {
@@ -96,11 +105,7 @@ func (s structValue) ReadFrom(r io.Reader) (n int64, err error) {
 
 	// if the struct is non-root and an object, use its own ReadFrom
 	if !s.root {
-		if s.CanAddr() {
-			if o, ok := s.Addr().Interface().(Object); ok {
-				return o.ReadFrom(r)
-			}
-		} else if o, ok := s.Interface().(Object); ok {
+		if o, ok := addrFirst[Object](s.Value); ok {
 			return o.ReadFrom(r)
 		}
 	}
@@ -132,11 +137,7 @@ func (s structValue) ReadFrom(r io.Reader) (n int64, err error) {
 func (s structValue) MarshalJSON() ([]byte, error) {
 	// if the struct is non-root try to cast it to a json.Marshaler
 	if !s.root {
-		if s.CanAddr() {
-			if o, ok := s.Addr().Interface().(json.Marshaler); ok {
-				return o.MarshalJSON()
-			}
-		} else if o, ok := s.Interface().(json.Marshaler); ok {
+		if o, ok := addrFirst[json.Marshaler](s.Value); ok {
 			return o.MarshalJSON()
 		}
 	}
@@ -173,11 +174,7 @@ func (s structValue) MarshalJSON() ([]byte, error) {
 func (s structValue) UnmarshalJSON(data []byte) error {
 	// if the struct is non-root try to cast it to a json.Unmarshaler
 	if !s.root {
-		if s.CanAddr() {
-			if o, ok := s.Addr().Interface().(json.Unmarshaler); ok {
-				return o.UnmarshalJSON(data)
-			}
-		} else if o, ok := s.Interface().(json.Unmarshaler); ok {
+		if o, ok := addrFirst[json.Unmarshaler](s.Value); ok {
 			return o.UnmarshalJSON(data)
 		}
 	}
