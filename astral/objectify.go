@@ -141,13 +141,16 @@ func objectify(v reflect.Value) (value, error) {
 	switch v.Kind() {
 	case reflect.Interface, reflect.Ptr:
 	default:
-		if v.CanInterface() {
-			if v, ok := v.Interface().(value); ok {
-				return v, nil
-			}
-		}
+		// why: the address first, and the value only when there is no address. v.Interface()
+		// copies a struct, mutex included, so it reads a Bundle's lock and slice while another
+		// goroutine holds the lock. The pointer's method set holds every value-receiver method
+		// too, so the copy finds nothing the address does not.
 		if v.CanAddr() {
 			if v, ok := v.Addr().Interface().(value); ok {
+				return v, nil
+			}
+		} else if v.CanInterface() {
+			if v, ok := v.Interface().(value); ok {
 				return v, nil
 			}
 		}

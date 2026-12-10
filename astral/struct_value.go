@@ -14,6 +14,11 @@ import (
 // `bp.Fields[i]` for any helper that iterates both in lock-step.
 var emptyObjectReflectType = reflect.TypeOf(EmptyObject{})
 
+// objectTyperReflectType lets structValue test a struct's method set without copying the struct.
+var objectTyperReflectType = reflect.TypeFor[ObjectTyper]()
+
+// note: the non-root shortcuts try the address before the value, as objectify does, so an
+// addressable struct is never copied.
 type structValue struct {
 	reflect.Value
 	root bool
@@ -23,8 +28,10 @@ var _ Object = &structValue{}
 
 // astral:blueprint-ignore
 func (s structValue) ObjectType() string {
-	if t, ok := s.Interface().(ObjectTyper); ok {
-		return t.ObjectType()
+	// why: test the method set before taking the value. s.Interface() copies the struct,
+	// mutex included; s.Type() holds the same value-receiver methods the copy would.
+	if s.Type().Implements(objectTyperReflectType) {
+		return s.Interface().(ObjectTyper).ObjectType()
 	}
 
 	return ""
@@ -43,15 +50,12 @@ func (s structValue) WriteTo(w io.Writer) (n int64, err error) {
 
 	// use struct's own WriteTo only if it's not a root element to avoid infinite loops
 	if !s.root {
-		o, ok := s.Interface().(Object)
-		if ok {
-			return o.WriteTo(w)
-		}
 		if s.CanAddr() {
-			o, ok = s.Addr().Interface().(Object)
-			if ok {
+			if o, ok := s.Addr().Interface().(Object); ok {
 				return o.WriteTo(w)
 			}
+		} else if o, ok := s.Interface().(Object); ok {
+			return o.WriteTo(w)
 		}
 	}
 
@@ -92,14 +96,12 @@ func (s structValue) ReadFrom(r io.Reader) (n int64, err error) {
 
 	// if the struct is non-root and an object, use its own ReadFrom
 	if !s.root {
-		if o, ok := s.Interface().(Object); ok {
-			return o.ReadFrom(r)
-		}
 		if s.CanAddr() {
-			o, ok := s.Addr().Interface().(Object)
-			if ok {
+			if o, ok := s.Addr().Interface().(Object); ok {
 				return o.ReadFrom(r)
 			}
+		} else if o, ok := s.Interface().(Object); ok {
+			return o.ReadFrom(r)
 		}
 	}
 
@@ -130,15 +132,12 @@ func (s structValue) ReadFrom(r io.Reader) (n int64, err error) {
 func (s structValue) MarshalJSON() ([]byte, error) {
 	// if the struct is non-root try to cast it to a json.Marshaler
 	if !s.root {
-		o, ok := s.Interface().(json.Marshaler)
-		if ok {
-			return o.MarshalJSON()
-		}
 		if s.CanAddr() {
-			o, ok = s.Addr().Interface().(json.Marshaler)
-			if ok {
+			if o, ok := s.Addr().Interface().(json.Marshaler); ok {
 				return o.MarshalJSON()
 			}
+		} else if o, ok := s.Interface().(json.Marshaler); ok {
+			return o.MarshalJSON()
 		}
 	}
 
@@ -174,14 +173,12 @@ func (s structValue) MarshalJSON() ([]byte, error) {
 func (s structValue) UnmarshalJSON(data []byte) error {
 	// if the struct is non-root try to cast it to a json.Unmarshaler
 	if !s.root {
-		if o, ok := s.Interface().(json.Unmarshaler); ok {
-			return o.UnmarshalJSON(data)
-		}
 		if s.CanAddr() {
-			o, ok := s.Addr().Interface().(json.Unmarshaler)
-			if ok {
+			if o, ok := s.Addr().Interface().(json.Unmarshaler); ok {
 				return o.UnmarshalJSON(data)
 			}
+		} else if o, ok := s.Interface().(json.Unmarshaler); ok {
+			return o.UnmarshalJSON(data)
 		}
 	}
 

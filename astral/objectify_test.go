@@ -2,7 +2,9 @@ package astral
 
 import (
 	"bytes"
+	"fmt"
 	"io"
+	"sync"
 	"testing"
 )
 
@@ -251,4 +253,70 @@ func TestObjectify_PrimitiveRoundTrip(t *testing.T) {
 	t.Run("int32", func(t *testing.T) { primitiveRoundTrip(t, int32(-1_234_567_890)) })
 	t.Run("float32", func(t *testing.T) { primitiveRoundTrip(t, float32(3.5)) })
 	t.Run("float64", func(t *testing.T) { primitiveRoundTrip(t, float64(2.71828)) })
+}
+
+// bundleHolder holds a Bundle by value and another by pointer, the way auth.Permit holds
+// its Constraints.
+type bundleHolder struct {
+	Inline Bundle
+	Linked *Bundle
+}
+
+// bundleHolderParent nests a bundleHolder, so the codec reaches it as a non-root struct.
+type bundleHolderParent struct {
+	Holder bundleHolder
+}
+
+// TestObjectifyDoesNotCopyAddressableStruct encodes one value that holds two Bundles from
+// several goroutines while another goroutine appends to both Bundles. A reflection path that
+// copies an addressable struct reads the Bundle's mutex and slice without the lock, which
+// go test -race reports.
+func TestObjectifyDoesNotCopyAddressableStruct(t *testing.T) {
+	const rounds, encoders = 32, 2
+	var parent = &bundleHolderParent{Holder: bundleHolder{Linked: NewBundle()}}
+	var holder = &parent.Holder
+
+	var wg sync.WaitGroup
+	wg.Add(1 + encoders)
+	go func() {
+		defer wg.Done()
+		for i := range rounds {
+			if err := holder.Inline.Append(NewString8(fmt.Sprint("inline ", i))); err != nil {
+				t.Error(err)
+			}
+			if err := holder.Linked.Append(NewString8(fmt.Sprint("linked ", i))); err != nil {
+				t.Error(err)
+			}
+		}
+	}()
+	for range encoders {
+		go func() {
+			defer wg.Done()
+			for range rounds {
+				var o = Objectify(parent)
+				if typ := o.ObjectType(); typ != "" {
+					t.Errorf("object type %v, want none", typ)
+				}
+				if _, err := o.WriteTo(io.Discard); err != nil {
+					t.Error(err)
+				}
+				if _, err := o.MarshalJSON(); err != nil {
+					t.Error(err)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+
+	var buf bytes.Buffer
+	if _, err := Objectify(parent).WriteTo(&buf); err != nil {
+		t.Fatal(err)
+	}
+	var dst bundleHolderParent
+	if _, err := Objectify(&dst).ReadFrom(&buf); err != nil {
+		t.Fatal(err)
+	}
+	if n, m := len(dst.Holder.Inline.Objects()), len(dst.Holder.Linked.Objects()); n != rounds || m != rounds {
+		t.Fatalf("decoded %v inline and %v linked objects, want %v each", n, m, rounds)
+	}
 }
