@@ -9,9 +9,10 @@ import (
 )
 
 // Adopt, called on a member node, brings node into the swarm at tier and
-// returns the membership node now holds (decision D124). It is the counterpart
-// of Join: Join runs on the node that asks to enter, Adopt on the member that
-// takes it in. Mirrors the astrald op OpAdopt.
+// returns the membership node now holds. Join runs on the node that asks to
+// enter; Adopt lets a member bring a node in, so the node needs no setup step
+// of its own. The member invites node, which then joins through the member.
+// Mirrors the astrald op OpAdopt.
 //
 // ctx bounds the wait for the answer. A refusal returns as the error, and a
 // stream that ends before the membership returns io.ErrUnexpectedEOF.
