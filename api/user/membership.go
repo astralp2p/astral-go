@@ -66,17 +66,17 @@ func (t Tier) Action() string {
 // NewMembership builds the membership contract by which issuer admits subject
 // at tier. requestID is the entry ID of the stored request the membership
 // answers (auth.Contract.RequestID): for a membership a carrier signs in the
-// carrier session, the entry ID of the joiner's SignedJoinRequest, also when
-// the user key issues it in a ceremony during that join. It is nil only when
-// the membership answers no request, e.g. one the user key signs directly
-// outside a join. The contract carries
+// carrier session, the entry ID of the SignedJoinRequest the carrier filed,
+// also when the user key issues it in a ceremony during that join. It is nil
+// only when the membership answers no request, e.g. one the user key signs
+// directly outside a join. The contract carries
 // one non-delegable tier permit and expires after duration. It counts only
 // once both issuer and subject have signed it.
 //
 // NewMembership reads the clock, so two calls never build the same body. A
 // membership signed in the carrier session must have the same body each time
-// the joiner resends its request; it is built with NewMembershipUntil and
-// JoinMembershipExpiry instead.
+// a join resumes with the same request; it is built with NewMembershipUntil
+// and JoinMembershipExpiry instead.
 func NewMembership(issuer, subject *astral.Identity, tier Tier, requestID *astral.ObjectID, duration time.Duration) (*auth.Contract, error) {
 	if duration <= 0 {
 		return nil, errors.New("membership: duration must be positive")
@@ -112,12 +112,12 @@ func NewMembershipUntil(issuer, subject *astral.Identity, tier Tier, requestID *
 // issuerExpiry, the expiry of the issuer's own membership. A zero issuerExpiry
 // sets no bound; it is passed when the user key issues the membership, since
 // the user key holds no membership. The result is a function of its arguments
-// alone, never of the time of signing, so a joiner that resends the same
+// alone, never of the time of signing, so a join that resumes with the same
 // signed request after a dropped connection receives a membership with the
 // same body, as long as the issuer's membership is the same.
 //
-// FiledAt is the joiner's claim: checking that req is not filed in the future
-// is the caller's, and issuerExpiry caps what a joiner gains by a later
+// FiledAt is the carrier's claim: checking that req is not filed in the future
+// is the caller's, and issuerExpiry caps what a carrier gains by a later
 // FiledAt in any case.
 func JoinMembershipExpiry(req *JoinRequest, validity time.Duration, issuerExpiry astral.Time) astral.Time {
 	if req == nil {
