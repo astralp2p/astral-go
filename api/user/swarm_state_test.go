@@ -137,10 +137,6 @@ func TestSwarmEnums_RoundTrip(t *testing.T) {
 		v := v
 		values = append(values, &v)
 	}
-	for _, v := range []EntryVerdict{EntryAccept, EntryDrop, EntryWait} {
-		v := v
-		values = append(values, &v)
-	}
 
 	for _, orig := range values {
 		data, err := astral.EncodeBytes(orig)
@@ -166,10 +162,10 @@ func TestSwarmEnums_RoundTrip(t *testing.T) {
 }
 
 func TestSwarmEnums_IsValid(t *testing.T) {
-	if Tier("").IsValid() || Tier("admin").IsValid() || EntryVerdict("").IsValid() {
+	if Tier("").IsValid() || Tier("admin").IsValid() || RequestStatus("").IsValid() {
 		t.Fatal("an undeclared value reports valid")
 	}
-	if !TierPrivilegedMember.IsValid() || !EntryWait.IsValid() {
+	if !TierPrivilegedMember.IsValid() || !RequestOpen.IsValid() {
 		t.Fatal("a declared value reports invalid")
 	}
 }

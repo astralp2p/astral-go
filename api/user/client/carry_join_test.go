@@ -26,11 +26,11 @@ type carryArgs struct {
 // The proposal stands in for a type this process has no blueprint for, so it
 // also proves that one reaches got unparsed.
 func TestCarryJoinClientStreamsProgress(t *testing.T) {
-	carrierMembership := relayContract(astral.GenerateIdentity(), 1)
+	carrierMembership := signedMembership(t, astral.GenerateIdentity(), 1)
 	request := joinRequest()
 	proposal := astral.NewUnparsedObject("test.proposal", []byte{1, 2, 3})
 	decline := &user.SignedDecline{Decline: user.NewDecline(astral.GenerateIdentity(), objectID(t, request))}
-	membership := relayContract(astral.GenerateIdentity(), 2)
+	membership := signedMembership(t, astral.GenerateIdentity(), 2)
 	signature := &crypto.Signature{Scheme: "asn1", Data: []byte{9}}
 
 	bound := make(chan string, 1)

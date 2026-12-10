@@ -21,18 +21,16 @@ type Contract struct {
 
 	// RequestID names the request this contract answers: the entry ID
 	// (astral.ResolveObjectID) of the stored signed request, not the ID of the
-	// request body: an api/user.SignedContractRequest for an offer and the
-	// contract that carries it out, or an api/user.SignedJoinRequest for a
-	// membership a carrier signs in the carrier session. An offer
-	// (a contract only its issuer has signed) and the contract its subject
-	// completes from it carry the same RequestID. Nil when the contract answers
-	// no stored request.
+	// request body: an api/user.SignedContractRequest for the link its approver
+	// proposes, or an api/user.SignedJoinRequest for the membership the user
+	// signs. Nil when the contract answers no stored request.
 	//
 	// The link never adds or redirects authority: a contract has authority only
 	// when both its issuer and its subject signed it.
 	//
-	// why a request, not its answer: an offer is itself the answer, and an
-	// entry cannot name an entry that contains it.
+	// why a request, not its answer: the Approval and the ContractProposal that
+	// carry this contract name the request too, and an entry cannot name an
+	// entry that contains it.
 	// why last: fields encode in order with no tags; appending keeps the
 	// earlier fields at their offsets. New swarms only (D11): a contract
 	// encoded with another field layout does not decode.
