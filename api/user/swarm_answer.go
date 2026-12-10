@@ -8,14 +8,11 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// Approval answers the request RequestID with yes. Issuer signs it. Only an
-// ExpelRequest is answered by an Approval; a request that yields a contract is
-// answered by an offer, a contract its issuer signs whose RequestID names the
-// request, and the request's filer co-signs it (auth.Contract.RequestID).
+// Approval answers the request RequestID with yes. Issuer signs it.
 //
 // An Approval counts whenever it is given: nodes cannot tell when it was
 // signed, so, like the Decline rule (D3), its effect needs no clock. Answering
-// nodes do not sign answers to an expired request; MayAnswer says who may.
+// nodes do not sign answers to an expired request.
 type Approval struct {
 	Issuer *astral.Identity
 	// RequestID is the entry ID of the stored signed request it answers
@@ -68,7 +65,7 @@ func (a *SignedApproval) Signature() *crypto.Signature { return a.IssuerSig }
 func (a *SignedApproval) IsNil() bool { return a == nil || a.Approval == nil }
 
 // Decline answers the request RequestID with no. Issuer signs it. A Decline
-// closes its request: no offer for it is accepted or co-signed afterwards. A
+// closes its request: no contract for it is accepted or co-signed afterwards. A
 // contract its issuer and subject both signed before keeps its authority; only
 // an expel of a party in its chain or its expiry ends it.
 type Decline struct {
@@ -119,39 +116,6 @@ func (d *SignedDecline) UnmarshalJSON(b []byte) error { return astral.Objectify(
 func (d *SignedDecline) Signature() *crypto.Signature { return d.IssuerSig }
 
 func (d *SignedDecline) IsNil() bool { return d == nil || d.Decline == nil }
-
-// MayAnswer reports whether a node of tier answerer may sign an Approval or a
-// Decline of req, a request body or its signed form. Privileged answers every
-// request. Trusted answers only a JoinRequest at TierMember (D5). Member
-// answers none. The user key needs no tier and may answer any request.
-//
-// A Privileged node's Approval of a JoinRequest at TierPrivilegedMember does
-// not let its carrier sign the membership: only the user key does (D2).
-func MayAnswer(answerer Tier, req astral.Object) bool {
-	switch answerer {
-	case TierPrivilegedMember:
-		switch r := req.(type) {
-		case *ContractRequest, *ExpelRequest:
-			return true
-		case *SignedContractRequest:
-			return !r.IsNil()
-		case *SignedExpelRequest:
-			return !r.IsNil()
-		case *JoinRequest:
-			return r != nil
-		case *SignedJoinRequest:
-			return !r.IsNil()
-		}
-	case TierTrusted:
-		switch r := req.(type) {
-		case *JoinRequest:
-			return r != nil && r.Tier == TierMember
-		case *SignedJoinRequest:
-			return !r.IsNil() && r.Tier == TierMember
-		}
-	}
-	return false
-}
 
 // signableObjectID renders id in at most 69 bytes ("data1" and 64 zbase32
 // characters); a nil id renders as "none".
