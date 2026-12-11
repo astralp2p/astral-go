@@ -18,16 +18,16 @@ import (
 type Tier astral.String8
 
 const (
-	TierMember           Tier = "member"            // connectivity and SwarmState sync; adds nobody
-	TierTrusted          Tier = "trusted"           // sees files; adds nobody
-	TierPrivilegedMember Tier = "privileged_member" // acts for the user except adding and expelling nodes
+	TierMember     Tier = "member"     // connectivity and SwarmState sync; adds nobody
+	TierTrusted    Tier = "trusted"    // sees files; adds nobody
+	TierPrivileged Tier = "privileged" // acts for the user except adding and expelling nodes
 )
 
 // Tiers lists every valid Tier, lowest first.
-var Tiers = []Tier{TierMember, TierTrusted, TierPrivilegedMember}
+var Tiers = []Tier{TierMember, TierTrusted, TierPrivileged}
 
 func (t Tier) IsValid() bool {
-	return t == TierMember || t == TierTrusted || t == TierPrivilegedMember
+	return t == TierMember || t == TierTrusted || t == TierPrivileged
 }
 
 func (t Tier) String() string { return string(t) }

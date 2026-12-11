@@ -8,7 +8,7 @@ import (
 )
 
 // ExpelAction requests permission for Actor to expel Subject from the swarm.
-// It is the one action a PrivilegedMembership does not cover (D7): only the
+// It is the one action a Privileged membership does not cover (D7): only the
 // user key expels, so the root handler never allows it.
 type ExpelAction struct {
 	auth.Action

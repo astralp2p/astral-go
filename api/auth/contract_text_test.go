@@ -176,7 +176,7 @@ func TestContractSignableText_WorstCase(t *testing.T) {
 
 func TestValidPermitWord(t *testing.T) {
 	for w, want := range map[string]bool{
-		"privileged_member":      true,
+		"privileged":             true,
 		"member":                 true,
 		"":                       false,
 		"Member":                 false,

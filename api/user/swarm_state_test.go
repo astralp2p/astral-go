@@ -165,7 +165,7 @@ func TestSwarmEnums_IsValid(t *testing.T) {
 	if Tier("").IsValid() || Tier("admin").IsValid() || RequestStatus("").IsValid() {
 		t.Fatal("an undeclared value reports valid")
 	}
-	if !TierPrivilegedMember.IsValid() || !RequestOpen.IsValid() {
+	if !TierPrivileged.IsValid() || !RequestOpen.IsValid() {
 		t.Fatal("a declared value reports invalid")
 	}
 }
@@ -352,7 +352,7 @@ func TestTierActions_RefuseConstraints(t *testing.T) {
 	if err := cs.Append(astral.NewString8("x")); err != nil {
 		t.Fatal(err)
 	}
-	for _, a := range []auth.Constrainable{MemberAction{}, TrustedAction{}, PrivilegedMemberAction{}} {
+	for _, a := range []auth.Constrainable{MemberAction{}, TrustedAction{}, PrivilegedAction{}} {
 		if !a.ApplyConstraints(nil) || a.ApplyConstraints(cs) {
 			t.Errorf("%T: constraints are refused, none are allowed", a)
 		}
@@ -387,12 +387,12 @@ var worstTime = astral.Time(time.Unix(0, math.MaxInt64))
 
 func TestSignableText_WorstCase(t *testing.T) {
 	cr := &ContractRequest{FiledBy: worstIdentity(), Identity: worstIdentity(), Timeout: worstTime}
-	jr := &JoinRequest{Joiner: worstIdentity(), Carrier: worstIdentity(), Tier: TierPrivilegedMember, Timeout: worstTime}
+	jr := &JoinRequest{Joiner: worstIdentity(), Carrier: worstIdentity(), Tier: TierPrivileged, Timeout: worstTime}
 	er := &ExpelRequest{FiledBy: worstIdentity(), Subject: worstIdentity(), Timeout: worstTime}
 	ap := &Approval{Issuer: worstIdentity(), RequestID: worstObjectID()}
 	de := &Decline{Issuer: worstIdentity(), RequestID: worstObjectID()}
 	ex := &Expulsion{Issuer: worstIdentity(), Subject: worstIdentity(), ExpelledAt: worstTime}
-	ms, err := NewMembership(worstIdentity(), worstIdentity(), TierPrivilegedMember, worstObjectID(), time.Hour)
+	ms, err := NewMembership(worstIdentity(), worstIdentity(), TierPrivileged, worstObjectID(), time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}

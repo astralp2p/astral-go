@@ -117,9 +117,10 @@ const MaxContractTextLen = 240 - 23
 // RequestID included.
 //
 // why not every permit as "<action type>:<depth>": with two 66-byte identities
-// and the commitment prefix, that list leaves a Privileged membership at 255
-// bytes ("mod.user.privileged_member_action:0"), so a Coldcard could not sign
-// the one contract the user key must sign in a ceremony. A single depth never
+// and the commitment prefix, that list left a Privileged membership at 255
+// bytes ("mod.user.privileged_member_action:0", the tier's former name), so a
+// Coldcard could not sign the one contract the user key must sign in a
+// ceremony. A single depth never
 // understates a permit's Delegation, and "+<n>" keeps every action counted.
 func (c *Contract) SignableText() string {
 	return contractText(c, c.summarize())
@@ -133,8 +134,11 @@ type PermitWorder interface {
 	PermitWord() string
 }
 
-// MaxPermitWordLen is the longest PermitWord a contract's signable text carries
-// (len("privileged_member")).
+// MaxPermitWordLen is the longest PermitWord a contract's signable text carries.
+//
+// why 17 and not len("privileged"): the signable text's worst case, sized
+// for the former tier word "privileged_member", fits a Coldcard; a smaller cap
+// would only narrow which words an action may declare.
 const MaxPermitWordLen = 17
 
 // actionWord returns how a contract's signable text names action: its
