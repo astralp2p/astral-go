@@ -21,6 +21,9 @@ type Client struct {
 	// ends without a token keeps it. Once a token arrives, the client draws a
 	// new one, so the next call registers another app.
 	//
+	// The nonce is at least 128 random bits: rand.Text gives 26 base32
+	// characters, and the node refuses a nonce under 26 characters.
+	//
 	// why per client: a call after a dropped one re-attaches to the
 	// registration the dropped call filed only when it presents the same
 	// nonce, and an app calls again with the client it called with.

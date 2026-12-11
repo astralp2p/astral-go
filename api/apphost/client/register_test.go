@@ -206,6 +206,22 @@ func TestRegister_TwoClientsNeverPresentOneNonce(t *testing.T) {
 	}
 }
 
+// A node refuses a nonce under 26 characters, the base32 length of the 128
+// random bits that rand.Text gives. The first call of a new client presents
+// one that long, and so does the call after a token, which presents the next.
+func TestRegistrantNonceIsAtLeast26Characters(t *testing.T) {
+	client, router := recordingClient(t)
+	for _, call := range []string{"first", "after a token"} {
+		router.answer = encoded(t, sampleToken())
+		if _, err := client.Register(astral.NewContext(nil)); err != nil {
+			t.Fatalf("Register: %v", err)
+		}
+		if nonce := registrantNonce(t, router); len(nonce) < 26 {
+			t.Fatalf("the %v call presented a nonce of %d characters; want at least 26", call, len(nonce))
+		}
+	}
+}
+
 // Default is one client that every goroutine of an app shares, so calls in
 // flight at once read the nonce while another call draws the next one. The
 // race detector checks that they do so under the client's lock.

@@ -32,6 +32,9 @@ type ApphostRegisterIdentityRequest struct {
 	// presents the same nonce re-attaches to this request. A call without a
 	// nonce never re-attaches.
 	//
+	// The nonce is at least 128 random bits. The node refuses a nonce under
+	// 26 characters; rand.Text gives 26 base32 characters.
+	//
 	// why: every member reads the request, and whoever knows the nonce takes
 	// the app's token, so the request holds only the hash.
 	RegistrantHash astral.Bytes8

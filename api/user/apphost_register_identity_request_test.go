@@ -47,33 +47,60 @@ func widestApphostRegisterRequest(filedBy *astral.Identity, timeout astral.Time)
 }
 
 // The signature verifies against FiledBy, the request's Signer, after a round
-// trip through the wire. It fails for any other key, and once a display field
-// changes.
+// trip through the wire. It fails for any other key, and once any signed
+// field changes, the display fields included.
 func TestSignedRequestVerifiesFiledBy(t *testing.T) {
 	data, err := astral.EncodeBytes(signedApphostRegisterRequest(t, vectorApphostRegisterRequest()))
 	if err != nil {
 		t.Fatalf("encode: %v", err)
 	}
-	got, err := astral.DecodeAs[*SignedApphostRegisterIdentityRequest](data)
-	if err != nil {
-		t.Fatalf("decode: %v", err)
+	decoded := func(t *testing.T) *SignedApphostRegisterIdentityRequest {
+		t.Helper()
+		got, err := astral.DecodeAs[*SignedApphostRegisterIdentityRequest](data)
+		if err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		return got
 	}
+	verifies := func(r *SignedApphostRegisterIdentityRequest, by *astral.Identity) bool {
+		return ecdsa.VerifyASN1(by.PublicKey().ToECDSA(), r.SignableHash(), r.Signature().Data)
+	}
+
+	got := decoded(t)
 	if !got.Signer().IsEqual(got.FiledBy) {
 		t.Fatalf("Signer = %v; want FiledBy %v", got.Signer(), got.FiledBy)
 	}
-
-	verifies := func(by *astral.Identity) bool {
-		return ecdsa.VerifyASN1(by.PublicKey().ToECDSA(), got.SignableHash(), got.Signature().Data)
-	}
-	if !verifies(got.Signer()) {
+	if !verifies(got, got.Signer()) {
 		t.Fatal("decoded request does not verify against FiledBy")
 	}
-	if _, other := vectorKey(2); verifies(other) {
+	if _, other := vectorKey(2); verifies(got, other) {
 		t.Error("request verifies against a key other than FiledBy")
 	}
-	got.Origin = "https://other.example"
-	if verifies(got.Signer()) {
-		t.Error("request with another Origin still verifies")
+
+	_, filer := vectorKey(1)
+	otherHash := sha256.Sum256([]byte("another nonce"))
+	for _, tc := range []struct {
+		field  string
+		mutate func(r *ApphostRegisterIdentityRequest)
+	}{
+		{"FiledBy", func(r *ApphostRegisterIdentityRequest) { _, r.FiledBy = vectorKey(2) }},
+		{"Name", func(r *ApphostRegisterIdentityRequest) { r.Name = "other" }},
+		{"Origin", func(r *ApphostRegisterIdentityRequest) { r.Origin = "https://other.example" }},
+		{"RegistrantHash", func(r *ApphostRegisterIdentityRequest) { r.RegistrantHash = otherHash[:] }},
+		{"RequestsVFS", func(r *ApphostRegisterIdentityRequest) { r.RequestsVFS = !r.RequestsVFS }},
+		{"RequestsEvaluator", func(r *ApphostRegisterIdentityRequest) { r.RequestsEvaluator = !r.RequestsEvaluator }},
+		{"FiledAt", func(r *ApphostRegisterIdentityRequest) { r.FiledAt = astral.Time(r.FiledAt.Time().Add(time.Second)) }},
+		{"Timeout", func(r *ApphostRegisterIdentityRequest) { r.Timeout = astral.Time(r.Timeout.Time().Add(-time.Second)) }},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			r := decoded(t)
+			tc.mutate(r.ApphostRegisterIdentityRequest)
+			// why the filer's key: Signer returns the mutated FiledBy, and
+			// the signature must stop verifying for the key that made it.
+			if verifies(r, filer) {
+				t.Errorf("request with another %v still verifies", tc.field)
+			}
+		})
 	}
 }
 
