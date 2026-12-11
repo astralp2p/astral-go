@@ -3,6 +3,7 @@ package apphost
 import (
 	"bytes"
 	"errors"
+	"io"
 	"sync"
 	"testing"
 	"time"
@@ -14,7 +15,6 @@ import (
 	"github.com/astralp2p/astral-go/astral/channel"
 	"github.com/astralp2p/astral-go/lib/astrald"
 	"github.com/astralp2p/astral-go/lib/query"
-	"github.com/astralp2p/astral-go/lib/routing"
 )
 
 func sampleToken() *apphost.AccessToken {
@@ -226,22 +226,13 @@ func TestRegistrantNonceIsAtLeast26Characters(t *testing.T) {
 // flight at once read the nonce while another call draws the next one. The
 // race detector checks that they do so under the client's lock.
 func TestRegister_ConcurrentCallsShareTheClient(t *testing.T) {
-	router := routing.NewOpRouter()
-	op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
-		ch := q.Accept()
-		defer ch.Close()
-		if _, err := ch.Receive(); err != nil {
-			return err
+	router := opsHost(t, []string{apphost.MethodRegister}, func(conn io.ReadWriter) {
+		ch := channel.New(conn)
+		if _, err := ch.Receive(); err == nil {
+			_ = ch.Send(sampleToken())
 		}
-		return ch.Send(sampleToken())
 	})
-	if err != nil {
-		t.Fatalf("NewOp: %v", err)
-	}
-	if err = router.AddOp(apphost.MethodRegister, op); err != nil {
-		t.Fatalf("AddOp: %v", err)
-	}
-	client := New(nil, astrald.New(&opsRouter{inner: router}))
+	client := New(nil, astrald.New(router))
 
 	var wg sync.WaitGroup
 	for range 4 {
