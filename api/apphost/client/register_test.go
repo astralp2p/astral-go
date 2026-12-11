@@ -3,6 +3,7 @@ package apphost
 import (
 	"bytes"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -11,7 +12,9 @@ import (
 	"github.com/astralp2p/astral-go/api/services"
 	"github.com/astralp2p/astral-go/astral"
 	"github.com/astralp2p/astral-go/astral/channel"
+	"github.com/astralp2p/astral-go/lib/astrald"
 	"github.com/astralp2p/astral-go/lib/query"
+	"github.com/astralp2p/astral-go/lib/routing"
 )
 
 func sampleToken() *apphost.AccessToken {
@@ -146,9 +149,34 @@ func TestRegisterWith_SendsNameAndSwitches(t *testing.T) {
 }
 
 // A call after a dropped one re-attaches only when it presents the nonce the
-// dropped call presented, so every call of one client presents one nonce, and
-// another client never presents it.
-func TestRegister_OneClientPresentsOneNonce(t *testing.T) {
+// dropped call presented, so a call that ends without a token, refused or cut,
+// leaves the nonce for the next call.
+func TestRegister_CallAfterAFailedCallPresentsTheSameNonce(t *testing.T) {
+	for name, failed := range map[string][]astral.Object{
+		"refused": {astral.NewError("registration declined")},
+		"cut":     nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, router := recordingClient(t, failed...)
+			if token, err := client.Register(astral.NewContext(nil)); err == nil {
+				t.Fatalf("the first call returned %v; want an error", token)
+			}
+			first := registrantNonce(t, router)
+
+			router.answer = encoded(t, sampleToken())
+			if _, err := client.RegisterWith(astral.NewContext(nil), &apphost.RegisterRequest{Name: "app"}); err != nil {
+				t.Fatalf("RegisterWith: %v", err)
+			}
+			if again := registrantNonce(t, router); again != first {
+				t.Fatalf("the second call presented %q; want %q", again, first)
+			}
+		})
+	}
+}
+
+// A token ends the registration the nonce filed, so the next call of the
+// client presents a new nonce and registers another app.
+func TestRegister_CallAfterATokenPresentsANewNonce(t *testing.T) {
 	client, router := recordingClient(t, sampleToken())
 	if _, err := client.Register(astral.NewContext(nil)); err != nil {
 		t.Fatalf("Register: %v", err)
@@ -159,16 +187,75 @@ func TestRegister_OneClientPresentsOneNonce(t *testing.T) {
 	if _, err := client.RegisterWith(astral.NewContext(nil), &apphost.RegisterRequest{Name: "app"}); err != nil {
 		t.Fatalf("RegisterWith: %v", err)
 	}
-	if again := registrantNonce(t, router); again != first {
-		t.Fatalf("the second call presented %q; want %q", again, first)
+	if registrantNonce(t, router) == first {
+		t.Fatalf("the call after a token presented the nonce %q again", first)
 	}
+}
 
+func TestRegister_TwoClientsNeverPresentOneNonce(t *testing.T) {
+	one, oneRouter := recordingClient(t, sampleToken())
+	if _, err := one.Register(astral.NewContext(nil)); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
 	other, otherRouter := recordingClient(t, sampleToken())
 	if _, err := other.Register(astral.NewContext(nil)); err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	if registrantNonce(t, otherRouter) == first {
+	if registrantNonce(t, oneRouter) == registrantNonce(t, otherRouter) {
 		t.Fatal("two clients presented one nonce")
+	}
+}
+
+// Default is one client that every goroutine of an app shares, so calls in
+// flight at once read the nonce while another call draws the next one. The
+// race detector checks that they do so under the client's lock.
+func TestRegister_ConcurrentCallsShareTheClient(t *testing.T) {
+	router := routing.NewOpRouter()
+	op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
+		ch := q.Accept()
+		defer ch.Close()
+		if _, err := ch.Receive(); err != nil {
+			return err
+		}
+		return ch.Send(sampleToken())
+	})
+	if err != nil {
+		t.Fatalf("NewOp: %v", err)
+	}
+	if err = router.AddOp(apphost.MethodRegister, op); err != nil {
+		t.Fatalf("AddOp: %v", err)
+	}
+	client := New(nil, astrald.New(&opsRouter{inner: router}))
+
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := client.Register(astral.NewContext(nil)); err != nil {
+				t.Errorf("Register: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+// Two calls in flight present one nonce, and each token retires it. The
+// second token must not retire the nonce that a call after the first token
+// presents, or that call's registration loses its re-attach.
+func TestRetireNonce_KeepsANonceDrawnSince(t *testing.T) {
+	client, _ := recordingClient(t)
+	shared := client.presentedNonce()
+
+	client.retireNonce(shared)
+	drawn := client.presentedNonce()
+	if drawn == shared {
+		t.Fatal("a token did not retire the nonce it answered")
+	}
+
+	client.retireNonce(shared)
+	if got := client.presentedNonce(); got != drawn {
+		t.Fatalf("the second token of %q retired %q; want it kept", shared, drawn)
 	}
 }
 
