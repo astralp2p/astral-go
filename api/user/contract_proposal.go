@@ -37,13 +37,7 @@ func (p *ContractProposal) ReadFrom(src io.Reader) (int64, error) {
 func (p ContractProposal) MarshalJSON() ([]byte, error)  { return astral.Objectify(&p).MarshalJSON() }
 func (p *ContractProposal) UnmarshalJSON(b []byte) error { return astral.Objectify(p).UnmarshalJSON(b) }
 
-func (p *ContractProposal) SignableHash() []byte {
-	id, err := astral.ResolveObjectID(p)
-	if err != nil {
-		return nil
-	}
-	return id.Hash[:]
-}
+func (p *ContractProposal) SignableHash() []byte { return signableHash(p) }
 
 // SignableText: <proposed by> proposes contract <contract id>, at most 154
 // bytes: an identity prints as 66 characters and an object ID as at most 69.
