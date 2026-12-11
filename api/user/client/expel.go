@@ -3,7 +3,6 @@ package user
 import (
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
-	"github.com/astralp2p/astral-go/astral/channel"
 	"github.com/astralp2p/astral-go/lib/query"
 )
 
@@ -17,6 +16,6 @@ func (client *Client) Expel(ctx *astral.Context, nodeID *astral.Identity) (signe
 	}
 	defer ch.Close()
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&signed), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
+	err = readAnswer(ctx, ch, &signed)
 	return
 }

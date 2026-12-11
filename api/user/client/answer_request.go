@@ -29,9 +29,7 @@ func (client *Client) AnswerRequest(ctx *astral.Context, id *astral.ObjectID, ap
 	}
 	defer ch.Close()
 
-	// why PassErrors first: Switch tries the handlers that take any object in
-	// order, and Expect takes any object here.
-	err = ctxErr(ctx, ch.Switch(channel.PassErrors, channel.Expect(&answer), channel.FailOnEOF(), channel.WithContext(ctx)))
+	err = readAnswer(ctx, ch, &answer)
 	return
 }
 

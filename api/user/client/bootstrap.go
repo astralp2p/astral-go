@@ -3,7 +3,6 @@ package user
 import (
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
-	"github.com/astralp2p/astral-go/astral/channel"
 	"github.com/astralp2p/astral-go/lib/query"
 )
 
@@ -38,6 +37,6 @@ func (client *Client) Bootstrap(ctx *astral.Context, words string, passphrase st
 		}
 	}
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&result), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
+	err = readAnswer(ctx, ch, &result)
 	return
 }

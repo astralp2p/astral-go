@@ -4,7 +4,6 @@ import (
 	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
-	"github.com/astralp2p/astral-go/astral/channel"
 )
 
 // Contract returns the target node's active contract. Mirrors the astrald op
@@ -21,7 +20,7 @@ func (client *Client) Contract(ctx *astral.Context) (contract *auth.SignedContra
 	}
 	defer ch.Close()
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&contract), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
+	err = readAnswer(ctx, ch, &contract)
 	return
 }
 
