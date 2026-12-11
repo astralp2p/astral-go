@@ -388,6 +388,7 @@ var worstTime = astral.Time(time.Unix(0, math.MaxInt64))
 func TestSignableText_WorstCase(t *testing.T) {
 	cr := &ContractRequest{FiledBy: worstIdentity(), Identity: worstIdentity(), Timeout: worstTime}
 	jr := &JoinRequest{Joiner: worstIdentity(), Carrier: worstIdentity(), Tier: TierPrivileged, Timeout: worstTime}
+	jx := &JoinRequest{Joiner: worstIdentity(), Carrier: worstIdentity(), Tier: Tier(strings.Repeat("x", 255)), Timeout: worstTime}
 	er := &ExpelRequest{FiledBy: worstIdentity(), Subject: worstIdentity(), Timeout: worstTime}
 	ap := &Approval{Issuer: worstIdentity(), RequestID: worstObjectID()}
 	de := &Decline{Issuer: worstIdentity(), RequestID: worstObjectID()}
@@ -411,7 +412,7 @@ func TestSignableText_WorstCase(t *testing.T) {
 	}{
 		{cr, contractRequestText(cr, math.MaxUint32)},
 		{jr, jr.SignableText()},
-		{&JoinRequest{Tier: Tier(strings.Repeat("x", 255)), Timeout: worstTime}, (&JoinRequest{Tier: Tier(strings.Repeat("x", 255))}).SignableText()},
+		{jx, jx.SignableText()}, // a Tier outside Tiers shows as "invalid"
 		{er, er.SignableText()},
 		{ap, ap.SignableText()},
 		{de, de.SignableText()},

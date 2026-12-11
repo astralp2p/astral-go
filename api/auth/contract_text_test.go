@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -146,6 +147,24 @@ func TestContractSignableText_Overflow(t *testing.T) {
 	}
 }
 
+// listedActions returns how many words the action list of text, a signable
+// text of c, shows and the "+<n>" count it ends with, 0 when it has none.
+func listedActions(t *testing.T, c *Contract, text string) (shown int, counted uint64) {
+	t.Helper()
+	list := strings.TrimPrefix(text, c.Issuer.String()+" grants "+c.Subject.String()+" ")
+	list, _, _ = strings.Cut(list, " depth ")
+	items := strings.Split(list, ",")
+	shown = len(items)
+	if n, ok := strings.CutPrefix(items[len(items)-1], "+"); ok {
+		shown--
+		var err error
+		if counted, err = strconv.ParseUint(n, 10, 64); err != nil {
+			t.Fatalf("the list ends with an unreadable count: %q", list)
+		}
+	}
+	return shown, counted
+}
+
 func TestContractSignableText_WorstCase(t *testing.T) {
 	c := sampleContract(&astral.ObjectID{Size: math.MaxUint64})
 	c.ExpiresAt = astral.Time(time.Unix(0, math.MaxInt64))
@@ -155,15 +174,23 @@ func TestContractSignableText_WorstCase(t *testing.T) {
 		words = append(words, long)
 	}
 
+	// why MaxUint32: Permits encode their count as a uint32, so no contract
+	// holds more actions, and the uint64 total of a summary does not wrap.
 	for _, s := range []permitSummary{
-		{words: words, hidden: math.MaxUint64, depth: math.MaxUint8},
+		{words: words, hidden: math.MaxUint32, depth: math.MaxUint8},
 		{words: words, depth: math.MaxUint8},
-		{hidden: math.MaxUint64, depth: math.MaxUint8},
+		{hidden: math.MaxUint32, depth: math.MaxUint8},
 		{words: []string{strings.Repeat("y", 300)}, depth: math.MaxUint8},
 	} {
-		line := signableLine(c.SignableHash(), contractText(c, s))
+		text := contractText(c, s)
+		line := signableLine(c.SignableHash(), text)
 		if len(line) > 240 {
 			t.Fatalf("worst case is %d bytes, over 240: %q", len(line), line)
+		}
+		shown, counted := listedActions(t, c, text)
+		if counted < s.hidden || counted-s.hidden != uint64(len(s.words)-shown) {
+			t.Fatalf("shows %d of %d words and counts %d; want the words left out plus %d hidden: %q",
+				shown, len(s.words), counted, s.hidden, text)
 		}
 		for i := 0; i < len(line); i++ {
 			if line[i] < 0x20 || line[i] > 0x7e {

@@ -3,7 +3,6 @@ package user
 import (
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
-	"github.com/astralp2p/astral-go/astral/channel"
 )
 
 // Info returns the target node's active-contract identity and metadata.
@@ -19,7 +18,7 @@ func (client *Client) Info(ctx *astral.Context) (info *user.Info, err error) {
 	}
 	defer ch.Close()
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&info), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
+	err = readAnswer(ctx, ch, &info)
 	return
 }
 

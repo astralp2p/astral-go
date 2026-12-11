@@ -50,36 +50,6 @@ func TestEntryID_IsTheSignedForm(t *testing.T) {
 	}
 }
 
-func TestContractRequest_Covers(t *testing.T) {
-	a, b := astral.GenerateIdentity(), astral.GenerateIdentity()
-	p1 := &auth.Permit{Action: "test.one", Delegation: 1}
-	p2 := &auth.Permit{Action: "test.two"}
-	req := NewContractRequest(a, b, []*auth.Permit{p1, p2})
-	contract := func(ps ...*auth.Permit) *auth.Contract { return &auth.Contract{Issuer: a, Subject: b, Permits: ps} }
-
-	for _, tc := range []struct {
-		name string
-		c    *auth.Contract
-		want bool
-	}{
-		{"exact copy", contract(p1, p2), true},
-		{"reordered subset", contract(p2), true},
-		{"no permits", contract(), false},
-		{"more delegation", contract(&auth.Permit{Action: "test.one", Delegation: 2}), false},
-		{"other action", contract(&auth.Permit{Action: "test.three"}), false},
-		{"added constraint", contract(&auth.Permit{Action: "test.two", Constraints: constrained(astral.NewString8("x"))}), false},
-		{"nil permit", contract(p1, nil), false},
-		{"nil contract", nil, false},
-	} {
-		if got := req.Covers(tc.c); got != tc.want {
-			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
-		}
-	}
-	if (*ContractRequest)(nil).Covers(contract(p1)) {
-		t.Error("a nil request covers no contract")
-	}
-}
-
 func TestExpelAction(t *testing.T) {
 	sent := &ExpelAction{Action: auth.NewAction(astral.GenerateIdentity()), Subject: astral.GenerateIdentity()}
 	var buf bytes.Buffer

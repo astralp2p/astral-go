@@ -165,8 +165,7 @@ func TierOnly(c *auth.Contract, tier Tier) bool {
 		return false
 	}
 	p := c.Permits[0]
-	return string(p.Action) == tier.Action() && p.Delegation == 0 &&
-		(p.Constraints == nil || len(p.Constraints.Objects()) == 0)
+	return string(p.Action) == tier.Action() && p.Delegation == 0 && noConstraints(p.Constraints)
 }
 
 // Membership is a view over a signed membership contract and its tier. It is

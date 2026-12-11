@@ -53,3 +53,13 @@ func ctxErr(ctx *astral.Context, err error) error {
 	}
 	return err
 }
+
+// readAnswer reads the target's one answer into answer. A refusal returns as
+// the error, and a stream that ends before the answer returns
+// io.ErrUnexpectedEOF.
+//
+// why PassErrors first: Switch tries the handlers that take any object in
+// order, and Expect takes any object when T is astral.Object.
+func readAnswer[T astral.Object](ctx *astral.Context, ch *channel.Channel, answer *T) error {
+	return ctxErr(ctx, ch.Switch(channel.PassErrors, channel.Expect(answer), channel.FailOnEOF(), channel.WithContext(ctx)))
+}
