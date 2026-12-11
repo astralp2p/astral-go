@@ -14,7 +14,8 @@ import (
 //
 // The node rejects with code 2 when it already has an active contract, with
 // code 4 when the caller is not the node itself, and rejects a query of any
-// origin other than local.
+// origin other than local. A stream that ends before the result returns
+// io.ErrUnexpectedEOF.
 func (client *Client) Bootstrap(ctx *astral.Context, words string, passphrase string) (result *user.BootstrapResult, err error) {
 	args := query.Args{}
 	if words == "" {
@@ -37,6 +38,6 @@ func (client *Client) Bootstrap(ctx *astral.Context, words string, passphrase st
 		}
 	}
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&result), channel.PassErrors, channel.WithContext(ctx)))
+	err = ctxErr(ctx, ch.Switch(channel.Expect(&result), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
 	return
 }

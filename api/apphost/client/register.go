@@ -30,10 +30,15 @@ func RegisterWith(ctx *astral.Context, req *apphost.RegisterRequest) (*apphost.A
 // RegisterWith also names the app and sets its VFS switches.
 //
 // Every call of one client presents the client's registrant nonce as the
-// nonce argument, so a call after a dropped one re-attaches to the
-// registration the dropped call filed and receives its token, instead of
-// filing another. One client registers one app; registering several apps
-// takes a client each.
+// nonce argument. A call that ends without a token, dropped or refused, keeps
+// the nonce. Until the registration's Timeout, the next call then re-attaches
+// to the registration the earlier call filed and receives a token of its app,
+// instead of filing another. The node re-attaches a call after it has answered
+// with a token too, so a call whose token was lost on the way gets one on the
+// next call. Once a token arrives the client draws a new nonce, so one client
+// registers several apps one after another, each with a registration of its
+// own. Two calls in flight at once present one nonce and share one
+// registration; registering apps at the same time takes a client each.
 //
 // The node accepts the query before the registration is decided, so a refusal
 // arrives as an error object, which surfaces here as an error, as does any
@@ -53,7 +58,8 @@ func (client *Client) RegisterWith(ctx *astral.Context, req *apphost.RegisterReq
 		return nil, fmt.Errorf("%w: nil register request", apphost.ErrProtocolError)
 	}
 
-	ch, err := client.queryCh(ctx, apphost.MethodRegister, query.Args{"nonce": client.registrant})
+	nonce := client.presentedNonce()
+	ch, err := client.queryCh(ctx, apphost.MethodRegister, query.Args{"nonce": nonce})
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +69,12 @@ func (client *Client) RegisterWith(ctx *astral.Context, req *apphost.RegisterReq
 		return nil, err
 	}
 
-	return readAccessToken(ctx, ch)
+	token, err := readAccessToken(ctx, ch)
+	if err != nil {
+		return nil, err
+	}
+	client.retireNonce(nonce)
+	return token, nil
 }
 
 // readAccessToken reads the node's answer: the minted token, or the error

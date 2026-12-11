@@ -8,7 +8,8 @@ import (
 )
 
 // Expel asks the target user node to permanently ban nodeID from the swarm and
-// returns the signed ban.
+// returns the signed ban. A stream that ends before the ban returns
+// io.ErrUnexpectedEOF.
 func (client *Client) Expel(ctx *astral.Context, nodeID *astral.Identity) (signed *user.SignedExpulsion, err error) {
 	ch, err := client.queryCh(ctx, user.OpExpel, query.Args{"identity": nodeID.String()})
 	if err != nil {
@@ -16,6 +17,6 @@ func (client *Client) Expel(ctx *astral.Context, nodeID *astral.Identity) (signe
 	}
 	defer ch.Close()
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&signed), channel.PassErrors, channel.WithContext(ctx)))
+	err = ctxErr(ctx, ch.Switch(channel.Expect(&signed), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
 	return
 }
