@@ -188,6 +188,18 @@ func checkSignable(t *testing.T, obj crypto.SignableTextObject, payload, hash, t
 	}
 }
 
+// checkSignature checks that sig, a vector signature over hash, verifies
+// under the key of signer and not under the key of other.
+func checkSignature(t *testing.T, hash, sig []byte, signer, other *astral.Identity) {
+	t.Helper()
+	if !ecdsa.VerifyASN1(signer.PublicKey().ToECDSA(), hash, sig) {
+		t.Errorf("the signature does not verify under the signer's key %v", signer)
+	}
+	if ecdsa.VerifyASN1(other.PublicKey().ToECDSA(), hash, sig) {
+		t.Errorf("the signature verifies under %v, a key other than the signer's", other)
+	}
+}
+
 // checkEncoding checks that obj encodes to the vector bytes and ID, and that a
 // reader that knows only the type name on the wire gets an object of the same
 // type back that writes the same bytes. It returns that object.
@@ -240,15 +252,7 @@ func TestGoldenJoinRequestEncoding(t *testing.T) {
 		t.Fatalf("Signer = %v; want the carrier %v", r.Signer(), carrier)
 	}
 	sig := vectorHex(t, v.CarrierSig)
-	for _, k := range []struct {
-		name string
-		key  *astral.Identity
-		want bool
-	}{{"carrier", carrier, true}, {"joiner", joiner, false}} {
-		if got := ecdsa.VerifyASN1(k.key.PublicKey().ToECDSA(), r.SignableHash(), sig); got != k.want {
-			t.Errorf("signature verifies under the %v key: %v; want %v", k.name, got, k.want)
-		}
-	}
+	checkSignature(t, r.SignableHash(), sig, carrier, joiner)
 
 	checkSignedJoinRequest(t, &SignedJoinRequest{
 		JoinRequest: r,
@@ -400,15 +404,7 @@ func TestGoldenContractProposalEncoding(t *testing.T) {
 	checkSignable(t, p, v.Payload, v.SignableHash, v.SignableText)
 
 	sig := vectorHex(t, v.ProposedBySig)
-	for _, k := range []struct {
-		name string
-		key  *astral.Identity
-		want bool
-	}{{"proposer", p.ProposedBy, true}, {"issuer", p.Contract.Issuer, false}} {
-		if got := ecdsa.VerifyASN1(k.key.PublicKey().ToECDSA(), p.SignableHash(), sig); got != k.want {
-			t.Errorf("signature verifies under the %v key: %v; want %v", k.name, got, k.want)
-		}
-	}
+	checkSignature(t, p.SignableHash(), sig, p.ProposedBy, p.Contract.Issuer)
 	checkEncoding(t, &SignedContractProposal{
 		ContractProposal: p,
 		ProposedBySig:    &crypto.Signature{Scheme: crypto.SchemeASN1, Data: sig},
@@ -459,15 +455,7 @@ func TestGoldenApphostRegisterIdentityRequest(t *testing.T) {
 
 	sig := vectorHex(t, v.FiledBySig)
 	_, other := vectorKey(2)
-	for _, k := range []struct {
-		name string
-		key  *astral.Identity
-		want bool
-	}{{"filer", r.Signer(), true}, {"seed 2", other, false}} {
-		if got := ecdsa.VerifyASN1(k.key.PublicKey().ToECDSA(), r.SignableHash(), sig); got != k.want {
-			t.Errorf("signature verifies under the %v key: %v; want %v", k.name, got, k.want)
-		}
-	}
+	checkSignature(t, r.SignableHash(), sig, r.Signer(), other)
 	checkEncoding(t, &SignedApphostRegisterIdentityRequest{
 		ApphostRegisterIdentityRequest: r,
 		FiledBySig:                     &crypto.Signature{Scheme: crypto.SchemeASN1, Data: sig},
