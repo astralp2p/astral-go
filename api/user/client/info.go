@@ -10,7 +10,8 @@ import (
 //
 // The target rejects with code 2 when it holds no active contract, and with
 // code 4 when the caller is not authorized for user.SeeSwarmAction (the user and
-// swarm members always are, other identities via authorizers).
+// swarm members always are, other identities via authorizers). A stream that
+// ends before the info returns io.ErrUnexpectedEOF.
 func (client *Client) Info(ctx *astral.Context) (info *user.Info, err error) {
 	ch, err := client.queryCh(ctx, user.OpInfo, nil)
 	if err != nil {
@@ -18,7 +19,7 @@ func (client *Client) Info(ctx *astral.Context) (info *user.Info, err error) {
 	}
 	defer ch.Close()
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&info), channel.PassErrors, channel.WithContext(ctx)))
+	err = ctxErr(ctx, ch.Switch(channel.Expect(&info), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
 	return
 }
 

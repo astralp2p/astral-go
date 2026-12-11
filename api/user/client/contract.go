@@ -12,7 +12,8 @@ import (
 //
 // The target answers only a caller directly linked to it, and refuses others
 // with auth.ErrNotPermitted. It refuses without an active contract with
-// user.ErrNoActiveContract.
+// user.ErrNoActiveContract. A stream that ends before the contract returns
+// io.ErrUnexpectedEOF.
 func (client *Client) Contract(ctx *astral.Context) (contract *auth.SignedContract, err error) {
 	ch, err := client.queryCh(ctx, user.OpContract, nil)
 	if err != nil {
@@ -20,7 +21,7 @@ func (client *Client) Contract(ctx *astral.Context) (contract *auth.SignedContra
 	}
 	defer ch.Close()
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&contract), channel.PassErrors, channel.WithContext(ctx)))
+	err = ctxErr(ctx, ch.Switch(channel.Expect(&contract), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
 	return
 }
 

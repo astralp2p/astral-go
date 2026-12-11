@@ -13,7 +13,8 @@ import (
 // does. An empty passphrase derives the seed without one. Mirrors the astrald
 // op OpDeriveIdentity.
 //
-// The node rejects a query of any origin other than local.
+// The node rejects a query of any origin other than local. A stream that ends
+// before the result returns io.ErrUnexpectedEOF.
 func (client *Client) DeriveIdentity(ctx *astral.Context, words string, passphrase string) (result *user.DeriveIdentityResult, err error) {
 	args := query.Args{}
 	if words == "" {
@@ -36,6 +37,6 @@ func (client *Client) DeriveIdentity(ctx *astral.Context, words string, passphra
 		}
 	}
 
-	err = ctxErr(ctx, ch.Switch(channel.Expect(&result), channel.PassErrors, channel.WithContext(ctx)))
+	err = ctxErr(ctx, ch.Switch(channel.Expect(&result), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx)))
 	return
 }
