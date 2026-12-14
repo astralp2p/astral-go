@@ -12,11 +12,12 @@ import (
 	"github.com/astralp2p/astral-go/lib/routing"
 )
 
-// answerArgs mirrors the arguments control-plane sends user.answer_request:
-// the entry ID and the word approve or decline.
+// answerArgs mirrors the arguments user.answer_request takes: the entry ID,
+// the word approve or decline, and the optional signer.
 type answerArgs struct {
 	ID     *astral.ObjectID `query:"required"`
 	Answer string           `query:"required"`
+	As     string
 }
 
 // The client names the request by its entry ID and the answer by its word,
@@ -58,6 +59,59 @@ func TestAnswerRequestClientArgs(t *testing.T) {
 				}
 			default:
 				t.Fatalf("got %#v; want the signed answer", answer)
+			}
+		})
+	}
+}
+
+// AnswerRequestAs sends the signer it names as the as argument, and an empty
+// signer sends no as at all, as AnswerRequest does, so the target picks the
+// kind's own signer.
+func TestAnswerRequestAsSendsTheSigner(t *testing.T) {
+	request := objectID(t, joinRequest())
+
+	for _, tc := range []struct {
+		name string
+		call func(*Client) (astral.Object, error)
+		want string // "" when no as is sent
+	}{
+		{"AnswerRequest", func(c *Client) (astral.Object, error) {
+			return c.AnswerRequest(astral.NewContext(nil), request, true)
+		}, ""},
+		{"empty", func(c *Client) (astral.Object, error) {
+			return c.AnswerRequestAs(astral.NewContext(nil), request, true, "")
+		}, ""},
+		{"node", func(c *Client) (astral.Object, error) {
+			return c.AnswerRequestAs(astral.NewContext(nil), request, true, user.AnswerAsNode)
+		}, "node"},
+		{"user", func(c *Client) (astral.Object, error) {
+			return c.AnswerRequestAs(astral.NewContext(nil), request, false, user.AnswerAsUser)
+		}, "user"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bound := make(chan answerArgs, 1)
+			sent := make(chan map[string]string, 1)
+			c := clientForOp(t, user.OpAnswerRequest, func(_ *astral.Context, q *routing.IncomingQuery, args answerArgs) error {
+				bound <- args
+				sent <- sentArgs(q)
+				ch := q.Accept()
+				defer ch.Close()
+				return ch.Send(&user.SignedDecline{Decline: user.NewDecline(astral.GenerateIdentity(), args.ID)})
+			})
+
+			if _, err := tc.call(c); err != nil {
+				t.Fatalf("call: %v", err)
+			}
+
+			if args := <-bound; args.As != tc.want || !args.ID.IsEqual(request) {
+				t.Fatalf("op bound id=%v as=%q; want %v %q", args.ID, args.As, request, tc.want)
+			}
+			want := 2 // id and answer
+			if tc.want != "" {
+				want = 3
+			}
+			if args := <-sent; args["as"] != tc.want || len(args) != want {
+				t.Fatalf("client sent %v; want as=%q", args, tc.want)
 			}
 		})
 	}
