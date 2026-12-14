@@ -1,0 +1,30 @@
+{
+  "about": "The wire vectors of the app request and of the result that closes it. The encoders of api/apphost (custom_request.go, custom_request_result.go) generated them when the types were added. TestGoldenCustomRequest and TestGoldenCustomRequestResult pin them. Keys: the secp256k1 private key of seed n is 32 bytes of n; the host is seed 1 and the app seed 2. filed_by_sig and host_sig are RFC 6979 DER signatures, with low S, by the host's key over signable_hash. request_payload is the request's Payload field; payload is the WriteTo encoding of the body, as in the other vectors. The result names the request's signed_id as request_id, and a fixed answer_id (size 82, 32 bytes of a5) stands for the approval it acted on. Hex is lowercase; times are RFC 3339 with nanoseconds.",
+  "custom_request": {
+    "filed_by": "031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+    "app": "024d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+    "approver": "manage_swarm",
+    "display_text": "Let notes share the shopping list with the family?",
+    "request_payload": "000102030405060708090a0b0c0d0e0f",
+    "filed_at": "2023-11-14T22:13:20.123456789Z",
+    "timeout": "2023-11-14T23:13:20.123456789Z",
+    "payload": "01031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f01024d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d07660c6d616e6167655f737761726d324c6574206e6f746573207368617265207468652073686f7070696e67206c6973742077697468207468652066616d696c793f0010000102030405060708090a0b0c0d0e0f17979cfe3d85cd151797a0446e3e6d15",
+    "signable_hash": "e6d7a975567f09c4879d40616dc23c6227c5d6b0320c7ac38f8352fa55934242",
+    "signable_text": "App request needs manage_swarm from app 024d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766 body be45cb2605bf36be",
+    "filed_by_sig": "3045022100e10617e6e9aca4d5c35b83bf5ef60fae7b299458c5cbfd119df466aaaf53474b02203a9579509fdc3dc5bb81a52b53d1226517a59ee4ad8c58758732f8e632da09d8",
+    "signed": "216d6f642e617070686f73742e7369676e65645f637573746f6d5f726571756573740101031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f01024d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d07660c6d616e6167655f737761726d324c6574206e6f746573207368617265207468652073686f7070696e67206c6973742077697468207468652066616d696c793f0010000102030405060708090a0b0c0d0e0f17979cfe3d85cd151797a0446e3e6d15010461736e3100473045022100e10617e6e9aca4d5c35b83bf5ef60fae7b299458c5cbfd119df466aaaf53474b02203a9579509fdc3dc5bb81a52b53d1226517a59ee4ad8c58758732f8e632da09d8",
+    "signed_id": "data1t3smod5u7yfo1merwnkcnje93pbhpj1ifg3t8pkbb8fazwhifa1i9"
+  },
+  "custom_request_result": {
+    "host": "031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+    "request_id": "data1t3smod5u7yfo1merwnkcnje93pbhpj1ifg3t8pkbb8fazwhifa1i9",
+    "answer_id": "data1ffjpfws14mjpfws14mjpfws14mjpfws14mjpfws14mjpfws14mjpf",
+    "verdict": "approved",
+    "payload": "01031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f01000000000000011cd9701ee7d016125a094129824a3f96878d4caa5366276a82139717a72a5c4abf010000000000000052a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a508617070726f766564",
+    "signable_hash": "39627a3b5a706094a98a397ad034f40feb66b0608d6d0fec1927da53687e6195",
+    "signable_text": "031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f closes request data1t3smod5u7yfo1merwnkcnje93pbhpj1ifg3t8pkbb8fazwhifa1i9 as approved",
+    "host_sig": "304402203b22f09cda4d39adc4682c1da7c56d20807e8a3fd2dfd3cd0f29097f8a34b9f702204afd94e4c55f6f8945bb24bc4ab5f20bb31c2934bc32aac2485d851d336622d9",
+    "signed": "286d6f642e617070686f73742e7369676e65645f637573746f6d5f726571756573745f726573756c740101031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f01000000000000011cd9701ee7d016125a094129824a3f96878d4caa5366276a82139717a72a5c4abf010000000000000052a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a508617070726f766564010461736e310046304402203b22f09cda4d39adc4682c1da7c56d20807e8a3fd2dfd3cd0f29097f8a34b9f702204afd94e4c55f6f8945bb24bc4ab5f20bb31c2934bc32aac2485d851d336622d9",
+    "signed_id": "data1xu84b48gia1j1bghpswgk8zg4sa4azur1do6wnd98ax9uz7yjboqj"
+  }
+}

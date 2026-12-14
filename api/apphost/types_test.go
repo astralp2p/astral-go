@@ -3,6 +3,7 @@ package apphost
 import (
 	"bytes"
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"github.com/astralp2p/astral-go/astral"
@@ -140,11 +141,23 @@ func TestRegisterRequestJSONWithoutSwitchesAsksForBoth(t *testing.T) {
 
 func TestApphostObjectTypes(t *testing.T) {
 	for want, obj := range map[string]astral.Object{
-		"mod.apphost.register_request":  &RegisterRequest{},
-		"mod.apphost.hosted_app_action": &HostedAppAction{},
+		"mod.apphost.register_request":              &RegisterRequest{},
+		"mod.apphost.hosted_app_action":             &HostedAppAction{},
+		"mod.apphost.approver_level":                new(ApproverLevel),
+		"mod.apphost.custom_request":                &CustomRequest{},
+		"mod.apphost.signed_custom_request":         &SignedCustomRequest{},
+		"mod.apphost.custom_verdict":                new(CustomVerdict),
+		"mod.apphost.custom_request_result":         &CustomRequestResult{},
+		"mod.apphost.signed_custom_request_result":  &SignedCustomRequestResult{},
+		"mod.apphost.approve_custom_request_action": &ApproveCustomRequestAction{},
+		"mod.apphost.request_outcome":               new(RequestOutcome),
+		"mod.apphost.request_answered_msg":          &RequestAnsweredMsg{},
 	} {
 		if got := obj.ObjectType(); got != want {
 			t.Errorf("%T.ObjectType() = %q, want %q", obj, got, want)
+		}
+		if made := astral.New(want); reflect.TypeOf(made) != reflect.TypeOf(obj) {
+			t.Errorf("%v makes a %T, want %T", want, made, obj)
 		}
 	}
 }
