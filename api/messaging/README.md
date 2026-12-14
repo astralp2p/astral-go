@@ -5,23 +5,25 @@ Wire types, op-name constants, reject codes and authorization actions for the
 hosts, and the provisioning of those identities; `client/` is the protocol's
 RPC client.
 
-A node hosts a mailbox only under a contract the mailbox identity signs:
+A node hosts a mailbox only under a contract it issues, which both parties
+sign:
 
-* Issuer: the mailbox identity.
-* Subject: the hosting node.
+* Issuer: the hosting node.
+* Subject: the mailbox identity.
 * Permit: `mod.messaging.host_mailbox_action`, Delegation 0, no constraints.
 
-The mailbox identity holds `mod.messaging.host_mailbox_action` itself: the root
-rule allows it exactly when the action's `MailboxID` is nonzero and equals its
-actor. A contract from another identity, or one the node issues to itself,
-grants no hosting. A permit carrying any constraint is refused.
-`messaging.create_mailbox` provisions the hosting contract beside the relay
-contract. `messaging.delete_mailbox` withdraws hosting on the node alone; the
-contract stays valid until it expires.
+The action's actor is the mailbox identity and its `Host` the hosting node. The
+walk starts at the mailbox and re-enters as the contract's issuer; the root rule
+allows only when that issuer equals `Host`. A contract another node issued
+grants `Host` no hosting, and the contract never lets the mailbox act as the
+node. A permit carrying any constraint is refused. `messaging.create_mailbox`
+provisions the hosting contract beside the identity's hosted_app contract.
+`messaging.delete_mailbox` withdraws hosting on the node alone; the contract
+stays valid until it expires.
 
 Hosting is separate from mail admission (`mod.messaging.send_action`,
-`mod.messaging.receive_action`) and from relaying (`mod.nodes.relay_for_action`).
-No one of these permits grants another.
+`mod.messaging.receive_action`) and from relaying
+(`mod.apphost.hosted_app_action`). No one of these permits grants another.
 
 Every operation is local-only: a query arriving over the network, or carrying
 the MCP origin, is refused whatever identity it holds. The mail operations act

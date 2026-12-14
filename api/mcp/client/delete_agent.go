@@ -12,8 +12,8 @@ import (
 // mail — and then its record. A participant the node no longer hosts
 // is not an error: the record is deleted all the same. The MCP endpoint checks
 // the token on every request, so a later request presenting it is refused; a
-// request already running is not cut short. The signed relay and hosting
-// contracts stay valid until they expire. id takes a hex public key or an alias
+// request already running is not cut short. The node's hosted_app and hosting
+// contracts to the agent stay valid until they expire. id takes a hex public key or an alias
 // resolved via the directory.
 //
 // The node answers "unknown identity" when id resolves to no identity, and

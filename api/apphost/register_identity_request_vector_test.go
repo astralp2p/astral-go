@@ -37,7 +37,7 @@ type registerIdentityRequestVector struct {
 	SignableText      string    `json:"signable_text"`
 	FiledBySig        string    `json:"filed_by_sig"` // DER by the filer's key over signable_hash
 	Signed            string    `json:"signed"`       // astral.EncodeBytes of the signed request, hex
-	SignedID          string    `json:"signed_id"`    // the entry ID, which the app's RelayFor contract names
+	SignedID          string    `json:"signed_id"`    // the entry ID, which the host's hosted_app contract to the app names
 }
 
 func loadRegisterIdentityRequestVector(t *testing.T) registerIdentityRequestVector {

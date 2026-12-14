@@ -7,15 +7,15 @@ mints it with MethodCreateMailbox and knows no role beside it: an MCP agent and
 an account owner are both participants, and what makes them either is the
 product holding their credentials.
 
-A node hosts a mailbox only under a contract the mailbox identity signs: Issuer
-the mailbox identity, Subject the node, and a permit for
-mod.messaging.host_mailbox_action (HostMailboxAction) with Delegation 0 and no
-constraints. The mailbox identity holds that action itself: the root rule
-allows it exactly when the action's MailboxID is nonzero and equals its actor.
-The node's request therefore reaches the root only through a contract the
-mailbox identity issued; a contract from another identity, or one the node
-issues to itself, grants no hosting. MethodCreateMailbox signs the hosting
-contract with the key it mints, beside the identity's relay contract, and
+A node hosts a mailbox only under a contract it issues and the mailbox identity
+signs too: Issuer the hosting node, Subject the mailbox identity, and a permit
+for mod.messaging.host_mailbox_action (HostMailboxAction) with Delegation 0 and
+no constraints. The action's actor is the mailbox identity and its Host the
+node. The walk starts at the mailbox and re-enters as the issuer of each
+contract the mailbox is subject to; the root rule allows only when that issuer
+equals Host, so a contract another node issued grants Host no hosting.
+MethodCreateMailbox issues the hosting contract to the identity it mints,
+beside the identity's hosted_app contract (mod.apphost.hosted_app_action), and
 neither contract grants what the other does. MethodDeleteMailbox withdraws
 hosting on the node alone: it revokes no contract, and the hosting contract
 stays valid until it expires.
@@ -105,8 +105,8 @@ const MethodReceipt = "messaging.receipt"
 //
 // note: the sender reads this code whichever node hosts the recipient's
 // mailbox. A sending node reaches a recipient on another node through the
-// recipient's relay contract, and the recipient's node answers this code over
-// the link. When no relay accepts, the sending node's relay path answers the
+// hosted_app contract that node issued the recipient, and the recipient's node
+// answers this code over the link. When no relay accepts, the sending node's relay path answers the
 // first rejection whose code is not the generic one, with that code.
 const RejectNotAdmitted = 5
 

@@ -18,6 +18,10 @@ const (
 	MethodRequestContract = "apphost.request_contract"
 	MethodWhoami          = "apphost.whoami"
 	MethodHosts           = "apphost.hosts"
+
+	// MethodWithdrawHostedApp takes back the node's hosted_app contract to
+	// an app or a mailbox identity. It was apphost.withdraw_relay.
+	MethodWithdrawHostedApp = "apphost.withdraw_hosted_app"
 )
 
 var ErrProtocolError = errors.New("protocol error")

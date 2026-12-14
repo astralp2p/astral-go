@@ -12,10 +12,10 @@ import (
 
 // RegisterIdentityRequest asks for a new app identity on the node FiledBy.
 // apphost.register files it for the app that calls, and FiledBy signs it,
-// because the app has no identity yet. A Privileged node or the host approves
-// it, as auth allows. The host then mints the app's identity, and the app's
-// RelayFor contract to the host names the entry ID of the
-// SignedRegisterIdentityRequest as RequestID.
+// because the app has no identity yet. The user, a ManageSwarmAction holder,
+// or the host itself approves it, as auth allows. The host then mints the
+// app's identity, and the host's hosted_app contract to the app names the
+// entry ID of the SignedRegisterIdentityRequest as RequestID.
 //
 // Name and Origin are display fields for the approver. The host copies them
 // from the call and verifies neither: Name is the app's own claim, and Origin

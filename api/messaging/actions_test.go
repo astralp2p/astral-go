@@ -80,7 +80,7 @@ func TestReceiveActionRoundTrip(t *testing.T) {
 }
 
 // TestHostMailboxActionRoundTrip is the same coverage for hosting. Its actor is
-// the hosting node and MailboxID is the identity whose mailbox it hosts.
+// the mailbox identity and Host is the node that hosts it.
 func TestHostMailboxActionRoundTrip(t *testing.T) {
 	node := astral.GenerateIdentity()
 	mailbox := astral.GenerateIdentity()
@@ -89,7 +89,7 @@ func TestHostMailboxActionRoundTrip(t *testing.T) {
 		name string
 		a    *HostMailboxAction
 	}{
-		{"named mailbox", &HostMailboxAction{Action: auth.NewAction(node), MailboxID: mailbox}},
+		{"named host", &HostMailboxAction{Action: auth.NewAction(mailbox), Host: node}},
 		{"zero value", &HostMailboxAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -103,8 +103,8 @@ func TestHostMailboxActionRoundTrip(t *testing.T) {
 				t.Fatalf("read: %v", err)
 			}
 
-			if !got.MailboxID.IsEqual(tc.a.MailboxID) {
-				t.Fatalf("mailbox: got %v, want %v", got.MailboxID, tc.a.MailboxID)
+			if !got.Host.IsEqual(tc.a.Host) {
+				t.Fatalf("host: got %v, want %v", got.Host, tc.a.Host)
 			}
 			if !got.Actor().IsEqual(tc.a.Actor()) {
 				t.Fatalf("actor: got %v, want %v", got.Actor(), tc.a.Actor())
@@ -151,15 +151,16 @@ func TestReadMailboxActionRoundTrip(t *testing.T) {
 // TestMessagingActionsAreDistinctTypes is what makes the actions separate
 // decisions: the auth registry dispatches on the object type, and a permit
 // matches by it, so a shared one would put both directions, hosting and
-// relaying, or hosting and reading, under one authority. The nodes action is
-// spelled out because this package does not import nodes.
+// relaying, or hosting and reading, under one authority. The apphost action,
+// by which a node relays for the identity it hosts, is spelled out because
+// this package does not import apphost.
 func TestMessagingActionsAreDistinctTypes(t *testing.T) {
 	names := map[string]string{
 		"send":         SendAction{}.ObjectType(),
 		"receive":      ReceiveAction{}.ObjectType(),
 		"host_mailbox": HostMailboxAction{}.ObjectType(),
 		"read_mailbox": ReadMailboxAction{}.ObjectType(),
-		"nodes relay":  "mod.nodes.relay_for_action",
+		"hosted_app":   "mod.apphost.hosted_app_action",
 	}
 
 	seen := map[string]string{}
@@ -183,7 +184,7 @@ func TestMessagingActionsRefuseConstrainedPermits(t *testing.T) {
 	}{
 		{&SendAction{Action: auth.NewAction(astral.GenerateIdentity())}, true},
 		{&ReceiveAction{Action: auth.NewAction(astral.GenerateIdentity())}, true},
-		{&HostMailboxAction{Action: auth.NewAction(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}, true},
+		{&HostMailboxAction{Action: auth.NewAction(astral.GenerateIdentity()), Host: astral.GenerateIdentity()}, true},
 		{&ReadMailboxAction{Action: auth.NewAction(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}, false},
 	} {
 		t.Run(tc.action.ObjectType(), func(t *testing.T) {
@@ -242,7 +243,7 @@ func TestMessagingActionsTravelFlatThroughJSONChannels(t *testing.T) {
 	}{
 		"send":         {&SendAction{Action: auth.NewAction(actor), ToID: other}, "ToID"},
 		"receive":      {&ReceiveAction{Action: auth.NewAction(actor), FromID: other}, "FromID"},
-		"host_mailbox": {&HostMailboxAction{Action: auth.NewAction(actor), MailboxID: other}, "MailboxID"},
+		"host_mailbox": {&HostMailboxAction{Action: auth.NewAction(actor), Host: other}, "Host"},
 		"read_mailbox": {&ReadMailboxAction{Action: auth.NewAction(actor), MailboxID: other}, "MailboxID"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -318,7 +319,7 @@ func TestMessagingActionsRoundTripThroughJSON(t *testing.T) {
 		t.Fatalf("receive: got actor %v from %v", receive.Actor(), receive.FromID)
 	}
 
-	b, err = json.Marshal(&HostMailboxAction{Action: auth.NewAction(actor), MailboxID: other})
+	b, err = json.Marshal(&HostMailboxAction{Action: auth.NewAction(actor), Host: other})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -326,8 +327,8 @@ func TestMessagingActionsRoundTripThroughJSON(t *testing.T) {
 	if err = json.Unmarshal(b, &host); err != nil {
 		t.Fatalf("unmarshal host_mailbox: %v", err)
 	}
-	if !host.Actor().IsEqual(actor) || !host.MailboxID.IsEqual(other) {
-		t.Fatalf("host_mailbox: got actor %v mailbox %v", host.Actor(), host.MailboxID)
+	if !host.Actor().IsEqual(actor) || !host.Host.IsEqual(other) {
+		t.Fatalf("host_mailbox: got actor %v host %v", host.Actor(), host.Host)
 	}
 
 	b, err = json.Marshal(&ReadMailboxAction{Action: auth.NewAction(actor), MailboxID: other})

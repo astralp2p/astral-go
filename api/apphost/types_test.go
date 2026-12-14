@@ -140,7 +140,8 @@ func TestRegisterRequestJSONWithoutSwitchesAsksForBoth(t *testing.T) {
 
 func TestApphostObjectTypes(t *testing.T) {
 	for want, obj := range map[string]astral.Object{
-		"mod.apphost.register_request": &RegisterRequest{},
+		"mod.apphost.register_request":  &RegisterRequest{},
+		"mod.apphost.hosted_app_action": &HostedAppAction{},
 	} {
 		if got := obj.ObjectType(); got != want {
 			t.Errorf("%T.ObjectType() = %q, want %q", obj, got, want)
