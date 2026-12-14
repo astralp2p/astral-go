@@ -2,6 +2,7 @@ package vfs
 
 import (
 	"bytes"
+	"encoding/json"
 	"testing"
 
 	"github.com/astralp2p/astral-go/api/auth"
@@ -138,6 +139,129 @@ func TestActionsRoundTrip(t *testing.T) {
 	}
 	if !out.VFSID.IsEqual(vfsID) || !out.ActorID.IsEqual(actor) || out.Nonce != in.Nonce {
 		t.Fatalf("round trip changed the action: %+v", out)
+	}
+}
+
+// TestActionsCarryPath: Path survives a binary and a JSON round trip of both
+// actions.
+func TestActionsCarryPath(t *testing.T) {
+	vfsID := astral.GenerateIdentity()
+	actor := astral.GenerateIdentity()
+	const path = "/swarmstate/mod.auth.signed_contract"
+
+	for _, tc := range []struct {
+		name string
+		in   auth.ActionObject
+		out  func() auth.ActionObject
+		path func(auth.ActionObject) astral.String16
+	}{
+		{"read", &ReadAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: path},
+			func() auth.ActionObject { return &ReadAction{} },
+			func(a auth.ActionObject) astral.String16 { return a.(*ReadAction).Path }},
+		{"write", &WriteAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: path},
+			func() auth.ActionObject { return &WriteAction{} },
+			func(a auth.ActionObject) astral.String16 { return a.(*WriteAction).Path }},
+	} {
+		t.Run(tc.name+"/binary", func(t *testing.T) {
+			var buf bytes.Buffer
+			if _, err := tc.in.WriteTo(&buf); err != nil {
+				t.Fatal(err)
+			}
+			out := tc.out()
+			if _, err := out.ReadFrom(&buf); err != nil {
+				t.Fatal(err)
+			}
+			if got := tc.path(out); got != path {
+				t.Fatalf("path: got %q, want %q", got, path)
+			}
+			if !out.Actor().IsEqual(actor) || out.Id() != tc.in.Id() {
+				t.Fatalf("base action changed: %+v", out)
+			}
+		})
+
+		t.Run(tc.name+"/json", func(t *testing.T) {
+			b, err := json.Marshal(tc.in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var fields map[string]json.RawMessage
+			if err = json.Unmarshal(b, &fields); err != nil {
+				t.Fatal(err)
+			}
+			if string(fields["Path"]) != `"`+path+`"` {
+				t.Fatalf("json %s: Path member is %s", b, fields["Path"])
+			}
+			out := tc.out()
+			if err = json.Unmarshal(b, out); err != nil {
+				t.Fatal(err)
+			}
+			if got := tc.path(out); got != path {
+				t.Fatalf("path: got %q, want %q", got, path)
+			}
+			if !out.Actor().IsEqual(actor) {
+				t.Fatalf("actor: got %v, want %v", out.Actor(), actor)
+			}
+		})
+	}
+}
+
+// readActionBeforePath is the layout of ReadAction before it carried Path.
+type readActionBeforePath struct {
+	auth.Action
+	VFSID *astral.Identity
+}
+
+func (readActionBeforePath) ObjectType() string { return "mod.vfs.read_action" }
+
+// Path is appended last. A decoder that predates it reads the older fields of
+// a newer payload, and JSON without Path decodes with an empty Path.
+func TestActionsPathIsAppended(t *testing.T) {
+	vfsID := astral.GenerateIdentity()
+	actor := astral.GenerateIdentity()
+
+	var buf bytes.Buffer
+	sent := &ReadAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/a/b"}
+	if _, err := sent.WriteTo(&buf); err != nil {
+		t.Fatal(err)
+	}
+	var older readActionBeforePath
+	if _, err := astral.Objectify(&older).ReadFrom(&buf); err != nil {
+		t.Fatalf("old decoder: %v", err)
+	}
+	if !older.VFSID.IsEqual(vfsID) || !older.ActorID.IsEqual(actor) || older.Nonce != sent.Nonce {
+		t.Fatalf("old decoder read %+v", older)
+	}
+
+	old, err := json.Marshal(&readActionBeforePath{Action: auth.NewAction(actor), VFSID: vfsID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got ReadAction
+	if err = json.Unmarshal(old, &got); err != nil {
+		t.Fatalf("unmarshal old: %v", err)
+	}
+	if got.Path != "" || !got.VFSID.IsEqual(vfsID) || !got.ActorID.IsEqual(actor) {
+		t.Fatalf("old json %s decoded as %+v", old, got)
+	}
+}
+
+// TestConstraintsIgnorePath: the constraints read VFSID only, so a path never
+// widens or narrows a permit.
+func TestConstraintsIgnorePath(t *testing.T) {
+	vfsID := astral.GenerateIdentity()
+	listed := bundleOf(t, vfsID)
+	other := bundleOf(t, astral.GenerateIdentity())
+
+	for _, c := range []auth.Constrainable{
+		&ReadAction{VFSID: vfsID, Path: "/x"},
+		&WriteAction{VFSID: vfsID, Path: "/x"},
+	} {
+		if !c.ApplyConstraints(listed) {
+			t.Fatalf("%T with a path: listed VFS refused", c)
+		}
+		if c.ApplyConstraints(other) {
+			t.Fatalf("%T with a path: unlisted VFS allowed", c)
+		}
 	}
 }
 

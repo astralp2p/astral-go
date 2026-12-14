@@ -11,6 +11,14 @@ import (
 type ReadAction struct {
 	auth.Action
 	VFSID *astral.Identity
+
+	// Path is the path the query names in VFSID, as sent; empty for an action
+	// on the whole VFS (vfs.statfs, reads through SeeObjects). vfs.move asks
+	// one action per path.
+	//
+	// why: appended last, so the older fields keep their binary layout and a
+	// decoder that predates Path reads them and skips it.
+	Path astral.String16
 }
 
 func (ReadAction) ObjectType() string { return "mod.vfs.read_action" }
@@ -23,7 +31,8 @@ func (a *ReadAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-// ApplyConstraints allows the action when the bundle lists VFSID.
+// ApplyConstraints allows the action when the bundle lists VFSID. It does not
+// read Path.
 func (a ReadAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, a.VFSID) }
 
 // WriteAction requests permission for Actor to change the VFS named by VFSID.
@@ -31,6 +40,9 @@ func (a ReadAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, 
 type WriteAction struct {
 	auth.Action
 	VFSID *astral.Identity
+
+	// Path is as ReadAction.Path.
+	Path astral.String16
 }
 
 func (WriteAction) ObjectType() string { return "mod.vfs.write_action" }
@@ -43,7 +55,8 @@ func (a *WriteAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-// ApplyConstraints allows the action when the bundle lists VFSID.
+// ApplyConstraints allows the action when the bundle lists VFSID. It does not
+// read Path.
 func (a WriteAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, a.VFSID) }
 
 // ManageAction requests permission for Actor to administer VFSes.
