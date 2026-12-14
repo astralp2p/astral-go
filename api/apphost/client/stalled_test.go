@@ -191,6 +191,29 @@ func TestRequestContract_EndsWithCtx(t *testing.T) {
 	}
 }
 
+// The host waits for the answers to an app request while the app stays
+// connected, so only ctx ends a wait that nobody answers, filed or
+// re-attached.
+func TestRequestApproval_EndsWithCtx(t *testing.T) {
+	for name, router := range stalledRouters(t, apphost.MethodRequestApproval, apphost.MethodRequestOutcome) {
+		t.Run(name, func(t *testing.T) {
+			client := New(nil, astrald.New(router))
+			endsWithCtx(t, func(ctx *astral.Context) error {
+				_, err := client.RequestApproval(ctx, apphost.ApproverUser, "Allow?", 0, []byte{1}, nil)
+				return err
+			})
+			endsWithCtx(t, func(ctx *astral.Context) error {
+				id, err := astral.ResolveObjectID(astral.NewString8("request"))
+				if err != nil {
+					return err
+				}
+				_, err = client.RequestOutcome(ctx, id, nil)
+				return err
+			})
+		})
+	}
+}
+
 // transportBufferBytes is more than the buffers of a loopback socket hold, so
 // a caller that sends this much to a peer that does not read blocks in a write.
 const transportBufferBytes = 16 << 20
