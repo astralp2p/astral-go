@@ -13,6 +13,7 @@ func swarmMemberEvents() []astral.Object {
 	return []astral.Object{
 		&SwarmMemberJoined{NodeID: node},
 		&SwarmMemberLeft{NodeID: node},
+		&SwarmMemberPowerChanged{NodeID: node},
 		&SwarmNodeBanned{NodeID: node},
 	}
 }

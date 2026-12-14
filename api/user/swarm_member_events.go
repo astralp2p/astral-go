@@ -58,6 +58,35 @@ func (e *SwarmMemberLeft) UnmarshalJSON(b []byte) error {
 	return astral.Objectify(e).UnmarshalJSON(b)
 }
 
+// SwarmMemberPowerChanged is the events.Event data the user module emits
+// locally when the management contracts in force for NodeID, a member, change:
+// one is granted, expires, or is voided at read. It is a signal to re-read the
+// powers NodeID holds; a handler does not trust the node it names. Joined and
+// Left keep their payloads.
+type SwarmMemberPowerChanged struct {
+	NodeID *astral.Identity
+}
+
+var _ astral.Object = &SwarmMemberPowerChanged{}
+
+func (SwarmMemberPowerChanged) ObjectType() string { return "mod.user.swarm_member_power_changed" }
+
+func (e SwarmMemberPowerChanged) WriteTo(w io.Writer) (int64, error) {
+	return astral.Objectify(&e).WriteTo(w)
+}
+
+func (e *SwarmMemberPowerChanged) ReadFrom(r io.Reader) (int64, error) {
+	return astral.Objectify(e).ReadFrom(r)
+}
+
+func (e SwarmMemberPowerChanged) MarshalJSON() ([]byte, error) {
+	return astral.Objectify(&e).MarshalJSON()
+}
+
+func (e *SwarmMemberPowerChanged) UnmarshalJSON(b []byte) error {
+	return astral.Objectify(e).UnmarshalJSON(b)
+}
+
 // SwarmNodeBanned is the events.Event data the user module emits locally when
 // a stored ban (Expulsion) on NodeID takes effect, whether or not NodeID is in
 // the member set: a banned node can be linked without being a member. It is a
@@ -89,5 +118,6 @@ func (e *SwarmNodeBanned) UnmarshalJSON(b []byte) error {
 func init() {
 	_ = astral.Add(&SwarmMemberJoined{})
 	_ = astral.Add(&SwarmMemberLeft{})
+	_ = astral.Add(&SwarmMemberPowerChanged{})
 	_ = astral.Add(&SwarmNodeBanned{})
 }
