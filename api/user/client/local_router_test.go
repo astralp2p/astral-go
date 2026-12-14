@@ -9,6 +9,7 @@ import (
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
 	"github.com/astralp2p/astral-go/lib/query"
+	"github.com/astralp2p/astral-go/lib/routing"
 )
 
 // localRouter routes queries in-process, so the real client talks to the real op
@@ -25,12 +26,19 @@ func (r *localRouter) RouteQuery(ctx *astral.Context, q *astral.InFlightQuery) (
 func (r *localRouter) GuestID() *astral.Identity { return r.id }
 func (r *localRouter) HostID() *astral.Identity  { return r.id }
 
-// signedMembership returns a member-tier membership that issuer signed for a
+// sentArgs returns the arguments the client put in q's query string, every
+// key the client sent whether or not the op declares it.
+func sentArgs(q *routing.IncomingQuery) map[string]string {
+	_, args := query.Parse(q.QueryString())
+	return args
+}
+
+// signedMembership returns a membership that issuer signed for a
 // fresh subject, a stand-in for the membership a carrier or a joiner holds. n
 // marks its signatures, so two memberships differ.
 func signedMembership(t *testing.T, issuer *astral.Identity, n byte) *auth.SignedContract {
 	t.Helper()
-	contract, err := user.NewMembershipUntil(issuer, astral.GenerateIdentity(), user.TierMember, nil, astral.Time(time.Unix(1800000000, 0)))
+	contract, err := user.NewMembershipUntil(issuer, astral.GenerateIdentity(), nil, astral.Time(time.Unix(1800000000, 0)))
 	if err != nil {
 		t.Fatal(err)
 	}

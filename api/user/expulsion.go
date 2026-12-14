@@ -48,7 +48,8 @@ func (e *Expulsion) SignableText() string {
 }
 
 // Signer returns the identity whose signature the expulsion carries: the
-// user key, in a SwarmState expel (D7).
+// user key, in a SwarmState expel (a ManageSwarm holder's expel: pending
+// operator decision).
 func (e *Expulsion) Signer() *astral.Identity { return e.Issuer }
 
 // SignedExpulsion pairs an Expulsion body with the issuer's signature. It is the

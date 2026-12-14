@@ -10,35 +10,37 @@ import (
 	"github.com/astralp2p/astral-go/lib/routing"
 )
 
-// joinArgs mirrors the arguments user.join takes: the carrier and the tier
-// the target asks for. The op binder skips a key it does not declare, so a
-// client that names the tier anything else leaves Tier empty.
+// joinArgs mirrors the argument user.join takes: the carrier.
 type joinArgs struct {
 	Node string `query:"required"`
-	Tier string `query:"required"`
 }
 
-// The client sends the carrier and the tier the op binds, and returns the
-// membership the target sends.
-func TestJoinClientTierArg(t *testing.T) {
+// The client sends the carrier the op binds and nothing else, no tier among
+// it, and returns the membership the target sends.
+func TestJoinClientSendsNode(t *testing.T) {
 	carrier := astral.GenerateIdentity().String()
 	membership := signedMembership(t, astral.GenerateIdentity(), 1)
 
 	bound := make(chan joinArgs, 1)
+	sent := make(chan map[string]string, 1)
 	c := clientForOp(t, user.OpJoin, func(_ *astral.Context, q *routing.IncomingQuery, args joinArgs) error {
 		bound <- args
+		sent <- sentArgs(q)
 		ch := q.Accept()
 		defer ch.Close()
 		return ch.Send(membership)
 	})
 
-	got, err := c.Join(astral.NewContext(nil), carrier, user.TierTrusted)
+	got, err := c.Join(astral.NewContext(nil), carrier)
 	if err != nil {
 		t.Fatalf("Join: %v", err)
 	}
 
-	if args := <-bound; args.Node != carrier || args.Tier != user.TierTrusted.String() {
-		t.Fatalf("op bound node=%q tier=%q; want %q %q", args.Node, args.Tier, carrier, user.TierTrusted)
+	if args := <-bound; args.Node != carrier {
+		t.Fatalf("op bound node=%q; want %q", args.Node, carrier)
+	}
+	if args := <-sent; len(args) != 1 {
+		t.Fatalf("client sent %v; want node alone", args)
 	}
 	if got == nil || !objectID(t, got).IsEqual(objectID(t, membership)) {
 		t.Fatalf("got %v; want the membership the target sent", got)
@@ -57,7 +59,7 @@ func TestJoinClientEnds(t *testing.T) {
 		{"cut", nil, io.ErrUnexpectedEOF},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := clientSending(t, user.OpJoin, tc.replies...).Join(astral.NewContext(nil), "carrier", user.TierMember)
+			got, err := clientSending(t, user.OpJoin, tc.replies...).Join(astral.NewContext(nil), "carrier")
 			if got != nil {
 				t.Fatalf("got %v; want no membership", got)
 			}

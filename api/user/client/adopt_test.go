@@ -10,35 +10,39 @@ import (
 	"github.com/astralp2p/astral-go/lib/routing"
 )
 
-// adoptArgs mirrors the arguments user.adopt takes: the node to bring in and
-// the tier it joins at. The op binder skips a key it does not declare, so a
-// client that names either anything else leaves it empty.
+// adoptArgs mirrors the argument user.adopt takes: the node to bring in. The
+// op binder skips a key it does not declare, so a client that names it
+// anything else leaves it empty.
 type adoptArgs struct {
 	Node string `query:"required"`
-	Tier string `query:"required"`
 }
 
-// The client sends the node and the tier the op binds, and returns the
-// membership the member sends.
-func TestAdoptSendsNodeAndTierAndReadsMembership(t *testing.T) {
+// The client sends the node the op binds and nothing else, no tier among it,
+// and returns the membership the member sends.
+func TestAdoptSendsNodeAndReadsMembership(t *testing.T) {
 	node := astral.GenerateIdentity().String()
 	membership := signedMembership(t, astral.GenerateIdentity(), 1)
 
 	bound := make(chan adoptArgs, 1)
+	sent := make(chan map[string]string, 1)
 	c := clientForOp(t, user.OpAdopt, func(_ *astral.Context, q *routing.IncomingQuery, args adoptArgs) error {
 		bound <- args
+		sent <- sentArgs(q)
 		ch := q.Accept()
 		defer ch.Close()
 		return ch.Send(membership)
 	})
 
-	got, err := c.Adopt(astral.NewContext(nil), node, user.TierTrusted)
+	got, err := c.Adopt(astral.NewContext(nil), node)
 	if err != nil {
 		t.Fatalf("Adopt: %v", err)
 	}
 
-	if args := <-bound; args.Node != node || args.Tier != user.TierTrusted.String() {
-		t.Fatalf("op bound node=%q tier=%q; want %q %q", args.Node, args.Tier, node, user.TierTrusted)
+	if args := <-bound; args.Node != node {
+		t.Fatalf("op bound node=%q; want %q", args.Node, node)
+	}
+	if args := <-sent; len(args) != 1 {
+		t.Fatalf("client sent %v; want node alone", args)
 	}
 	if got == nil || !objectID(t, got).IsEqual(objectID(t, membership)) {
 		t.Fatalf("got %v; want the membership the member sent", got)
@@ -57,7 +61,7 @@ func TestAdoptReturnsTheRefusal(t *testing.T) {
 		{"cut", nil, io.ErrUnexpectedEOF},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := clientSending(t, user.OpAdopt, tc.replies...).Adopt(astral.NewContext(nil), "node", user.TierMember)
+			got, err := clientSending(t, user.OpAdopt, tc.replies...).Adopt(astral.NewContext(nil), "node")
 			if got != nil {
 				t.Fatalf("got %v; want no membership", got)
 			}

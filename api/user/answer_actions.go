@@ -14,8 +14,12 @@ import (
 // that carry its permit. A Decline needs no action, since it grants nothing.
 // The action of the app registration kind is in api/apphost.
 //
-// Only the user adds and expels nodes (2026-12-01), so joins and expels are
-// answers only the user may give; no tier is authorized for them.
+// Auth allows these actions to the user and to a ManageSwarmAction holder.
+// Approving a join signs the Membership with the user key (see
+// ApproveJoinAction); the appointed manager may ask its node for the user
+// key's signature on a local query. A ManageSwarmAction holder also brings
+// nodes in through user.adopt, issuing their Membership itself. The approve
+// actions are not requestable.
 //
 // The actions evaluate no constraints, so a permit with constraints is refused
 // (see SeeSwarmAction).

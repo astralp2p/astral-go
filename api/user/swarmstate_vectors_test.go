@@ -36,7 +36,6 @@ type swarmStateVectors struct {
 type joinRequestVector struct {
 	Carrier      string    `json:"carrier"`
 	Joiner       string    `json:"joiner"`
-	Tier         string    `json:"tier"`
 	FiledAt      time.Time `json:"filed_at"`
 	Timeout      time.Time `json:"timeout"`
 	Payload      string    `json:"payload"` // JoinRequest.WriteTo, hex
@@ -255,7 +254,6 @@ func TestGoldenJoinRequestEncoding(t *testing.T) {
 	r := &JoinRequest{
 		Joiner:  joiner,
 		Carrier: carrier,
-		Tier:    Tier(v.Tier),
 		FiledAt: astral.Time(v.FiledAt),
 		Timeout: astral.Time(v.Timeout),
 	}

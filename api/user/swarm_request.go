@@ -30,7 +30,8 @@ func ValidRequestTimeout(filedAt, timeout astral.Time) bool {
 func signableTime(t astral.Time) string { return t.Time().Format("2006-01-02 15:04:05") }
 
 // ContractRequest asks for permits for Identity, e.g. an app FiledBy hosts.
-// FiledBy signs it. A Privileged node answers it with an Approval or a Decline.
+// FiledBy signs it. The user or a ManageSwarmAction holder answers it with an
+// Approval or a Decline.
 type ContractRequest struct {
 	FiledBy  *astral.Identity
 	Identity *astral.Identity
@@ -111,11 +112,12 @@ func (r *SignedContractRequest) Signature() *crypto.Signature { return r.FiledBy
 // IsNil guards against both a nil receiver and an embedded nil body.
 func (r *SignedContractRequest) IsNil() bool { return r == nil || r.ContractRequest == nil }
 
-// JoinRequest asks the user to admit Joiner to the swarm at Tier. Carrier, the
-// member the joiner reached, files it and signs it as its only signer; the
-// joiner consents by signing its membership as subject. The membership that
-// answers it names the entry ID of the SignedJoinRequest as RequestID and
-// expires at JoinMembershipExpiry.
+// JoinRequest asks to admit Joiner to the swarm. Carrier, the member the
+// joiner reached, files it and signs it as its only signer; the joiner
+// consents by signing its membership as subject. The Membership that answers
+// it is issued by the user, or by the carrier when it holds ManageSwarmAction
+// and a local user.adopt started the join. It names the entry ID of the
+// SignedJoinRequest as RequestID and expires at JoinMembershipExpiry.
 //
 // why: the carrier files the request before the joiner has signed anything,
 // and the joiner's signature on its membership is its consent, so a joiner's
@@ -123,7 +125,6 @@ func (r *SignedContractRequest) IsNil() bool { return r == nil || r.ContractRequ
 type JoinRequest struct {
 	Joiner  *astral.Identity
 	Carrier *astral.Identity // any member
-	Tier    Tier
 	FiledAt astral.Time
 	Timeout astral.Time // at most FiledAt + RequestTimeout
 }
@@ -131,12 +132,11 @@ type JoinRequest struct {
 var _ crypto.SignableTextObject = &JoinRequest{}
 
 // NewJoinRequest returns a request filed now, with the default Timeout.
-func NewJoinRequest(joiner, carrier *astral.Identity, tier Tier) *JoinRequest {
+func NewJoinRequest(joiner, carrier *astral.Identity) *JoinRequest {
 	now := astral.Now()
 	return &JoinRequest{
 		Joiner:  joiner,
 		Carrier: carrier,
-		Tier:    tier,
 		FiledAt: now,
 		Timeout: RequestDeadline(now),
 	}
@@ -154,19 +154,11 @@ func (r *JoinRequest) UnmarshalJSON(b []byte) error { return astral.Objectify(r)
 
 func (r *JoinRequest) SignableHash() []byte { return signableHash(r) }
 
-// SignableText: <carrier> carries <joiner> to join as <tier> until <timeout>,
-// at most 196 bytes. A Tier outside Tiers shows as "invalid", so a long
-// String8 cannot push the text past what a Coldcard signs.
+// SignableText: <carrier> carries <joiner> to join until <timeout>, at most
+// 175 bytes.
 func (r *JoinRequest) SignableText() string {
-	return fmt.Sprintf("%s carries %s to join as %s until %s",
-		r.Carrier.String(), r.Joiner.String(), signableTier(r.Tier), signableTime(r.Timeout))
-}
-
-func signableTier(t Tier) string {
-	if !t.IsValid() {
-		return "invalid"
-	}
-	return string(t)
+	return fmt.Sprintf("%s carries %s to join until %s",
+		r.Carrier.String(), r.Joiner.String(), signableTime(r.Timeout))
 }
 
 // Signer returns the identity whose signature the request carries: the carrier.
@@ -201,8 +193,8 @@ func (r *SignedJoinRequest) Signature() *crypto.Signature { return r.CarrierSig 
 // IsNil guards against both a nil receiver and an embedded nil body.
 func (r *SignedJoinRequest) IsNil() bool { return r == nil || r.JoinRequest == nil }
 
-// ExpelRequest asks for Subject to be expelled. FiledBy, a Trusted or
-// Privileged member, signs it. The user key carries it out with an Expulsion.
+// ExpelRequest asks for Subject to be expelled. FiledBy, a member node, signs
+// it. The user key carries it out with an Expulsion.
 type ExpelRequest struct {
 	FiledBy *astral.Identity
 	Subject *astral.Identity

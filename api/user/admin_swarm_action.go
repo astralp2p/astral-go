@@ -8,8 +8,8 @@ import (
 )
 
 // AdminSwarmAction requests permission for Actor to change what the swarm is:
-// which nodes belong to it. Expelling is its own ExpelAction, because a
-// Privileged membership does not cover it (D7).
+// which nodes belong to it. Auth allows it to the user and to a
+// ManageSwarmAction holder.
 //
 // Subject declares the noun a call touches, the node a call introduces.
 // Nothing evaluates it yet; it is recorded so a constraint can bind to it
