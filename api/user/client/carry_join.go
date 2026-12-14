@@ -10,8 +10,8 @@ import (
 // into the swarm. The target files the join request and the membership
 // proposal, and waits for the outcome while the caller stays connected. The
 // user answers the proposal, or the target signs it as issuer when the target
-// holds ManageSwarmAction and a local user.adopt started the join. A later
-// call re-attaches to the same request.
+// holds ManageSwarmAction and its node or appointed manager started the join
+// with a local user.adopt. A later call re-attaches to the same request.
 //
 // got runs for each object the target sends, in order: the target's chain,
 // root first, ending with the target's own membership; the request; the

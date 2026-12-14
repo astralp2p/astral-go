@@ -9,8 +9,9 @@ import (
 
 // DeleteMailbox removes a participant: revokes every access token of it,
 // unsets its alias, and stops hosting its mailbox, deleting the mail it
-// owns. It revokes no contract: the signed relay and hosting contracts stay
-// valid until they expire, and the withdrawal holds on this node alone. id
+// owns. It revokes no contract: the node's hosted_app and hosting contracts to
+// the participant stay valid until they expire, and the withdrawal holds on
+// this node alone. id
 // takes a hex public key or an alias resolved via the directory, and the errors
 // are Identity's.
 func (client *Client) DeleteMailbox(ctx *astral.Context, id string) error {

@@ -41,7 +41,11 @@ type Info struct {
 	Manager *astral.Identity
 
 	// why: appended last, so the older fields keep their binary layout and a
-	// decoder that predates User reads them and skips it.
+	// decoder that predates User reads them and skips it. The other direction
+	// does not hold: this decoder reads an older binary Info as a truncated
+	// frame (io.EOF), so a client on this API needs a node that sends User
+	// (no compatibility, by the parent rule). JSON without User decodes with
+	// a nil User.
 	User *astral.Identity
 }
 

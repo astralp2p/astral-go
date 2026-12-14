@@ -29,9 +29,10 @@ func AnswerRequest(ctx *astral.Context, id *astral.ObjectID, approve bool) (astr
 //
 // The target refuses an answer that the caller or the signer has no power to
 // give, and an id that names no request it may answer; the call returns the
-// refusal. An as of user.AnswerAsNode on a join or an expel approve answers
-// "no power", since the user key signs those. A hardware user key signs only
-// after a press on the device, so ctx bounds that wait.
+// refusal. An as of user.AnswerAsNode on a join, an expel or a user-level app
+// request approve answers "no power", since the user key signs those. A
+// hardware user key signs only after a press on the device, so ctx bounds that
+// wait.
 func (client *Client) AnswerRequestAs(ctx *astral.Context, id *astral.ObjectID, approve bool, as string) (answer astral.Object, err error) {
 	word := "decline"
 	if approve {

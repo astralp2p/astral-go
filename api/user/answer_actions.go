@@ -11,8 +11,10 @@ import (
 // RequestID, the entry ID of the stored signed request as in Approval. There
 // is one action per request kind, so auth decides per kind who may approve, as
 // for any action: through the handlers registered for it and the contracts
-// that carry its permit. A Decline needs no action, since it grants nothing.
-// The action of the app registration kind is in api/apphost.
+// that carry its permit. A Decline of these kinds needs no action, since it
+// grants nothing. The actions of the app registration kind and the app request
+// kind are in api/apphost; an app request's Decline counts only when its
+// issuer is authorized for ApproveCustomRequestAction (see that type).
 //
 // Auth allows these actions to the user and to a ManageSwarmAction holder.
 // Approving a join signs the Membership with the user key (see

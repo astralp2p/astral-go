@@ -116,8 +116,9 @@ func (r *SignedContractRequest) IsNil() bool { return r == nil || r.ContractRequ
 // joiner reached, files it and signs it as its only signer; the joiner
 // consents by signing its membership as subject. The Membership that answers
 // it is issued by the user, or by the carrier when it holds ManageSwarmAction
-// and a local user.adopt started the join. It names the entry ID of the
-// SignedJoinRequest as RequestID and expires at JoinMembershipExpiry.
+// and its node or appointed manager started the join with a local user.adopt.
+// It names the entry ID of the SignedJoinRequest as RequestID and expires at
+// JoinMembershipExpiry.
 //
 // why: the carrier files the request before the joiner has signed anything,
 // and the joiner's signature on its membership is its consent, so a joiner's
@@ -194,7 +195,8 @@ func (r *SignedJoinRequest) Signature() *crypto.Signature { return r.CarrierSig 
 func (r *SignedJoinRequest) IsNil() bool { return r == nil || r.JoinRequest == nil }
 
 // ExpelRequest asks for Subject to be expelled. FiledBy, a member node, signs
-// it. The user key carries it out with an Expulsion.
+// it. The user key carries it out with an Expulsion (a ManageSwarm holder's
+// expel: pending operator decision).
 type ExpelRequest struct {
 	FiledBy *astral.Identity
 	Subject *astral.Identity

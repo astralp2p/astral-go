@@ -17,7 +17,9 @@ type ReadAction struct {
 	// one action per path.
 	//
 	// why: appended last, so the older fields keep their binary layout and a
-	// decoder that predates Path reads them and skips it.
+	// decoder that predates Path reads them and skips it. This decoder does
+	// not read an older binary action: it ends at io.EOF before Path (no
+	// compatibility, by the parent rule).
 	Path astral.String16
 }
 

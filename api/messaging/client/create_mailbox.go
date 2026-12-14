@@ -7,9 +7,9 @@ import (
 	"github.com/astralp2p/astral-go/lib/query"
 )
 
-// CreateMailbox mints a new participant: a fresh identity with a signed relay
-// contract, a signed contract letting the node host its mailbox, an optional
-// alias, and an access token that authenticates it. The returned credential
+// CreateMailbox mints a new participant: a fresh identity with the node's
+// hosted_app contract to it, the node's contract hosting its mailbox, an
+// optional alias, and an access token that authenticates it. The returned credential
 // carries that token, and it is the only messaging response that does;
 // apphost.list_tokens lists the participant's tokens.
 //

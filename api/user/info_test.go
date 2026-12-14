@@ -92,7 +92,8 @@ func TestInfo_UserRoundTrip(t *testing.T) {
 
 // User is appended last. A decoder that predates it reads the older fields of
 // a newer payload and leaves the rest of the frame unread, and JSON without
-// User decodes with a nil User.
+// User decodes with a nil User. An older binary payload does not decode with
+// this Info (see the why: on Info.User).
 func TestInfo_UserIsAppended(t *testing.T) {
 	manager := astral.GenerateIdentity()
 
