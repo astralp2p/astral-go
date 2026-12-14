@@ -12,6 +12,7 @@ import (
 // is one action per request kind, so auth decides per kind who may approve, as
 // for any action: through the handlers registered for it and the contracts
 // that carry its permit. A Decline needs no action, since it grants nothing.
+// The action of the app registration kind is in api/apphost.
 //
 // Only the user adds and expels nodes (2026-12-01), so joins and expels are
 // answers only the user may give; no tier is authorized for them.
@@ -19,13 +20,6 @@ import (
 // The actions evaluate no constraints, so a permit with constraints is refused
 // (see SeeSwarmAction).
 type (
-	// ApproveAppRegistrationAction approves an app's registration, which the
-	// app's host files.
-	ApproveAppRegistrationAction struct {
-		auth.Action
-		RequestID *astral.ObjectID
-	}
-
 	// ApproveContractRequestAction approves a ContractRequest.
 	ApproveContractRequestAction struct {
 		auth.Action
@@ -46,24 +40,11 @@ type (
 	}
 )
 
-func (ApproveAppRegistrationAction) ObjectType() string {
-	return "mod.user.approve_app_registration_action"
-}
 func (ApproveContractRequestAction) ObjectType() string {
 	return "mod.user.approve_contract_request_action"
 }
 func (ApproveJoinAction) ObjectType() string  { return "mod.user.approve_join_action" }
 func (ApproveExpelAction) ObjectType() string { return "mod.user.approve_expel_action" }
-
-func (a ApproveAppRegistrationAction) WriteTo(w io.Writer) (int64, error) {
-	return astral.Objectify(&a).WriteTo(w)
-}
-func (a *ApproveAppRegistrationAction) ReadFrom(r io.Reader) (int64, error) {
-	return astral.Objectify(a).ReadFrom(r)
-}
-func (a ApproveAppRegistrationAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return noConstraints(cs)
-}
 
 func (a ApproveContractRequestAction) WriteTo(w io.Writer) (int64, error) {
 	return astral.Objectify(&a).WriteTo(w)
@@ -93,7 +74,6 @@ func (a ApproveExpelAction) ApplyConstraints(cs *astral.Bundle) bool { return no
 
 func init() {
 	astral.MustAdd(
-		&ApproveAppRegistrationAction{}, &ApproveContractRequestAction{},
-		&ApproveJoinAction{}, &ApproveExpelAction{},
+		&ApproveContractRequestAction{}, &ApproveJoinAction{}, &ApproveExpelAction{},
 	)
 }

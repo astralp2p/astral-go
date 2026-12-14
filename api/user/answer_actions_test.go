@@ -15,7 +15,6 @@ func answerActions() []auth.ActionObject {
 	_, actor := vectorKey(1)
 	req := sampleRequestID()
 	return []auth.ActionObject{
-		&ApproveAppRegistrationAction{Action: auth.NewAction(actor), RequestID: req},
 		&ApproveContractRequestAction{Action: auth.NewAction(actor), RequestID: req},
 		&ApproveJoinAction{Action: auth.NewAction(actor), RequestID: req},
 		&ApproveExpelAction{Action: auth.NewAction(actor), RequestID: req},
@@ -27,7 +26,6 @@ func answerActions() []auth.ActionObject {
 // constrained permit is refused.
 func TestAnswerActionObjectTypes(t *testing.T) {
 	want := []string{
-		"mod.user.approve_app_registration_action",
 		"mod.user.approve_contract_request_action",
 		"mod.user.approve_join_action",
 		"mod.user.approve_expel_action",

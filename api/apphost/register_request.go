@@ -7,8 +7,8 @@ import (
 )
 
 // RegisterRequest is the registration an app sends to apphost.register. The
-// host files it as a user.ApphostRegisterIdentityRequest, which adds the
-// caller's web origin and the hash of the call's nonce argument.
+// host files it as a RegisterIdentityRequest, which adds the caller's web
+// origin and the hash of the call's nonce argument.
 //
 // Name is the name the app gives itself; the node does not verify it. The
 // request asks for no permits: registration gives the app its RelayFor
