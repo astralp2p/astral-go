@@ -2,6 +2,7 @@ package user
 
 import (
 	"bytes"
+	"io"
 	"testing"
 
 	"github.com/astralp2p/astral-go/api/auth"
@@ -62,7 +63,65 @@ func TestAdminSwarmActionRoundTrip(t *testing.T) {
 	}
 }
 
-// TestSwarmActionsRefuseConstrainedPermits is the deferral bar: neither action
+// TestManagementActionsRoundTrip shows each management action survives its
+// codec, nonce included.
+func TestManagementActionsRoundTrip(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		sent interface {
+			auth.ActionObject
+			WriteTo(io.Writer) (int64, error)
+		}
+		got interface {
+			auth.ActionObject
+			ReadFrom(io.Reader) (int64, error)
+		}
+	}{
+		{"manage_swarm", &ManageSwarmAction{Action: auth.NewAction(astral.GenerateIdentity())}, &ManageSwarmAction{}},
+		{"manage_user_data", &ManageUserDataAction{Action: auth.NewAction(astral.GenerateIdentity())}, &ManageUserDataAction{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if _, err := tc.sent.WriteTo(&buf); err != nil {
+				t.Fatalf("write: %v", err)
+			}
+			if _, err := tc.got.ReadFrom(&buf); err != nil {
+				t.Fatalf("read: %v", err)
+			}
+			sentID, _ := astral.ResolveObjectID(tc.sent)
+			gotID, _ := astral.ResolveObjectID(tc.got)
+			if sentID == nil || gotID == nil || *sentID != *gotID {
+				t.Fatalf("%s changed across a round trip", tc.name)
+			}
+		})
+	}
+}
+
+// The permit words are what a Coldcard shows in a management contract; a
+// rename changes every signable text, so it must be deliberate.
+func TestManagementPermitWords(t *testing.T) {
+	for _, tc := range []struct {
+		action auth.PermitWorder
+		want   string
+	}{
+		{MemberAction{}, "member"},
+		{ManageSwarmAction{}, "manage_swarm"},
+		{ManageUserDataAction{}, "manage_user_data"},
+	} {
+		if got := tc.action.PermitWord(); got != tc.want {
+			t.Errorf("%T PermitWord = %q; want %q", tc.action, got, tc.want)
+		}
+		if len(tc.want) > auth.MaxPermitWordLen {
+			t.Errorf("%q is longer than auth.MaxPermitWordLen", tc.want)
+		}
+	}
+	if ManagementActions[0] != (ManageSwarmAction{}).ObjectType() ||
+		ManagementActions[1] != (ManageUserDataAction{}).ObjectType() || len(ManagementActions) != 2 {
+		t.Errorf("ManagementActions = %v", ManagementActions)
+	}
+}
+
+// TestSwarmActionsRefuseConstrainedPermits is the deferral bar: no action here
 // evaluates a constraint, and an action that does not evaluate one is permitted
 // regardless of it — so a permit its issuer narrowed must be refused outright
 // rather than honoured in full.
@@ -73,6 +132,9 @@ func TestSwarmActionsRefuseConstrainedPermits(t *testing.T) {
 	}{
 		{"see_swarm", &SeeSwarmAction{}},
 		{"admin_swarm", &AdminSwarmAction{}},
+		{"member", &MemberAction{}},
+		{"manage_swarm", &ManageSwarmAction{}},
+		{"manage_user_data", &ManageUserDataAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			unconstrained := &auth.Permit{Action: astral.String8(tc.action.ObjectType())}
@@ -104,5 +166,21 @@ func TestSwarmActionsAreDistinct(t *testing.T) {
 
 	if admin.Allows(&SeeSwarmAction{}) {
 		t.Fatal("an admin_swarm permit must not allow see_swarm")
+	}
+
+	// A permit allows its own action alone: membership grants no management
+	// power, one management power never carries the other, and neither is a
+	// membership or swarm administration by itself.
+	actions := []auth.ActionObject{
+		&MemberAction{}, &ManageSwarmAction{}, &ManageUserDataAction{},
+		&SeeSwarmAction{}, &AdminSwarmAction{},
+	}
+	for _, held := range actions[:3] {
+		p := &auth.Permit{Action: astral.String8(held.ObjectType())}
+		for _, asked := range actions {
+			if asked.ObjectType() != held.ObjectType() && p.Allows(asked) {
+				t.Errorf("a %s permit allows %s", held.ObjectType(), asked.ObjectType())
+			}
+		}
 	}
 }

@@ -138,7 +138,8 @@ type PermitWorder interface {
 // MaxPermitWordLen is the longest PermitWord a contract's signable text carries.
 //
 // why 17: the signable text's worst case, sized for a 17-byte word, fits a
-// Coldcard; a smaller cap would only narrow which words an action may declare.
+// Coldcard, and manage_user_data (16) is the longest declared word; a smaller
+// cap would only narrow which words an action may declare.
 const MaxPermitWordLen = 17
 
 // actionWord returns how a contract's signable text names action: its

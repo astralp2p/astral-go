@@ -369,6 +369,15 @@ func TestSignableText_WorstCase(t *testing.T) {
 	}
 	ms.ExpiresAt = worstTime
 	// a membership is a contract: auth tests the permit-list worst case
+	var mgmt []*auth.Contract
+	for _, action := range ManagementActions {
+		c, err := NewManagementContract(worstIdentity(), worstIdentity(), action, worstTime)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.RequestID = worstObjectID()
+		mgmt = append(mgmt, c)
+	}
 
 	pr := &ContractProposal{Contract: ms, ProposedBy: worstIdentity()}
 	// the text names the contract by its ID: print the widest ID in its place
@@ -385,6 +394,8 @@ func TestSignableText_WorstCase(t *testing.T) {
 		{de, de.SignableText()},
 		{ex, ex.SignableText()},
 		{ms, ms.SignableText()}, // one member permit
+		{mgmt[0], mgmt[0].SignableText()},
+		{mgmt[1], mgmt[1].SignableText()}, // the longest permit word
 		{pr, prText},
 	} {
 		line := signableLine(t, tc.obj, tc.text)
@@ -401,6 +412,11 @@ func TestSignableText_WorstCase(t *testing.T) {
 	}
 	if n := len(jr.SignableText()); n > 175 {
 		t.Errorf("JoinRequest text: %d bytes, over the documented 175", n)
+	}
+	for _, c := range append([]*auth.Contract{ms}, mgmt...) {
+		if n := len(c.SignableText()); n > auth.MaxContractTextLen {
+			t.Errorf("contract text: %d bytes, over auth.MaxContractTextLen: %q", n, c.SignableText())
+		}
 	}
 }
 
@@ -426,10 +442,97 @@ func TestIsMembership(t *testing.T) {
 		"extra":        {Permits: []*auth.Permit{{Action: member}, {Action: "mod.test.other_action"}}},
 		"two members":  {Permits: []*auth.Permit{{Action: member}, {Action: member}}},
 		"other permit": {Permits: []*auth.Permit{{Action: "mod.test.other_action"}}},
+		"management":   {Permits: []*auth.Permit{{Action: astral.String8(ManageSwarmAction{}.ObjectType())}}},
 		"nil permit":   {Permits: []*auth.Permit{nil}},
 	} {
 		if IsMembership(c) {
 			t.Errorf("IsMembership accepted %v", name)
+		}
+	}
+}
+
+func TestNewManagementContract(t *testing.T) {
+	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
+	at := astral.Time(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC))
+
+	for _, tc := range []struct {
+		action, word string
+	}{
+		{ManageSwarmAction{}.ObjectType(), "manage_swarm"},
+		{ManageUserDataAction{}.ObjectType(), "manage_user_data"},
+	} {
+		c, err := NewManagementContract(issuer, subject, tc.action, at)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.action, err)
+		}
+		if len(c.Permits) != 1 || string(c.Permits[0].Action) != tc.action || c.Permits[0].Delegation != 0 ||
+			!noConstraints(c.Permits[0].Constraints) {
+			t.Fatalf("%s: want one undelegable, unconstrained permit: %+v", tc.action, c.Permits)
+		}
+		if !c.Issuer.IsEqual(issuer) || !c.Subject.IsEqual(subject) || !c.ExpiresAt.Time().Equal(at.Time()) || c.RequestID != nil {
+			t.Fatalf("%s: %+v", tc.action, c)
+		}
+		if err := auth.ValidatePermit(c.Permits[0]); err != nil {
+			t.Fatalf("%s permit invalid: %v", tc.action, err)
+		}
+		if !strings.Contains(c.SignableText(), " "+tc.word+" depth 0 until ") {
+			t.Fatalf("signable text lacks %q or depth: %q", tc.word, c.SignableText())
+		}
+		if got, ok := ManagementOf(c); !ok || got != tc.action {
+			t.Fatalf("ManagementOf = %q %v; want %q", got, ok, tc.action)
+		}
+		if IsMembership(c) {
+			t.Fatalf("%s: a management contract is no membership", tc.action)
+		}
+	}
+
+	swarm := ManageSwarmAction{}.ObjectType()
+	for _, bad := range []struct {
+		name            string
+		issuer, subject *astral.Identity
+		action          string
+		at              astral.Time
+	}{
+		{"no issuer", nil, subject, swarm, at},
+		{"no subject", issuer, nil, swarm, at},
+		{"no expiry", issuer, subject, swarm, astral.Time{}},
+		{"member", issuer, subject, MemberAction{}.ObjectType(), at},
+		{"other", issuer, subject, "mod.test.other_action", at},
+		{"empty", issuer, subject, "", at},
+	} {
+		if _, err := NewManagementContract(bad.issuer, bad.subject, bad.action, bad.at); err == nil {
+			t.Errorf("%s: NewManagementContract succeeded", bad.name)
+		}
+	}
+}
+
+func TestManagementOf(t *testing.T) {
+	cs := astral.NewBundle()
+	if err := cs.Append(astral.NewString8("x")); err != nil {
+		t.Fatal(err)
+	}
+	swarm := astral.String8(ManageSwarmAction{}.ObjectType())
+	data := astral.String8(ManageUserDataAction{}.ObjectType())
+
+	for name, tc := range map[string]struct {
+		c    *auth.Contract
+		want string
+	}{
+		"manage_swarm":     {&auth.Contract{Permits: []*auth.Permit{{Action: swarm}}}, string(swarm)},
+		"manage_user_data": {&auth.Contract{Permits: []*auth.Permit{{Action: data}}}, string(data)},
+		"nil":              {nil, ""},
+		"no permit":        {&auth.Contract{}, ""},
+		"nil permit":       {&auth.Contract{Permits: []*auth.Permit{nil}}, ""},
+		"delegable":        {&auth.Contract{Permits: []*auth.Permit{{Action: swarm, Delegation: 1}}}, ""},
+		"constrained":      {&auth.Contract{Permits: []*auth.Permit{{Action: swarm, Constraints: cs}}}, ""},
+		"both":             {&auth.Contract{Permits: []*auth.Permit{{Action: swarm}, {Action: data}}}, ""},
+		"extra":            {&auth.Contract{Permits: []*auth.Permit{{Action: swarm}, {Action: "mod.test.other_action"}}}, ""},
+		"membership":       {&auth.Contract{Permits: []*auth.Permit{{Action: astral.String8(MemberAction{}.ObjectType())}}}, ""},
+		"other":            {&auth.Contract{Permits: []*auth.Permit{{Action: "mod.test.other_action"}}}, ""},
+	} {
+		got, ok := ManagementOf(tc.c)
+		if got != tc.want || ok != (tc.want != "") {
+			t.Errorf("%s: ManagementOf = %q %v; want %q", name, got, ok, tc.want)
 		}
 	}
 }
