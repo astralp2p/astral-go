@@ -13,6 +13,12 @@ import (
 // of its own. The member invites node, which then joins through the member.
 // Mirrors the astrald op OpAdopt.
 //
+// The member admits a local query from itself, its appointed manager and the
+// user (user.AdoptNodeAction). It issues the Membership with its node key when
+// the caller is the node or its manager and the member holds
+// ManageSwarmAction. Otherwise the user key issues it: at once when the member
+// holds the user key, else once the user answers the join request.
+//
 // ctx bounds the wait for the answer. A refusal returns as the error, and a
 // stream that ends before the membership returns io.ErrUnexpectedEOF.
 func (client *Client) Adopt(ctx *astral.Context, node string) (signed *auth.SignedContract, err error) {

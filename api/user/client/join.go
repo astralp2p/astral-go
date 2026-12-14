@@ -11,8 +11,9 @@ import (
 // it into the swarm, and returns the membership the target now holds as its
 // active contract. Mirrors the astrald op OpJoin.
 //
-// The target waits until the user answers the join request or the request
-// expires, so ctx bounds that wait. A later call re-attaches to the same
+// The target waits until the user answers the join request, or the carrier
+// signs the Membership as its issuer (an adoption a ManageSwarmAction holder
+// started), or the request expires, so ctx bounds that wait. A later call re-attaches to the same
 // request while it is open.
 //
 // The target admits a local query and an invitation: a query that arrives

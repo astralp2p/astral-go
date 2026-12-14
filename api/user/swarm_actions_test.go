@@ -63,6 +63,25 @@ func TestAdminSwarmActionRoundTrip(t *testing.T) {
 	}
 }
 
+func TestAdoptNodeActionRoundTrip(t *testing.T) {
+	var buf bytes.Buffer
+	sent := &AdoptNodeAction{Action: auth.NewAction(astral.GenerateIdentity()), Subject: astral.GenerateIdentity()}
+	if _, err := sent.WriteTo(&buf); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+
+	var got AdoptNodeAction
+	if _, err := got.ReadFrom(&buf); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if got.Nonce != sent.Nonce || !got.Actor().IsEqual(sent.Actor()) || !got.Subject.IsEqual(sent.Subject) {
+		t.Fatalf("round trip = %+v; want %+v", got, sent)
+	}
+	if got.ObjectType() != "mod.user.adopt_node_action" {
+		t.Fatalf("ObjectType = %q", got.ObjectType())
+	}
+}
+
 // TestManagementActionsRoundTrip shows each management action survives its
 // codec, nonce included.
 func TestManagementActionsRoundTrip(t *testing.T) {
@@ -135,6 +154,7 @@ func TestSwarmActionsRefuseConstrainedPermits(t *testing.T) {
 		{"member", &MemberAction{}},
 		{"manage_swarm", &ManageSwarmAction{}},
 		{"manage_user_data", &ManageUserDataAction{}},
+		{"adopt_node", &AdoptNodeAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			unconstrained := &auth.Permit{Action: astral.String8(tc.action.ObjectType())}
@@ -170,12 +190,13 @@ func TestSwarmActionsAreDistinct(t *testing.T) {
 
 	// A permit allows its own action alone: membership grants no management
 	// power, one management power never carries the other, and neither is a
-	// membership or swarm administration by itself.
+	// membership, swarm administration or adoption by itself. user.adopt asks
+	// adopt_node, which no admin_swarm permit covers.
 	actions := []auth.ActionObject{
-		&MemberAction{}, &ManageSwarmAction{}, &ManageUserDataAction{},
-		&SeeSwarmAction{}, &AdminSwarmAction{},
+		&MemberAction{}, &ManageSwarmAction{}, &ManageUserDataAction{}, &AdminSwarmAction{},
+		&SeeSwarmAction{}, &AdoptNodeAction{},
 	}
-	for _, held := range actions[:3] {
+	for _, held := range actions[:4] {
 		p := &auth.Permit{Action: astral.String8(held.ObjectType())}
 		for _, asked := range actions {
 			if asked.ObjectType() != held.ObjectType() && p.Allows(asked) {

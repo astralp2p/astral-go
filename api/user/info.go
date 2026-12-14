@@ -23,8 +23,13 @@ const (
 //
 // State is one of StateFresh, StateUnclaimed and StateClaimed. Manager is the
 // App identity sys.register_manager appointed, nil when none is appointed.
-// NodeAlias, UserAlias, ContractID and Contract are empty unless State is
-// StateClaimed.
+// NodeAlias, UserAlias, ContractID, Contract and User are empty unless State
+// is StateClaimed.
+//
+// User is the swarm user the node belongs to: the root issuer of its
+// Membership chain. Read the user from User, not from Contract.Issuer: on a
+// node that a ManageSwarmAction holder brought in, the holder issued the
+// Membership.
 type Info struct {
 	NodeAlias  astral.String8
 	UserAlias  astral.String8
@@ -34,6 +39,10 @@ type Info struct {
 
 	State   astral.String8
 	Manager *astral.Identity
+
+	// why: appended last, so the older fields keep their binary layout and a
+	// decoder that predates User reads them and skips it.
+	User *astral.Identity
 }
 
 func (i Info) ObjectType() string { return "mod.user.info" }
