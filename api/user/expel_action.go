@@ -8,8 +8,8 @@ import (
 )
 
 // ExpelAction requests permission for Actor to expel Subject from the swarm.
-// It is the one action a Privileged membership does not cover (D7): only the
-// user key expels, so the root handler never allows it.
+// It is the one action a ManageSwarmAction contract does not cover (D7): only
+// the user key expels, so the root handler never allows it.
 type ExpelAction struct {
 	auth.Action
 	Subject *astral.Identity

@@ -29,6 +29,9 @@ func TestNewManagementContract(t *testing.T) {
 			if got, ok := ManagementOf(c); !ok || got != tc.action {
 				t.Fatalf("ManagementOf = %q, %v; want %q", got, ok, tc.action)
 			}
+			if IsMembership(c) {
+				t.Error("a management contract is no Membership")
+			}
 			if len(c.Permits) != 1 || c.Permits[0].Delegation != 0 || c.RequestID != nil {
 				t.Errorf("want one permit, Delegation 0, nil RequestID: %+v", c)
 			}
@@ -145,5 +148,45 @@ func TestParsePowers(t *testing.T) {
 		if got, err := ParsePowers(list); err == nil {
 			t.Errorf("ParsePowers(%q) = %v", list, got)
 		}
+	}
+}
+
+func TestJoinRequest_Powers(t *testing.T) {
+	joiner, carrier := astral.GenerateIdentity(), astral.GenerateIdentity()
+
+	for _, tc := range []struct {
+		name   string
+		powers []string
+		valid  bool
+		with   string // the part of the signable text that names the powers
+	}{
+		{"none", nil, true, " to join until "},
+		{"manage_swarm", []string{"manage_swarm"}, true, " to join with manage_swarm until "},
+		{"both", []string{"manage_user_data", "manage_swarm"}, true, " to join with manage_user_data,manage_swarm until "},
+		{"twice", []string{"manage_swarm", "manage_swarm"}, false, " to join with invalid powers until "},
+		{"a tier", []string{"trusted"}, false, " to join with invalid powers until "},
+		{"the member word", []string{"member"}, false, " to join with invalid powers until "},
+		{"an action type", []string{ManageSwarmAction{}.ObjectType()}, false, " to join with invalid powers until "},
+		{"empty word", []string{""}, false, " to join with invalid powers until "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := NewJoinRequest(joiner, carrier, tc.powers)
+			if got := r.ValidPowers(); got != tc.valid {
+				t.Errorf("ValidPowers = %v; want %v", got, tc.valid)
+			}
+			if !strings.Contains(r.SignableText(), tc.with) {
+				t.Errorf("signable text %q lacks %q", r.SignableText(), tc.with)
+			}
+			if len(r.Powers) != len(tc.powers) {
+				t.Errorf("Powers = %v; want %v", r.Powers, tc.powers)
+			}
+		})
+	}
+
+	a := NewJoinRequest(joiner, carrier, []string{"manage_swarm"})
+	b := NewJoinRequest(joiner, carrier, nil)
+	b.FiledAt, b.Timeout = a.FiledAt, a.Timeout
+	if bytes.Equal(a.SignableHash(), b.SignableHash()) {
+		t.Error("the signable hash does not cover Powers")
 	}
 }

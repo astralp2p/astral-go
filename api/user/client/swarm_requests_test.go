@@ -47,7 +47,7 @@ func joinRequest() *user.SignedJoinRequest {
 	return &user.SignedJoinRequest{JoinRequest: &user.JoinRequest{
 		Joiner:  astral.GenerateIdentity(),
 		Carrier: astral.GenerateIdentity(),
-		Tier:    user.TierMember,
+		Powers:  []astral.String8{"manage_swarm"},
 		FiledAt: astral.Time(time.Unix(1800000000, 0)),
 		Timeout: astral.Time(time.Unix(1800003600, 0)),
 	}}
