@@ -12,9 +12,10 @@ import (
 )
 
 // A management contract gives a swarm member one power beyond membership: it
-// carries exactly one management permit (see ManagementOf). Like a Membership,
-// it has no wire type of its own: SwarmState stores it as an auth.SignedContract.
-// Only the user key issues one, and the permit is not delegable.
+// carries one management permit. Like a Membership, it has no wire type of
+// its own: SwarmState stores it as an auth.SignedContract. By convention only
+// the user key issues one, with Delegation 0 (NewManagementContract does);
+// nothing enforces that shape.
 //
 // The two powers are independent: a ManageSwarmAction holder does not hold
 // ManageUserDataAction. Under the former tiers a privileged node also held
@@ -84,22 +85,6 @@ func NewManagementContract(issuer, subject *astral.Identity, action string, expi
 		Permits:   []*auth.Permit{{Action: astral.String8(action)}},
 		ExpiresAt: expiresAt,
 	}, nil
-}
-
-// ManagementOf returns the management action c carries when c is a management
-// contract: exactly one permit, for an action in ManagementActions, with
-// Delegation 0 and no constraints. Any other permit makes c no management
-// contract. Like IsMembership, it checks no signature, expiry or expulsion.
-func ManagementOf(c *auth.Contract) (action string, ok bool) {
-	if c == nil || len(c.Permits) != 1 || c.Permits[0] == nil {
-		return "", false
-	}
-	p := c.Permits[0]
-	action = string(p.Action)
-	if !slices.Contains(ManagementActions, action) || p.Delegation != 0 || !noConstraints(p.Constraints) {
-		return "", false
-	}
-	return action, true
 }
 
 // A power is a management action named by its permit word: "manage_swarm" or

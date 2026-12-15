@@ -26,9 +26,6 @@ func TestNewManagementContract(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got, ok := ManagementOf(c); !ok || got != tc.action {
-				t.Fatalf("ManagementOf = %q, %v; want %q", got, ok, tc.action)
-			}
 			if IsMembership(c) {
 				t.Error("a management contract is no Membership")
 			}
@@ -72,30 +69,6 @@ func TestNewManagementContract(t *testing.T) {
 	} {
 		if _, err := NewManagementContract(bad.issuer, bad.subject, bad.action, bad.at); err == nil {
 			t.Errorf("%s: NewManagementContract succeeded", name)
-		}
-	}
-}
-
-func TestManagementOf_RejectsOtherShapes(t *testing.T) {
-	cs := astral.NewBundle()
-	if err := cs.Append(astral.NewString8("x")); err != nil {
-		t.Fatal(err)
-	}
-	swarm := astral.String8(ManageSwarmAction{}.ObjectType())
-	userData := astral.String8(ManageUserDataAction{}.ObjectType())
-	for name, c := range map[string]*auth.Contract{
-		"nil":          nil,
-		"no permit":    {},
-		"nil permit":   {Permits: []*auth.Permit{nil}},
-		"delegable":    {Permits: []*auth.Permit{{Action: swarm, Delegation: 1}}},
-		"constrained":  {Permits: []*auth.Permit{{Action: swarm, Constraints: cs}}},
-		"both powers":  {Permits: []*auth.Permit{{Action: swarm}, {Action: userData}}},
-		"extra permit": {Permits: []*auth.Permit{{Action: swarm}, {Action: "mod.test.other_action"}}},
-		"membership":   {Permits: []*auth.Permit{{Action: astral.String8(MemberAction{}.ObjectType())}}},
-		"other action": {Permits: []*auth.Permit{{Action: "mod.test.other_action"}}},
-	} {
-		if action, ok := ManagementOf(c); ok {
-			t.Errorf("%s: ManagementOf = %q", name, action)
 		}
 	}
 }
