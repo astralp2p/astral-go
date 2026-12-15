@@ -15,6 +15,10 @@ import (
 // carries exactly one management permit (see ManagementOf). Like a Membership,
 // it has no wire type of its own: SwarmState stores it as an auth.SignedContract.
 // Only the user key issues one, and the permit is not delegable.
+//
+// The two powers are independent: a ManageSwarmAction holder does not hold
+// ManageUserDataAction. Under the former tiers a privileged node also held
+// what a trusted node did, so a node that is to hold both asks for both.
 
 // ManageSwarmAction is the permit of the ManageSwarm contract. It names
 // itself "manage_swarm" in a contract's signable text.
