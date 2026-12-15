@@ -60,6 +60,11 @@
 - Interfaces live at consumers. Prefer 1 method; 3+ is suspect.
 - Naming: precise verbs, e.g. `delete`, `find`, `create`.
 
+## Checks
+
+- A change is verified by `go build ./...`, `go vet ./...`, and `go test`
+  on the packages whose files it changes.
+
 ## Documentation Style
 
 - Write `.ai` docs in the minimal English of `.ai/system/`.
