@@ -11,10 +11,10 @@ import (
 // it into the swarm, and returns the membership the target now holds as its
 // active contract. Mirrors the astrald op OpJoin.
 //
-// powers are the management powers the target asks for, by word (see
-// user.ParsePowers): "manage_swarm", "manage_user_data". None asks for the
-// membership alone. The user key issues a management contract for each along
-// with the membership. They go in the "powers" argument as a comma list.
+// powers is the comma list of management powers the target asks for, by word
+// (see user.ParsePowers): "manage_swarm", "manage_user_data". It goes in the
+// "powers" argument as is; the empty list asks for the membership alone. The
+// membership the user key issues carries a permit for each power.
 //
 // The target waits until the user answers the join request or the request
 // expires, so ctx bounds that wait. A later call re-attaches to the same
@@ -26,8 +26,8 @@ import (
 // already holds a membership, and a node that does not resolve or names the
 // target; the call returns the refusal. A stream that ends before the
 // membership returns io.ErrUnexpectedEOF.
-func (client *Client) Join(ctx *astral.Context, node string, powers []string) (signed *auth.SignedContract, err error) {
-	ch, err := client.queryCh(ctx, user.OpJoin, powersArgs(query.Args{"node": node}, powers))
+func (client *Client) Join(ctx *astral.Context, node string, powers string) (signed *auth.SignedContract, err error) {
+	ch, err := client.queryCh(ctx, user.OpJoin, query.Args{"node": node, "powers": powers})
 	if err != nil {
 		return
 	}
@@ -38,6 +38,6 @@ func (client *Client) Join(ctx *astral.Context, node string, powers []string) (s
 }
 
 // Join calls the operation on the default client.
-func Join(ctx *astral.Context, node string, powers []string) (*auth.SignedContract, error) {
+func Join(ctx *astral.Context, node string, powers string) (*auth.SignedContract, error) {
 	return Default().Join(ctx, node, powers)
 }

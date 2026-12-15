@@ -30,7 +30,7 @@ func signedEntries() []astral.Object {
 	cr := NewContractRequest(filer, subject, []*auth.Permit{{Action: "test.action", Delegation: 2}})
 	return []astral.Object{
 		&SignedContractRequest{ContractRequest: cr, FiledBySig: dummySig()},
-		&SignedJoinRequest{JoinRequest: NewJoinRequest(subject, filer, []string{"manage_swarm", "manage_user_data"}), CarrierSig: dummySig()},
+		&SignedJoinRequest{JoinRequest: NewJoinRequest(subject, filer, "manage_swarm,manage_user_data"), CarrierSig: dummySig()},
 		&SignedExpelRequest{ExpelRequest: NewExpelRequest(filer, subject), FiledBySig: dummySig()},
 		&SignedApproval{Approval: NewApproval(filer, sampleRequestID()), IssuerSig: dummySig()},
 		&SignedDecline{Decline: NewDecline(filer, sampleRequestID()), IssuerSig: dummySig()},
@@ -195,7 +195,7 @@ func TestRequestTimeout(t *testing.T) {
 		t.Error("RequestDeadline is not FiledAt + RequestTimeout")
 	}
 
-	r := NewJoinRequest(astral.GenerateIdentity(), astral.GenerateIdentity(), nil)
+	r := NewJoinRequest(astral.GenerateIdentity(), astral.GenerateIdentity(), "")
 	if !r.ValidTimeout() || r.Expired(r.FiledAt.Time()) || !r.Expired(r.Timeout.Time().Add(time.Nanosecond)) {
 		t.Error("a new request has the default timeout")
 	}
@@ -203,77 +203,90 @@ func TestRequestTimeout(t *testing.T) {
 
 func TestNewMembership(t *testing.T) {
 	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
-	for _, request := range []*astral.ObjectID{nil, sampleRequestID()} {
-		c, err := NewMembership(issuer, subject, request, time.Hour)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !IsMembership(c) {
-			t.Fatalf("IsMembership refused %+v", c)
-		}
-		if c.RequestID != request {
-			t.Fatalf("requestID not carried")
-		}
-		if err := auth.ValidatePermit(c.Permits[0]); err != nil {
-			t.Fatalf("permit invalid: %v", err)
-		}
-		if !strings.Contains(c.SignableText(), " member depth 0 until ") {
-			t.Fatalf("signable text lacks the member word or depth: %q", c.SignableText())
-		}
-		membershipRoundTrip(t, c)
-	}
-
-	for _, bad := range []struct {
-		issuer, subject *astral.Identity
-		d               time.Duration
-	}{
-		{nil, subject, time.Hour},
-		{issuer, nil, time.Hour},
-		{issuer, subject, 0},
-	} {
-		if _, err := NewMembership(bad.issuer, bad.subject, nil, bad.d); err == nil {
-			t.Errorf("NewMembership(%v, %v, %v) succeeded", bad.issuer, bad.subject, bad.d)
-		}
-	}
-}
-
-func TestNewMembershipUntil(t *testing.T) {
-	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
-	request := sampleRequestID()
 	at := astral.Time(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC))
+	swarm, data := ManageSwarmAction{}.ObjectType(), ManageUserDataAction{}.ObjectType()
 
-	c1, err := NewMembershipUntil(issuer, subject, request, at)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c2, err := NewMembershipUntil(issuer, subject, request, at)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !c1.ExpiresAt.Time().Equal(at.Time()) || c1.RequestID != request || !IsMembership(c1) {
-		t.Fatalf("NewMembershipUntil: %+v", c1)
-	}
-	var b1, b2 bytes.Buffer
-	if _, err := c1.WriteTo(&b1); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c2.WriteTo(&b2); err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(b1.Bytes(), b2.Bytes()) {
-		t.Fatal("the same arguments built two different bodies")
+	for _, tc := range []struct {
+		name    string
+		request *astral.ObjectID
+		actions []string
+		text    string // the permits the signable text names
+	}{
+		{"no request", nil, nil, " member depth 0 until "},
+		{"a request", sampleRequestID(), nil, " member depth 0 until "},
+		{"manage_swarm", nil, []string{swarm}, " member,manage_swarm depth 0 until "},
+		{"manage_user_data", sampleRequestID(), []string{data}, " member,manage_user_data depth 0 until "},
+		{"both powers", sampleRequestID(), []string{swarm, data}, " member,manage_swarm,manage_user_data depth 0 until "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := NewMembership(issuer, subject, tc.request, at, tc.actions...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !IsMembership(c) {
+				t.Fatalf("IsMembership refused %+v", c)
+			}
+			if c.RequestID != tc.request {
+				t.Fatalf("requestID not carried")
+			}
+			if !c.Issuer.IsEqual(issuer) || !c.Subject.IsEqual(subject) || !c.ExpiresAt.Time().Equal(at.Time()) {
+				t.Fatalf("issuer, subject or expiry not carried: %+v", c)
+			}
+			if len(c.Permits) != 1+len(tc.actions) {
+				t.Fatalf("got %d permits; want the member permit and %d powers", len(c.Permits), len(tc.actions))
+			}
+			for i, p := range c.Permits {
+				if err := auth.ValidatePermit(p); err != nil {
+					t.Fatalf("permit %d invalid: %v", i, err)
+				}
+				if p.Delegation != 0 || p.Constraints != nil {
+					t.Fatalf("permit %d: want Delegation 0 and no constraints: %+v", i, p)
+				}
+			}
+			for i, action := range tc.actions {
+				if got := string(c.Permits[1+i].Action); got != action {
+					t.Fatalf("permit %d is %q; want %q", 1+i, got, action)
+				}
+			}
+			if !strings.Contains(c.SignableText(), tc.text) {
+				t.Fatalf("signable text %q lacks %q", c.SignableText(), tc.text)
+			}
+			membershipRoundTrip(t, c)
+
+			again, err := NewMembership(issuer, subject, tc.request, at, tc.actions...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var b1, b2 bytes.Buffer
+			if _, err := c.WriteTo(&b1); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := again.WriteTo(&b2); err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(b1.Bytes(), b2.Bytes()) {
+				t.Fatal("the same arguments built two different bodies")
+			}
+		})
 	}
 
-	for _, bad := range []struct {
+	for name, bad := range map[string]struct {
 		issuer, subject *astral.Identity
 		at              astral.Time
+		actions         []string
 	}{
-		{nil, subject, at},
-		{issuer, nil, at},
-		{issuer, subject, astral.Time{}},
+		"no issuer":        {nil, subject, at, nil},
+		"no subject":       {issuer, nil, at, nil},
+		"no expiry":        {issuer, subject, astral.Time{}, nil},
+		"the member":       {issuer, subject, at, []string{MemberAction{}.ObjectType()}},
+		"another action":   {issuer, subject, at, []string{"mod.test.other_action"}},
+		"no action":        {issuer, subject, at, []string{""}},
+		"a power twice":    {issuer, subject, at, []string{swarm, swarm}},
+		"after a power":    {issuer, subject, at, []string{swarm, "mod.test.other_action"}},
+		"both then a copy": {issuer, subject, at, []string{swarm, data, swarm}},
 	} {
-		if _, err := NewMembershipUntil(bad.issuer, bad.subject, nil, bad.at); err == nil {
-			t.Errorf("NewMembershipUntil(%v, %v, %v) succeeded", bad.issuer, bad.subject, bad.at)
+		if _, err := NewMembership(bad.issuer, bad.subject, nil, bad.at, bad.actions...); err == nil {
+			t.Errorf("%s: NewMembership succeeded", name)
 		}
 	}
 }
@@ -311,8 +324,8 @@ func TestJoinMembershipExpiry(t *testing.T) {
 	if !JoinMembershipExpiry(nil, validity, astral.Time{}).Time().IsZero() {
 		t.Error("a nil request has no expiry")
 	}
-	if _, err := NewMembershipUntil(req.Carrier, req.Joiner, sampleRequestID(), JoinMembershipExpiry(nil, validity, astral.Time{})); err == nil {
-		t.Error("NewMembershipUntil accepted the zero expiry of a nil request")
+	if _, err := NewMembership(req.Carrier, req.Joiner, sampleRequestID(), JoinMembershipExpiry(nil, validity, astral.Time{})); err == nil {
+		t.Error("NewMembership accepted the zero expiry of a nil request")
 	}
 }
 
@@ -358,17 +371,16 @@ var worstTime = astral.Time(time.Unix(0, math.MaxInt64))
 
 func TestSignableText_WorstCase(t *testing.T) {
 	cr := &ContractRequest{FiledBy: worstIdentity(), Identity: worstIdentity(), Timeout: worstTime}
-	jr := &JoinRequest{Joiner: worstIdentity(), Carrier: worstIdentity(), Powers: []astral.String8{"manage_swarm", "manage_user_data"}, Timeout: worstTime}
-	jx := &JoinRequest{Joiner: worstIdentity(), Carrier: worstIdentity(), Powers: []astral.String8{astral.String8(strings.Repeat("x", 255))}, Timeout: worstTime}
+	jr := &JoinRequest{Joiner: worstIdentity(), Carrier: worstIdentity(), Powers: "manage_swarm,manage_user_data", Timeout: worstTime}
+	jx := &JoinRequest{Joiner: worstIdentity(), Carrier: worstIdentity(), Powers: astral.String8(strings.Repeat("x", 255)), Timeout: worstTime}
 	er := &ExpelRequest{FiledBy: worstIdentity(), Subject: worstIdentity(), Timeout: worstTime}
 	ap := &Approval{Issuer: worstIdentity(), RequestID: worstObjectID()}
 	de := &Decline{Issuer: worstIdentity(), RequestID: worstObjectID()}
 	ex := &Expulsion{Issuer: worstIdentity(), Subject: worstIdentity(), ExpelledAt: worstTime}
-	ms, err := NewMembership(worstIdentity(), worstIdentity(), worstObjectID(), time.Hour)
+	ms, err := NewMembership(worstIdentity(), worstIdentity(), worstObjectID(), worstTime, ManagementActions...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	ms.ExpiresAt = worstTime
 	// a membership is a contract: auth tests the permit-list worst case
 
 	pr := &ContractProposal{Contract: ms, ProposedBy: worstIdentity()}
@@ -386,7 +398,7 @@ func TestSignableText_WorstCase(t *testing.T) {
 		{ap, ap.SignableText()},
 		{de, de.SignableText()},
 		{ex, ex.SignableText()},
-		{ms, ms.SignableText()}, // one member permit
+		{ms, ms.SignableText()}, // the member permit and both powers
 		{pr, prText},
 	} {
 		line := signableLine(t, tc.obj, tc.text)
@@ -404,41 +416,39 @@ func TestSignableText_WorstCase(t *testing.T) {
 	if n := len(jr.SignableText()); n > 210 {
 		t.Errorf("JoinRequest text: %d bytes, over the documented 210", n)
 	}
-	for _, action := range ManagementActions {
-		mc, err := NewManagementContract(worstIdentity(), worstIdentity(), action, worstTime)
-		if err != nil {
-			t.Fatal(err)
-		}
-		mc.RequestID = worstObjectID()
-		if line := signableLine(t, mc, mc.SignableText()); len(line) > 240 {
-			t.Errorf("%s: %d bytes, over 240: %q", action, len(line), line)
-		}
-	}
 }
 
 func TestIsMembership(t *testing.T) {
 	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
-	m, err := NewMembership(issuer, subject, nil, time.Hour)
-	if err != nil {
-		t.Fatal(err)
+	at := astral.Time(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC))
+	for _, actions := range [][]string{nil, {ManageSwarmAction{}.ObjectType()}, ManagementActions} {
+		m, err := NewMembership(issuer, subject, nil, at, actions...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !IsMembership(m) {
+			t.Fatalf("IsMembership refused a membership NewMembership built with %v", actions)
+		}
 	}
-	if !IsMembership(m) {
-		t.Fatal("IsMembership refused a membership NewMembership built")
-	}
-	cs := astral.NewBundle()
-	if err := cs.Append(astral.NewString8("x")); err != nil {
-		t.Fatal(err)
-	}
+
 	member := astral.String8(MemberAction{}.ObjectType())
+	manage := astral.String8(ManageSwarmAction{}.ObjectType())
+	other := astral.String8("mod.test.other_action")
+	for name, c := range map[string]*auth.Contract{
+		"power after":  {Permits: []*auth.Permit{{Action: member}, {Action: manage}}},
+		"power before": {Permits: []*auth.Permit{{Action: manage}, {Action: member}}},
+		"extra":        {Permits: []*auth.Permit{{Action: other}, {Action: member}}},
+		"nil permit":   {Permits: []*auth.Permit{nil, {Action: member}}},
+	} {
+		if !IsMembership(c) {
+			t.Errorf("IsMembership refused %v", name)
+		}
+	}
 	for name, c := range map[string]*auth.Contract{
 		"nil":          nil,
 		"no permit":    {},
-		"delegable":    {Permits: []*auth.Permit{{Action: member, Delegation: 1}}},
-		"constrained":  {Permits: []*auth.Permit{{Action: member, Constraints: cs}}},
-		"extra":        {Permits: []*auth.Permit{{Action: member}, {Action: "mod.test.other_action"}}},
-		"two members":  {Permits: []*auth.Permit{{Action: member}, {Action: member}}},
-		"other permit": {Permits: []*auth.Permit{{Action: "mod.test.other_action"}}},
-		"management":   {Permits: []*auth.Permit{{Action: astral.String8(ManageSwarmAction{}.ObjectType())}}},
+		"other permit": {Permits: []*auth.Permit{{Action: other}}},
+		"management":   {Permits: []*auth.Permit{{Action: manage}}},
 		"nil permit":   {Permits: []*auth.Permit{nil}},
 	} {
 		if IsMembership(c) {

@@ -36,7 +36,7 @@ type swarmStateVectors struct {
 type joinRequestVector struct {
 	Carrier      string    `json:"carrier"`
 	Joiner       string    `json:"joiner"`
-	Powers       []string  `json:"powers"`
+	Powers       string    `json:"powers"` // the canonical comma list
 	FiledAt      time.Time `json:"filed_at"`
 	Timeout      time.Time `json:"timeout"`
 	Payload      string    `json:"payload"` // JoinRequest.WriteTo, hex
@@ -252,14 +252,10 @@ func checkEncoding(t *testing.T, obj astral.Object, encoded, id string) astral.O
 func TestGoldenJoinRequestEncoding(t *testing.T) {
 	v := loadSwarmStateVectors(t).JoinRequest
 	carrier, joiner := vectorIdentity(t, v.Carrier), vectorIdentity(t, v.Joiner)
-	var powers []astral.String8
-	for _, p := range v.Powers {
-		powers = append(powers, astral.String8(p))
-	}
 	r := &JoinRequest{
 		Joiner:  joiner,
 		Carrier: carrier,
-		Powers:  powers,
+		Powers:  astral.String8(v.Powers),
 		FiledAt: astral.Time(v.FiledAt),
 		Timeout: astral.Time(v.Timeout),
 	}

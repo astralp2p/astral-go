@@ -64,7 +64,7 @@ func TestCarryJoinClientStreamsProgress(t *testing.T) {
 	defer cancel()
 
 	var got []string
-	err := c.CarryJoin(ctx, []string{"manage_swarm", "manage_user_data"}, func(obj astral.Object) (astral.Object, error) {
+	err := c.CarryJoin(ctx, "manage_swarm,manage_user_data", func(obj astral.Object) (astral.Object, error) {
 		got = append(got, obj.ObjectType())
 		if obj.ObjectType() == proposal.Type {
 			return signature, nil
@@ -117,7 +117,7 @@ func TestCarryJoinClientEnds(t *testing.T) {
 			if got == nil {
 				got = func(astral.Object) (astral.Object, error) { return nil, nil }
 			}
-			err := clientSending(t, user.OpCarryJoin, tc.replies...).CarryJoin(astral.NewContext(nil), nil, got)
+			err := clientSending(t, user.OpCarryJoin, tc.replies...).CarryJoin(astral.NewContext(nil), "", got)
 			if !errors.Is(err, tc.want) && (err == nil || err.Error() != tc.want.Error()) {
 				t.Fatalf("err = %v; want %v", err, tc.want)
 			}

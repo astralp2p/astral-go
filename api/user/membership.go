@@ -2,18 +2,20 @@ package user
 
 import (
 	"errors"
+	"fmt"
 	"io"
+	"slices"
 	"time"
 
 	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// A Membership is an auth.Contract that carries exactly one permit, for
-// MemberAction (see IsMembership). There is no separate membership wire type:
-// SwarmState stores it as an auth.SignedContract. What a member may do beyond
-// membership comes from its management contracts (see NewManagementContract),
-// not from the Membership.
+// A Membership is an auth.Contract that carries the member permit, for
+// MemberAction (see IsMembership), and one permit per power the member holds
+// (see NewMembership). There is no separate membership wire type: SwarmState
+// stores it as an auth.SignedContract. It has one expiry, which every power
+// shares.
 
 // MemberAction is the Membership permit. It names itself "member" in a
 // contract's signable text (auth.PermitWorder), so a Coldcard shows it.
@@ -39,26 +41,17 @@ func noConstraints(cs *astral.Bundle) bool { return cs == nil || len(cs.Objects(
 // carrier session, the entry ID of the SignedJoinRequest the carrier filed,
 // also when the user key issues it in a ceremony during that join. It is nil
 // only when the membership answers no request, e.g. one the user key signs
-// directly outside a join. The contract carries one member permit, Delegation
-// 0, no constraints, and expires after duration. It counts only once both
-// issuer and subject have signed it.
+// directly outside a join. The contract carries the member permit, then one
+// permit for each of actions, which must be management actions (see
+// ManagementActions), none twice. It has Delegation 0 and no constraints, and
+// expires at expiresAt, which must be set. It counts only once both issuer and
+// subject have signed it.
 //
-// NewMembership reads the clock, so two calls never build the same body. A
-// membership signed in the carrier session must have the same body each time
-// a join resumes with the same request; it is built with NewMembershipUntil
-// and JoinMembershipExpiry instead.
-func NewMembership(issuer, subject *astral.Identity, requestID *astral.ObjectID, duration time.Duration) (*auth.Contract, error) {
-	if duration <= 0 {
-		return nil, errors.New("membership: duration must be positive")
-	}
-	return NewMembershipUntil(issuer, subject, requestID, astral.Time(time.Now().Add(duration)))
-}
-
-// NewMembershipUntil is NewMembership with an explicit expiry: the contract
-// expires at expiresAt, which must be set. It reads no clock, so the same
-// arguments always build the same body; whether expiresAt lies in the future
-// is the caller's to check.
-func NewMembershipUntil(issuer, subject *astral.Identity, requestID *astral.ObjectID, expiresAt astral.Time) (*auth.Contract, error) {
+// NewMembership reads no clock, so the same arguments always build the same
+// body, as a membership signed in the carrier session needs when a join
+// resumes with the same request (see JoinMembershipExpiry). Whether expiresAt
+// lies in the future is the caller's to check.
+func NewMembership(issuer, subject *astral.Identity, requestID *astral.ObjectID, expiresAt astral.Time, actions ...string) (*auth.Contract, error) {
 	switch {
 	case issuer.IsZero() || subject.IsZero():
 		return nil, errors.New("membership: issuer and subject are required")
@@ -66,10 +59,18 @@ func NewMembershipUntil(issuer, subject *astral.Identity, requestID *astral.Obje
 		return nil, errors.New("membership: expiry is required")
 	}
 
+	permits := []*auth.Permit{{Action: astral.String8(MemberAction{}.ObjectType())}}
+	for i, action := range actions {
+		if !slices.Contains(ManagementActions, action) || slices.Contains(actions[:i], action) {
+			return nil, fmt.Errorf("membership: %q is not a management action, or is named twice", action)
+		}
+		permits = append(permits, &auth.Permit{Action: astral.String8(action)})
+	}
+
 	return &auth.Contract{
 		Issuer:    issuer,
 		Subject:   subject,
-		Permits:   []*auth.Permit{{Action: astral.String8(MemberAction{}.ObjectType())}},
+		Permits:   permits,
 		ExpiresAt: expiresAt,
 		RequestID: requestID,
 	}, nil
@@ -98,17 +99,17 @@ func JoinMembershipExpiry(req *JoinRequest, validity time.Duration, issuerExpiry
 	return astral.Time(expires)
 }
 
-// IsMembership reports whether c is a Membership: exactly one permit, for
-// MemberAction, with Delegation 0 and no constraints, as NewMembership builds
-// it. Any other permit makes c no Membership. It checks no signature, expiry
-// or expulsion; a Membership counts only with a valid IssuerSig and
-// SubjectSig.
+// IsMembership reports whether c is a Membership: it carries the member
+// permit. Other permits, such as the power permits, do not matter. It checks
+// no signature, expiry or expulsion; a Membership counts only with a valid
+// IssuerSig and SubjectSig.
 func IsMembership(c *auth.Contract) bool {
-	if c == nil || len(c.Permits) != 1 || c.Permits[0] == nil {
+	if c == nil {
 		return false
 	}
-	p := c.Permits[0]
-	return string(p.Action) == MemberAction{}.ObjectType() && p.Delegation == 0 && noConstraints(p.Constraints)
+	return slices.ContainsFunc(c.Permits, func(p *auth.Permit) bool {
+		return p != nil && string(p.Action) == MemberAction{}.ObjectType()
+	})
 }
 
 func init() { astral.MustAdd(&MemberAction{}) }

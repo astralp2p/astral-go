@@ -3,7 +3,6 @@ package user
 import (
 	"errors"
 	"io"
-	"slices"
 	"testing"
 
 	"github.com/astralp2p/astral-go/api/user"
@@ -19,10 +18,10 @@ type adoptArgs struct {
 	Powers string
 }
 
-// The client sends the node and the powers the op binds, a comma list left out
-// when there are none, and returns the membership the member sends.
+// The client sends the node and the powers string as is, and returns the
+// membership the member sends.
 func TestAdoptSendsNodeAndPowersAndReadsMembership(t *testing.T) {
-	for _, powers := range [][]string{nil, {"manage_user_data"}, {"manage_swarm", "manage_user_data"}} {
+	for _, powers := range []string{"", "manage_swarm", "manage_swarm,manage_user_data"} {
 		node := astral.GenerateIdentity().String()
 		membership := signedMembership(t, astral.GenerateIdentity(), 1)
 
@@ -38,16 +37,15 @@ func TestAdoptSendsNodeAndPowersAndReadsMembership(t *testing.T) {
 
 		got, err := c.Adopt(astral.NewContext(nil), node, powers)
 		if err != nil {
-			t.Fatalf("Adopt(%v): %v", powers, err)
+			t.Fatalf("Adopt(%q): %v", powers, err)
 		}
 
 		args := <-bound
-		parsed, err := user.ParsePowers(args.Powers)
-		if args.Node != node || err != nil || !slices.Equal(parsed, powers) {
-			t.Fatalf("Adopt(%v): op bound node=%q powers=%q (%v); want %q %v", powers, args.Node, args.Powers, err, node, powers)
+		if args.Node != node || args.Powers != powers {
+			t.Fatalf("Adopt(%q): op bound node=%q powers=%q; want %q %q", powers, args.Node, args.Powers, node, powers)
 		}
-		if _, ok := (<-sent)["powers"]; ok != (len(powers) > 0) {
-			t.Fatalf("Adopt(%v): powers argument sent = %v", powers, ok)
+		if sentPowers := (<-sent)["powers"]; sentPowers != powers {
+			t.Fatalf("Adopt(%q): powers argument sent = %q", powers, sentPowers)
 		}
 		if got == nil || !objectID(t, got).IsEqual(objectID(t, membership)) {
 			t.Fatalf("got %v; want the membership the member sent", got)
@@ -67,7 +65,7 @@ func TestAdoptReturnsTheRefusal(t *testing.T) {
 		{"cut", nil, io.ErrUnexpectedEOF},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := clientSending(t, user.OpAdopt, tc.replies...).Adopt(astral.NewContext(nil), "node", nil)
+			got, err := clientSending(t, user.OpAdopt, tc.replies...).Adopt(astral.NewContext(nil), "node", "")
 			if got != nil {
 				t.Fatalf("got %v; want no membership", got)
 			}

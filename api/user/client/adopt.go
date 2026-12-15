@@ -13,12 +13,12 @@ import (
 // The member invites node, which then joins through the member. Mirrors the
 // astrald op OpAdopt.
 //
-// powers are the management powers node is to hold, as in Join.
+// powers is the comma list of management powers node is to hold, as in Join.
 //
 // ctx bounds the wait for the answer. A refusal returns as the error, and a
 // stream that ends before the membership returns io.ErrUnexpectedEOF.
-func (client *Client) Adopt(ctx *astral.Context, node string, powers []string) (signed *auth.SignedContract, err error) {
-	ch, err := client.queryCh(ctx, user.OpAdopt, powersArgs(query.Args{"node": node}, powers))
+func (client *Client) Adopt(ctx *astral.Context, node string, powers string) (signed *auth.SignedContract, err error) {
+	ch, err := client.queryCh(ctx, user.OpAdopt, query.Args{"node": node, "powers": powers})
 	if err != nil {
 		return
 	}
@@ -29,6 +29,6 @@ func (client *Client) Adopt(ctx *astral.Context, node string, powers []string) (
 }
 
 // Adopt calls the operation on the default client.
-func Adopt(ctx *astral.Context, node string, powers []string) (*auth.SignedContract, error) {
+func Adopt(ctx *astral.Context, node string, powers string) (*auth.SignedContract, error) {
 	return Default().Adopt(ctx, node, powers)
 }

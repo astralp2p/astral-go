@@ -1,12 +1,9 @@
 package user
 
 import (
-	"strings"
-
 	"github.com/astralp2p/astral-go/astral"
 	"github.com/astralp2p/astral-go/astral/channel"
 	"github.com/astralp2p/astral-go/lib/astrald"
-	"github.com/astralp2p/astral-go/lib/query"
 )
 
 // Client sends user queries to one target. Every call stops waiting for the
@@ -39,15 +36,6 @@ func Default() *Client {
 
 func (client *Client) queryCh(ctx *astral.Context, method string, args any, cfg ...channel.ConfigFunc) (*channel.Channel, error) {
 	return client.astral.WithTarget(client.targetID).QueryChannel(ctx, method, args, cfg...)
-}
-
-// powersArgs adds the "powers" argument to args: powers as a comma list, left
-// out when there are none.
-func powersArgs(args query.Args, powers []string) query.Args {
-	if len(powers) > 0 {
-		args["powers"] = strings.Join(powers, ",")
-	}
-	return args
 }
 
 // ctxErr prefers the end of ctx over what the read that ctx cut short

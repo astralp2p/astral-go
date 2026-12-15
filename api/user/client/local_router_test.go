@@ -38,7 +38,7 @@ func sentArgs(q *routing.IncomingQuery) map[string]string {
 // its signatures, so two memberships differ.
 func signedMembership(t *testing.T, issuer *astral.Identity, n byte) *auth.SignedContract {
 	t.Helper()
-	contract, err := user.NewMembershipUntil(issuer, astral.GenerateIdentity(), nil, astral.Time(time.Unix(1800000000, 0)))
+	contract, err := user.NewMembership(issuer, astral.GenerateIdentity(), nil, astral.Time(time.Unix(1800000000, 0)))
 	if err != nil {
 		t.Fatal(err)
 	}

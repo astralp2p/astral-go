@@ -113,16 +113,16 @@ func (r *SignedContractRequest) Signature() *crypto.Signature { return r.FiledBy
 // IsNil guards against both a nil receiver and an embedded nil body.
 func (r *SignedContractRequest) IsNil() bool { return r == nil || r.ContractRequest == nil }
 
-// JoinRequest asks the user to admit Joiner to the swarm, with the management
-// contracts for Powers. Carrier, the member the joiner reached, files it and
-// signs it as its only signer; the joiner consents by signing its membership
-// as subject. The membership that answers it names the entry ID of the
-// SignedJoinRequest as RequestID and expires at JoinMembershipExpiry.
+// JoinRequest asks the user to admit Joiner to the swarm, with Powers.
+// Carrier, the member the joiner reached, files it and signs it as its only
+// signer; the joiner consents by signing its membership as subject. The
+// membership that answers it names the entry ID of the SignedJoinRequest as
+// RequestID and expires at JoinMembershipExpiry.
 //
-// Powers lists the management powers requested, by word (see PowerAction):
-// "manage_swarm", "manage_user_data", none twice. It is empty for a Membership
-// alone. The user key answers with one management contract per power, which
-// expires no later than the membership (see NewManagementContract).
+// Powers is the canonical comma list of the powers requested, by word (see
+// ParsePowers): sorted, none twice, e.g. "manage_swarm,manage_user_data". It
+// is empty for a Membership alone. The membership that answers carries one
+// permit per power (see NewMembership).
 //
 // why: the carrier files the request before the joiner has signed anything,
 // and the joiner's signature on its membership is its consent, so a joiner's
@@ -130,7 +130,7 @@ func (r *SignedContractRequest) IsNil() bool { return r == nil || r.ContractRequ
 type JoinRequest struct {
 	Joiner  *astral.Identity
 	Carrier *astral.Identity // any member
-	Powers  []astral.String8
+	Powers  astral.String8
 	FiledAt astral.Time
 	Timeout astral.Time // at most FiledAt + RequestTimeout
 }
@@ -138,20 +138,17 @@ type JoinRequest struct {
 var _ crypto.SignableTextObject = &JoinRequest{}
 
 // NewJoinRequest returns a request filed now, with the default Timeout, that
-// asks for powers (see ParsePowers). It does not validate them: the answerer
-// checks ValidPowers.
-func NewJoinRequest(joiner, carrier *astral.Identity, powers []string) *JoinRequest {
+// asks for powers, a comma list (see ParsePowers). It does not validate it:
+// the answerer checks ValidPowers.
+func NewJoinRequest(joiner, carrier *astral.Identity, powers string) *JoinRequest {
 	now := astral.Now()
-	r := &JoinRequest{
+	return &JoinRequest{
 		Joiner:  joiner,
 		Carrier: carrier,
+		Powers:  astral.String8(powers),
 		FiledAt: now,
 		Timeout: RequestDeadline(now),
 	}
-	for _, p := range powers {
-		r.Powers = append(r.Powers, astral.String8(p))
-	}
-	return r
 }
 
 func (JoinRequest) ObjectType() string { return "mod.user.join_request" }
@@ -175,19 +172,19 @@ func (r *JoinRequest) SignableText() string {
 	switch {
 	case !r.ValidPowers():
 		with = " with invalid powers"
-	case len(r.Powers) > 0:
-		words := make([]string, len(r.Powers))
-		for i, p := range r.Powers {
-			words[i] = string(p)
-		}
-		with = " with " + strings.Join(words, ",")
+	case r.Powers != "":
+		with = " with " + string(r.Powers)
 	}
 	return fmt.Sprintf("%s carries %s to join%s until %s",
 		r.Carrier.String(), r.Joiner.String(), with, signableTime(r.Timeout))
 }
 
-// ValidPowers reports whether Powers holds only power words, none twice.
-func (r *JoinRequest) ValidPowers() bool { return checkPowers(r.Powers) == nil }
+// ValidPowers reports whether Powers parses and is its own canonical form
+// (see ParsePowers): sorted, none twice.
+func (r *JoinRequest) ValidPowers() bool {
+	words, err := ParsePowers(string(r.Powers))
+	return err == nil && strings.Join(words, ",") == string(r.Powers)
+}
 
 // Signer returns the identity whose signature the request carries: the carrier.
 func (r *JoinRequest) Signer() *astral.Identity { return r.Carrier }

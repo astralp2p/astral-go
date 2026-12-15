@@ -3,7 +3,6 @@ package user
 import (
 	"errors"
 	"io"
-	"slices"
 	"testing"
 
 	"github.com/astralp2p/astral-go/api/user"
@@ -19,10 +18,10 @@ type joinArgs struct {
 	Powers string
 }
 
-// The client sends the carrier and the powers the op binds, a comma list left
-// out when there are none, and returns the membership the target sends.
+// The client sends the carrier and the powers string as is, and returns the
+// membership the target sends.
 func TestJoinClientSendsNodeAndPowers(t *testing.T) {
-	for _, powers := range [][]string{nil, {"manage_swarm"}, {"manage_swarm", "manage_user_data"}} {
+	for _, powers := range []string{"", "manage_swarm", "manage_swarm,manage_user_data"} {
 		carrier := astral.GenerateIdentity().String()
 		membership := signedMembership(t, astral.GenerateIdentity(), 1)
 
@@ -38,16 +37,15 @@ func TestJoinClientSendsNodeAndPowers(t *testing.T) {
 
 		got, err := c.Join(astral.NewContext(nil), carrier, powers)
 		if err != nil {
-			t.Fatalf("Join(%v): %v", powers, err)
+			t.Fatalf("Join(%q): %v", powers, err)
 		}
 
 		args := <-bound
-		parsed, err := user.ParsePowers(args.Powers)
-		if args.Node != carrier || err != nil || !slices.Equal(parsed, powers) {
-			t.Fatalf("Join(%v): op bound node=%q powers=%q (%v); want %q %v", powers, args.Node, args.Powers, err, carrier, powers)
+		if args.Node != carrier || args.Powers != powers {
+			t.Fatalf("Join(%q): op bound node=%q powers=%q; want %q %q", powers, args.Node, args.Powers, carrier, powers)
 		}
-		if _, ok := (<-sent)["powers"]; ok != (len(powers) > 0) {
-			t.Fatalf("Join(%v): powers argument sent = %v", powers, ok)
+		if sentPowers := (<-sent)["powers"]; sentPowers != powers {
+			t.Fatalf("Join(%q): powers argument sent = %q", powers, sentPowers)
 		}
 		if got == nil || !objectID(t, got).IsEqual(objectID(t, membership)) {
 			t.Fatalf("got %v; want the membership the target sent", got)
@@ -67,7 +65,7 @@ func TestJoinClientEnds(t *testing.T) {
 		{"cut", nil, io.ErrUnexpectedEOF},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := clientSending(t, user.OpJoin, tc.replies...).Join(astral.NewContext(nil), "carrier", nil)
+			got, err := clientSending(t, user.OpJoin, tc.replies...).Join(astral.NewContext(nil), "carrier", "")
 			if got != nil {
 				t.Fatalf("got %v; want no membership", got)
 			}
