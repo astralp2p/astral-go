@@ -13,9 +13,9 @@ import (
 
 // A management contract gives a swarm member one power beyond membership: it
 // carries one management permit. Like a Membership, it has no wire type of
-// its own: SwarmState stores it as an auth.SignedContract. By convention only
-// the user key issues one, with Delegation 0 (NewManagementContract does);
-// nothing enforces that shape.
+// its own: SwarmState stores it as an auth.SignedContract. The user key issues
+// one, with Delegation 0 by convention (NewManagementContract does); nothing
+// enforces that shape.
 //
 // The two powers are independent: a ManageSwarmAction holder does not hold
 // ManageUserDataAction. Under the former tiers a privileged node also held
@@ -68,7 +68,7 @@ var ManagementActions = []string{
 // or subject, a zero expiry and an action not in ManagementActions. It reads
 // no clock, so the same arguments always build the same body. That expiresAt
 // lies in the future and no later than the subject's Membership is the
-// caller's and SwarmState admission's to check.
+// caller's to check.
 func NewManagementContract(issuer, subject *astral.Identity, action string, expiresAt astral.Time) (*auth.Contract, error) {
 	switch {
 	case issuer.IsZero() || subject.IsZero():
