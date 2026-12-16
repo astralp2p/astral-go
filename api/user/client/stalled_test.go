@@ -73,7 +73,7 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 		"SwarmRequests": func(ctx *astral.Context) error {
 			return c.SwarmRequests(ctx, func(*astral.ObjectID, user.RequestStatus, astral.Object) {})
 		},
-		"AnswerRequest": func(ctx *astral.Context) error { _, err := c.AnswerRequest(ctx, object, true); return err },
+		"AnswerRequest": func(ctx *astral.Context) error { _, err := c.AnswerRequest(ctx, object, true, ""); return err },
 		"FileExpelRequest": func(ctx *astral.Context) error {
 			return c.FileExpelRequest(ctx, node, func(astral.Object) error { return nil })
 		},

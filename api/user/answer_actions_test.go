@@ -18,6 +18,7 @@ func answerActions() []auth.ActionObject {
 		&ApproveContractRequestAction{Action: auth.NewAction(actor), RequestID: req},
 		&ApproveJoinAction{Action: auth.NewAction(actor), RequestID: req},
 		&ApproveExpelAction{Action: auth.NewAction(actor), RequestID: req},
+		&AnswerRequestAction{Action: auth.NewAction(actor)},
 	}
 }
 
@@ -29,6 +30,7 @@ func TestAnswerActionObjectTypes(t *testing.T) {
 		"mod.user.approve_contract_request_action",
 		"mod.user.approve_join_action",
 		"mod.user.approve_expel_action",
+		"mod.user.answer_request_action",
 	}
 	actions := answerActions()
 	for i, action := range actions {
