@@ -12,8 +12,7 @@ A node hosts a mailbox under a contract it issues to the mailbox identity:
 * Permit: `mod.messaging.host_mailbox_action`, Delegation 0, no constraints.
 
 The mailbox's host is that contract's Issuer. No handler answers the action; a
-node reads the contract to find the host. A permit carrying any constraint is
-refused. `messaging.create_mailbox` provisions the hosting contract beside the
+node reads the contract to find the host. `messaging.create_mailbox` provisions the hosting contract beside the
 identity's hosted_app contract (`mod.apphost.hosted_app_action`).
 `messaging.delete_mailbox` removes the mailbox on the node alone; the contract
 stays valid until it expires.
