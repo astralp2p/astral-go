@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/astralp2p/astral-go/api/auth"
+	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
 	"github.com/astralp2p/astral-go/lib/astrald"
 	"github.com/astralp2p/astral-go/lib/routing"
@@ -39,14 +40,14 @@ func clientForOp(t *testing.T, name string, handler any) *Client {
 }
 
 // The client sends the follow flag the op binds. Without follow the stream
-// ends at the snapshot's eos; with follow a nil marks that eos and the live IDs
+// ends at the snapshot's eos; with follow a nil marks that eos and the live refs
 // come after it.
 func TestFollowClientSendsFollowFlag(t *testing.T) {
-	snapshot := []*astral.ObjectID{
-		objectID(t, astral.NewString8("entry a")),
-		objectID(t, astral.NewString8("entry b")),
+	snapshot := []*user.SwarmStateRef{
+		refOf(t, astral.NewString8("entry a")),
+		refOf(t, astral.NewString8("entry b")),
 	}
-	added := objectID(t, astral.NewString8("entry c"))
+	added := refOf(t, astral.NewString8("entry c"))
 
 	for _, follow := range []bool{false, true} {
 		t.Run(fmt.Sprint("follow=", follow), func(t *testing.T) {
@@ -69,10 +70,10 @@ func TestFollowClientSendsFollowFlag(t *testing.T) {
 				return nil
 			})
 
-			ids, errPtr := c.FollowSwarmState(astral.NewContext(nil), follow)
-			var got []*astral.ObjectID
-			for id := range ids {
-				got = append(got, id)
+			refs, errPtr := c.FollowSwarmState(astral.NewContext(nil), follow)
+			var got []*user.SwarmStateRef
+			for ref := range refs {
+				got = append(got, ref)
 			}
 			if *errPtr != nil {
 				t.Fatalf("FollowSwarmState: %v", *errPtr)
@@ -86,28 +87,46 @@ func TestFollowClientSendsFollowFlag(t *testing.T) {
 			if follow {
 				want = append(append(want[:len(want):len(want)], nil), added)
 			}
-			checkIDs(t, got, want)
+			checkRefs(t, got, want)
 		})
 	}
 }
 
-// checkIDs fails t unless got holds want in order, with a nil where want has
+// refOf returns the ref of the entry o.
+func refOf(t *testing.T, o astral.Object) *user.SwarmStateRef {
+	t.Helper()
+	return &user.SwarmStateRef{ID: objectID(t, o), Kind: astral.String8(o.ObjectType())}
+}
+
+// checkRefs fails t unless got holds want in order, with a nil where want has
 // one.
-func checkIDs(t *testing.T, got, want []*astral.ObjectID) {
+func checkRefs(t *testing.T, got, want []*user.SwarmStateRef) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Fatalf("got %v; want %v", got, want)
 	}
 	for i := range want {
-		if (got[i] == nil) != (want[i] == nil) || (want[i] != nil && !got[i].IsEqual(want[i])) {
-			t.Fatalf("ID %d: got %v; want %v", i, got[i], want[i])
+		if (got[i] == nil) != (want[i] == nil) {
+			t.Fatalf("ref %d: got %v; want %v", i, got[i], want[i])
+		}
+		if want[i] != nil && (!got[i].ID.IsEqual(want[i].ID) || got[i].Kind != want[i].Kind) {
+			t.Fatalf("ref %d: got %v; want %v", i, got[i], want[i])
 		}
 	}
 }
 
+// The ref names the entry's file in the sending node's VFS.
+func TestSwarmStateRefPath(t *testing.T) {
+	ref := refOf(t, astral.NewString8("entry a"))
+	want := "/swarmstate/" + string(ref.Kind) + "/" + ref.ID.String()
+	if ref.Path() != want {
+		t.Fatalf("Path() = %q; want %q", ref.Path(), want)
+	}
+}
+
 // followFrom follows a target that sends replies and then closes the stream,
-// and returns the IDs the caller got and the error the call set.
-func followFrom(t *testing.T, follow bool, replies ...astral.Object) ([]*astral.ObjectID, error) {
+// and returns the refs the caller got and the error the call set.
+func followFrom(t *testing.T, follow bool, replies ...astral.Object) ([]*user.SwarmStateRef, error) {
 	t.Helper()
 	c := clientForOp(t, "user.follow_swarm_state", func(_ *astral.Context, q *routing.IncomingQuery, _ followArgs) error {
 		ch := q.Accept()
@@ -120,46 +139,46 @@ func followFrom(t *testing.T, follow bool, replies ...astral.Object) ([]*astral.
 		return nil
 	})
 
-	ids, errPtr := c.FollowSwarmState(astral.NewContext(nil), follow)
-	var got []*astral.ObjectID
-	for id := range ids {
-		got = append(got, id)
+	refs, errPtr := c.FollowSwarmState(astral.NewContext(nil), follow)
+	var got []*user.SwarmStateRef
+	for ref := range refs {
+		got = append(got, ref)
 	}
 	return got, *errPtr
 }
 
 // A target that closes the stream before the eos that ends it cuts the
-// stream: the caller gets the IDs sent so far, then io.ErrUnexpectedEOF, so
+// stream: the caller gets the refs sent so far, then io.ErrUnexpectedEOF, so
 // it does not take a cut snapshot for a whole one. With follow, a stream cut
 // after the snapshot's eos is cut too.
 func TestFollowClientReportsACutStream(t *testing.T) {
-	id := objectID(t, astral.NewString8("entry a"))
+	ref := refOf(t, astral.NewString8("entry a"))
 
 	for _, tc := range []struct {
 		follow  bool
 		replies []astral.Object
-		want    []*astral.ObjectID
+		want    []*user.SwarmStateRef
 	}{
-		{follow: false, replies: []astral.Object{id}, want: []*astral.ObjectID{id}},
-		{follow: true, replies: []astral.Object{id, &astral.EOS{}}, want: []*astral.ObjectID{id, nil}},
+		{follow: false, replies: []astral.Object{ref}, want: []*user.SwarmStateRef{ref}},
+		{follow: true, replies: []astral.Object{ref, &astral.EOS{}}, want: []*user.SwarmStateRef{ref, nil}},
 	} {
 		t.Run(fmt.Sprint("follow=", tc.follow), func(t *testing.T) {
 			got, err := followFrom(t, tc.follow, tc.replies...)
 			if !errors.Is(err, io.ErrUnexpectedEOF) {
 				t.Fatalf("err = %v; want %v", err, io.ErrUnexpectedEOF)
 			}
-			checkIDs(t, got, tc.want)
+			checkRefs(t, got, tc.want)
 		})
 	}
 }
 
-// A refusal reaches the caller as the call's error, with no IDs.
+// A refusal reaches the caller as the call's error, with no refs.
 func TestFollowClientReturnsTheRefusal(t *testing.T) {
 	got, err := followFrom(t, true, auth.ErrNotPermitted)
 	if err == nil || err.Error() != auth.ErrNotPermitted.Error() {
 		t.Fatalf("err = %v; want %q", err, auth.ErrNotPermitted)
 	}
-	checkIDs(t, got, nil)
+	checkRefs(t, got, nil)
 }
 
 // A query that fails yields a channel that is already closed, so a caller
@@ -170,11 +189,11 @@ func TestFollowClientClosesTheChannelWhenTheQueryFails(t *testing.T) {
 		return q.Reject()
 	})
 
-	ids, errPtr := c.FollowSwarmState(astral.NewContext(nil), true)
+	refs, errPtr := c.FollowSwarmState(astral.NewContext(nil), true)
 	select {
-	case id, ok := <-ids:
+	case ref, ok := <-refs:
 		if ok {
-			t.Fatalf("got ID %v; want a closed channel", id)
+			t.Fatalf("got ref %v; want a closed channel", ref)
 		}
 	default:
 		t.Fatal("channel is open; want it closed when the call returns")
