@@ -101,6 +101,9 @@ func TestAppRequestSignableTextWorstCase(t *testing.T) {
 		Subject: worstIdentity(),
 		Intent:  astral.String8(strings.Repeat("~", MaxAppIntent)),
 	}
+	if text := r.SignableText(); len(text) != 211 {
+		t.Errorf("text of %d bytes; want 211: %q", len(text), text)
+	}
 	line := signableLine(t, r, r.SignableText())
 	if len(line) > 240 {
 		t.Errorf("%d bytes, over 240: %q", len(line), line)

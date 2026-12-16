@@ -57,7 +57,7 @@ func (r *AppRequest) SignableHash() []byte { return signableHash(r) }
 // SignableText: <filed by> asks for <intent> for <subject>
 //
 // An Intent that ValidBody refuses shows as "invalid", so the line stays
-// printable ASCII of at most 212 bytes.
+// printable ASCII of at most 211 bytes.
 func (r *AppRequest) SignableText() string {
 	intent := "invalid"
 	if r.validIntent() {
