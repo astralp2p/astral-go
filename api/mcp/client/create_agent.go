@@ -8,8 +8,8 @@ import (
 )
 
 // CreateAgent mints a new agent: a messaging participant — a fresh identity
-// with a signed relay contract, a signed contract letting the node host its
-// mailbox, an optional alias and an access token — and the agent record that
+// with the node's signed hosted_app contract, its signed mailbox hosting
+// contract, an optional alias and an access token — and the agent record that
 // keeps the token. The agent presents that token to the MCP endpoint, which
 // admits any valid apphost access token. The returned Agent carries it, and it
 // is the only response that does — ListAgents is the sole way to recover it

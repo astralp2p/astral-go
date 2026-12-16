@@ -7,29 +7,15 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// HostMailboxAction requests permission for Actor to host the mailbox of
-// MailboxID. The actor is the hosting node. MailboxID is the identity the
-// mailbox belongs to. A node asks it before it serves that mailbox.
+// HostMailboxAction is the permit of a mailbox hosting contract: Issuer the
+// hosting node, Subject the mailbox identity, Delegation 0, no constraints,
+// and no other permit. The mailbox's host is the contract's Issuer.
 //
-// The mailbox identity holds the action itself. The root rule, where every
-// chain for this action ends, allows it exactly when MailboxID is nonzero and
-// equals the actor. A node holds it only under a contract the mailbox identity
-// signs: Issuer MailboxID, Subject the node, and a permit for this action with
-// Delegation 0. Auth resolves the node's request by re-entering as the issuer
-// of each contract the node is subject to, so the root rule allows the request
-// only when that issuer is MailboxID. A contract from another identity, or one
-// the node issues to itself, does not authorize it. Delegation 0 keeps the node
-// from handing the hosting on.
-//
-// The action asks only whether the node may host the mailbox. It names no
-// correspondent and no operation. Whom the owner writes to and takes mail from
-// is SendAction and ReceiveAction; a grant of either is not a grant of this, and
-// a grant of this is not a grant of either. A relay permit
-// (mod.nodes.relay_for_action) does not grant hosting, and a hosting permit does
-// not grant relaying.
+// No handler answers the action, so the walk of authority never allows it: a
+// node reads the contract to find who hosts a mailbox. The contract grants no
+// mail admission (SendAction, ReceiveAction) and no relaying.
 type HostMailboxAction struct {
 	auth.Action
-	MailboxID *astral.Identity
 }
 
 func (HostMailboxAction) ObjectType() string { return "mod.messaging.host_mailbox_action" }
@@ -42,11 +28,7 @@ func (a *HostMailboxAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-// ApplyConstraints refuses a permit that carries any constraint, as SendAction
-// does. The hosting permit carries none: the root rule binds MailboxID to the
-// contract's issuer, so no constraint names the mailbox. Every constraint is
-// therefore unknown to this action, and an unknown or malformed constraint is
-// refused rather than ignored.
+// ApplyConstraints refuses a permit that carries any constraint.
 func (a HostMailboxAction) ApplyConstraints(cs *astral.Bundle) bool {
 	return cs == nil || len(cs.Objects()) == 0
 }
