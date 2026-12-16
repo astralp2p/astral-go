@@ -16,10 +16,14 @@ import (
 // protects nothing: a caller that can list siblings and read the bans
 // already holds what guarding the contract metadata alone would keep from it.
 //
+// EntryID narrows the read to one SwarmState entry, as auth.SeeObjectsAction
+// carries ObjectID. Nil asks for the whole swarm.
+//
 // It replaces InfoAction, which named user.info and nothing else while the five
 // reads beside it authorized nothing at all.
 type SeeSwarmAction struct {
 	auth.Action
+	EntryID *astral.ObjectID // nil: the whole swarm; set: one entry
 }
 
 func (SeeSwarmAction) ObjectType() string { return "mod.user.see_swarm_action" }
