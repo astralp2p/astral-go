@@ -40,11 +40,18 @@ type (
 	}
 )
 
+// AnswerRequestAction is the right to call user.answer_request on a node. Actor
+// is the caller. The node decides who holds it: the node, the swarm user, the
+// appointed manager, and only for local queries.
+type AnswerRequestAction struct{ auth.Action }
+
 func (ApproveContractRequestAction) ObjectType() string {
 	return "mod.user.approve_contract_request_action"
 }
 func (ApproveJoinAction) ObjectType() string  { return "mod.user.approve_join_action" }
 func (ApproveExpelAction) ObjectType() string { return "mod.user.approve_expel_action" }
+
+func (AnswerRequestAction) ObjectType() string { return "mod.user.answer_request_action" }
 
 func (a ApproveContractRequestAction) WriteTo(w io.Writer) (int64, error) {
 	return astral.Objectify(&a).WriteTo(w)
@@ -72,8 +79,17 @@ func (a *ApproveExpelAction) ReadFrom(r io.Reader) (int64, error) {
 }
 func (a ApproveExpelAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
 
+func (a AnswerRequestAction) WriteTo(w io.Writer) (int64, error) {
+	return astral.Objectify(&a).WriteTo(w)
+}
+func (a *AnswerRequestAction) ReadFrom(r io.Reader) (int64, error) {
+	return astral.Objectify(a).ReadFrom(r)
+}
+func (a AnswerRequestAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
+
 func init() {
 	astral.MustAdd(
 		&ApproveContractRequestAction{}, &ApproveJoinAction{}, &ApproveExpelAction{},
+		&AnswerRequestAction{},
 	)
 }

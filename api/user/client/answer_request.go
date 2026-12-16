@@ -13,17 +13,25 @@ import (
 // *user.SignedDecline. An answer of a type this process has no blueprint for
 // arrives as an *astral.UnparsedObject. id must not be nil.
 //
+// as names who signs the answer: "node", "user", or "" for the target's
+// default, the node. It is sent only when not empty.
+//
 // The target refuses an answer that the caller or the target has no power to
 // give, and an id that names no request it may answer; the call returns the
 // refusal. A hardware user key signs only after a press on the device, so ctx
 // bounds that wait.
-func (client *Client) AnswerRequest(ctx *astral.Context, id *astral.ObjectID, approve bool) (answer astral.Object, err error) {
+func (client *Client) AnswerRequest(ctx *astral.Context, id *astral.ObjectID, approve bool, as string) (answer astral.Object, err error) {
 	word := "decline"
 	if approve {
 		word = "approve"
 	}
 
-	ch, err := client.queryCh(ctx, user.OpAnswerRequest, query.Args{"id": id, "answer": word}, channel.AllowUnparsed(true))
+	args := query.Args{"id": id, "answer": word}
+	if as != "" {
+		args["as"] = as
+	}
+
+	ch, err := client.queryCh(ctx, user.OpAnswerRequest, args, channel.AllowUnparsed(true))
 	if err != nil {
 		return nil, err
 	}
@@ -34,6 +42,6 @@ func (client *Client) AnswerRequest(ctx *astral.Context, id *astral.ObjectID, ap
 }
 
 // AnswerRequest calls the operation on the default client.
-func AnswerRequest(ctx *astral.Context, id *astral.ObjectID, approve bool) (astral.Object, error) {
-	return Default().AnswerRequest(ctx, id, approve)
+func AnswerRequest(ctx *astral.Context, id *astral.ObjectID, approve bool, as string) (astral.Object, error) {
+	return Default().AnswerRequest(ctx, id, approve, as)
 }

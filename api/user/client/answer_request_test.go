@@ -13,19 +13,24 @@ import (
 )
 
 // answerArgs mirrors the arguments control-plane sends user.answer_request:
-// the entry ID and the word approve or decline.
+// the entry ID, the word approve or decline, and who signs.
 type answerArgs struct {
 	ID     *astral.ObjectID `query:"required"`
 	Answer string           `query:"required"`
+	As     string
 }
 
-// The client names the request by its entry ID and the answer by its word,
-// and returns the signed answer the target sends.
+// The client names the request by its entry ID, the answer by its word and,
+// when given, the signer, and returns the signed answer the target sends.
 func TestAnswerRequestClientArgs(t *testing.T) {
 	request := objectID(t, joinRequest())
 
-	for _, approve := range []bool{true, false} {
-		t.Run(fmt.Sprint("approve=", approve), func(t *testing.T) {
+	for _, tc := range []struct {
+		approve bool
+		as      string
+	}{{true, ""}, {false, ""}, {true, "user"}, {false, "user"}} {
+		approve, as := tc.approve, tc.as
+		t.Run(fmt.Sprintf("approve=%v/as=%q", approve, as), func(t *testing.T) {
 			bound := make(chan answerArgs, 1)
 			c := clientForOp(t, user.OpAnswerRequest, func(_ *astral.Context, q *routing.IncomingQuery, args answerArgs) error {
 				bound <- args
@@ -37,15 +42,15 @@ func TestAnswerRequestClientArgs(t *testing.T) {
 				return ch.Send(&user.SignedDecline{Decline: user.NewDecline(astral.GenerateIdentity(), args.ID)})
 			})
 
-			answer, err := c.AnswerRequest(astral.NewContext(nil), request, approve)
+			answer, err := c.AnswerRequest(astral.NewContext(nil), request, approve, as)
 			if err != nil {
 				t.Fatalf("AnswerRequest: %v", err)
 			}
 
 			args := <-bound
 			want := map[bool]string{true: "approve", false: "decline"}[approve]
-			if !args.ID.IsEqual(request) || args.Answer != want {
-				t.Fatalf("op bound id=%v answer=%q; want %v %q", args.ID, args.Answer, request, want)
+			if !args.ID.IsEqual(request) || args.Answer != want || args.As != as {
+				t.Fatalf("op bound id=%v answer=%q as=%q; want %v %q %q", args.ID, args.Answer, args.As, request, want, as)
 			}
 			switch a := answer.(type) {
 			case *user.SignedApproval:
@@ -68,12 +73,12 @@ func TestAnswerRequestClientArgs(t *testing.T) {
 func TestAnswerRequestClientReturnsTheRefusal(t *testing.T) {
 	request := objectID(t, joinRequest())
 
-	_, err := clientSending(t, user.OpAnswerRequest, auth.ErrNotPermitted).AnswerRequest(astral.NewContext(nil), request, true)
+	_, err := clientSending(t, user.OpAnswerRequest, auth.ErrNotPermitted).AnswerRequest(astral.NewContext(nil), request, true, "")
 	if err == nil || err.Error() != auth.ErrNotPermitted.Error() {
 		t.Fatalf("err = %v; want %q", err, auth.ErrNotPermitted)
 	}
 
-	answer, err := clientSending(t, user.OpAnswerRequest).AnswerRequest(astral.NewContext(nil), request, false)
+	answer, err := clientSending(t, user.OpAnswerRequest).AnswerRequest(astral.NewContext(nil), request, false, "")
 	if answer != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("got %v, %v; want nil, %v", answer, err, io.ErrUnexpectedEOF)
 	}
