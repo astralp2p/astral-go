@@ -128,7 +128,7 @@ func TestActionsRoundTrip(t *testing.T) {
 	actor := astral.GenerateIdentity()
 
 	var buf bytes.Buffer
-	in := &ReadAction{Action: auth.NewAction(actor), VFSID: vfsID}
+	in := &ReadAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/swarmstate/k/id"}
 	if _, err := in.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}
@@ -136,8 +136,21 @@ func TestActionsRoundTrip(t *testing.T) {
 	if _, err := out.ReadFrom(&buf); err != nil {
 		t.Fatal(err)
 	}
-	if !out.VFSID.IsEqual(vfsID) || !out.ActorID.IsEqual(actor) || out.Nonce != in.Nonce {
+	if !out.VFSID.IsEqual(vfsID) || !out.ActorID.IsEqual(actor) || out.Nonce != in.Nonce || out.Path != in.Path {
 		t.Fatalf("round trip changed the action: %+v", out)
+	}
+
+	buf.Reset()
+	inW := &WriteAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/a/b"}
+	if _, err := inW.WriteTo(&buf); err != nil {
+		t.Fatal(err)
+	}
+	var outW WriteAction
+	if _, err := outW.ReadFrom(&buf); err != nil {
+		t.Fatal(err)
+	}
+	if !outW.VFSID.IsEqual(vfsID) || outW.Path != inW.Path {
+		t.Fatalf("round trip changed the action: %+v", outW)
 	}
 }
 
