@@ -3,6 +3,7 @@ package user
 import (
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/astralp2p/astral-go/api/auth"
@@ -30,7 +31,8 @@ func ValidRequestTimeout(filedAt, timeout astral.Time) bool {
 func signableTime(t astral.Time) string { return t.Time().Format("2006-01-02 15:04:05") }
 
 // ContractRequest asks for permits for Identity, e.g. an app FiledBy hosts.
-// FiledBy signs it. A Privileged node answers it with an Approval or a Decline.
+// FiledBy signs it. A ManageSwarmAction holder answers it with an Approval or
+// a Decline.
 type ContractRequest struct {
 	FiledBy  *astral.Identity
 	Identity *astral.Identity
@@ -111,11 +113,16 @@ func (r *SignedContractRequest) Signature() *crypto.Signature { return r.FiledBy
 // IsNil guards against both a nil receiver and an embedded nil body.
 func (r *SignedContractRequest) IsNil() bool { return r == nil || r.ContractRequest == nil }
 
-// JoinRequest asks the user to admit Joiner to the swarm at Tier. Carrier, the
-// member the joiner reached, files it and signs it as its only signer; the
-// joiner consents by signing its membership as subject. The membership that
-// answers it names the entry ID of the SignedJoinRequest as RequestID and
-// expires at JoinMembershipExpiry.
+// JoinRequest asks the user to admit Joiner to the swarm, with Powers.
+// Carrier, the member the joiner reached, files it and signs it as its only
+// signer; the joiner consents by signing its membership as subject. The
+// membership that answers it names the entry ID of the SignedJoinRequest as
+// RequestID and expires at JoinMembershipExpiry.
+//
+// Powers is the canonical comma list of the powers requested, by word (see
+// ParsePowers): sorted, none twice, e.g. "manage_swarm,manage_user_data". It
+// is empty for a Membership alone. The membership that answers carries one
+// permit per power (see NewMembership).
 //
 // why: the carrier files the request before the joiner has signed anything,
 // and the joiner's signature on its membership is its consent, so a joiner's
@@ -123,20 +130,22 @@ func (r *SignedContractRequest) IsNil() bool { return r == nil || r.ContractRequ
 type JoinRequest struct {
 	Joiner  *astral.Identity
 	Carrier *astral.Identity // any member
-	Tier    Tier
+	Powers  astral.String8
 	FiledAt astral.Time
 	Timeout astral.Time // at most FiledAt + RequestTimeout
 }
 
 var _ crypto.SignableTextObject = &JoinRequest{}
 
-// NewJoinRequest returns a request filed now, with the default Timeout.
-func NewJoinRequest(joiner, carrier *astral.Identity, tier Tier) *JoinRequest {
+// NewJoinRequest returns a request filed now, with the default Timeout, that
+// asks for powers, a comma list (see ParsePowers). It does not validate it:
+// the answerer checks ValidPowers.
+func NewJoinRequest(joiner, carrier *astral.Identity, powers string) *JoinRequest {
 	now := astral.Now()
 	return &JoinRequest{
 		Joiner:  joiner,
 		Carrier: carrier,
-		Tier:    tier,
+		Powers:  astral.String8(powers),
 		FiledAt: now,
 		Timeout: RequestDeadline(now),
 	}
@@ -154,19 +163,27 @@ func (r *JoinRequest) UnmarshalJSON(b []byte) error { return astral.Objectify(r)
 
 func (r *JoinRequest) SignableHash() []byte { return signableHash(r) }
 
-// SignableText: <carrier> carries <joiner> to join as <tier> until <timeout>,
-// at most 196 bytes. A Tier outside Tiers shows as "invalid", so a long
+// SignableText: <carrier> carries <joiner> to join [with <powers>] until
+// <timeout>, at most 210 bytes. <powers> lists the power words, comma
+// separated; Powers that are not valid show as "invalid powers", so a long
 // String8 cannot push the text past what a Coldcard signs.
 func (r *JoinRequest) SignableText() string {
-	return fmt.Sprintf("%s carries %s to join as %s until %s",
-		r.Carrier.String(), r.Joiner.String(), signableTier(r.Tier), signableTime(r.Timeout))
+	with := ""
+	switch {
+	case !r.ValidPowers():
+		with = " with invalid powers"
+	case r.Powers != "":
+		with = " with " + string(r.Powers)
+	}
+	return fmt.Sprintf("%s carries %s to join%s until %s",
+		r.Carrier.String(), r.Joiner.String(), with, signableTime(r.Timeout))
 }
 
-func signableTier(t Tier) string {
-	if !t.IsValid() {
-		return "invalid"
-	}
-	return string(t)
+// ValidPowers reports whether Powers parses and is its own canonical form
+// (see ParsePowers): sorted, none twice.
+func (r *JoinRequest) ValidPowers() bool {
+	words, err := ParsePowers(string(r.Powers))
+	return err == nil && strings.Join(words, ",") == string(r.Powers)
 }
 
 // Signer returns the identity whose signature the request carries: the carrier.
@@ -201,8 +218,8 @@ func (r *SignedJoinRequest) Signature() *crypto.Signature { return r.CarrierSig 
 // IsNil guards against both a nil receiver and an embedded nil body.
 func (r *SignedJoinRequest) IsNil() bool { return r == nil || r.JoinRequest == nil }
 
-// ExpelRequest asks for Subject to be expelled. FiledBy, a Trusted or
-// Privileged member, signs it. The user key carries it out with an Expulsion.
+// ExpelRequest asks for Subject to be expelled. FiledBy, a member node, signs
+// it. The user key carries it out with an Expulsion.
 type ExpelRequest struct {
 	FiledBy *astral.Identity
 	Subject *astral.Identity

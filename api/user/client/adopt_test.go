@@ -11,37 +11,45 @@ import (
 )
 
 // adoptArgs mirrors the arguments user.adopt takes: the node to bring in and
-// the tier it joins at. The op binder skips a key it does not declare, so a
-// client that names either anything else leaves it empty.
+// the powers it is to hold, a comma list. The op binder skips a key it does not
+// declare, so a client that names either anything else leaves it empty.
 type adoptArgs struct {
-	Node string `query:"required"`
-	Tier string `query:"required"`
+	Node   string `query:"required"`
+	Powers string
 }
 
-// The client sends the node and the tier the op binds, and returns the
+// The client sends the node and the powers string as is, and returns the
 // membership the member sends.
-func TestAdoptSendsNodeAndTierAndReadsMembership(t *testing.T) {
-	node := astral.GenerateIdentity().String()
-	membership := signedMembership(t, astral.GenerateIdentity(), 1)
+func TestAdoptSendsNodeAndPowersAndReadsMembership(t *testing.T) {
+	for _, powers := range []string{"", "manage_swarm", "manage_swarm,manage_user_data"} {
+		node := astral.GenerateIdentity().String()
+		membership := signedMembership(t, astral.GenerateIdentity(), 1)
 
-	bound := make(chan adoptArgs, 1)
-	c := clientForOp(t, user.OpAdopt, func(_ *astral.Context, q *routing.IncomingQuery, args adoptArgs) error {
-		bound <- args
-		ch := q.Accept()
-		defer ch.Close()
-		return ch.Send(membership)
-	})
+		bound := make(chan adoptArgs, 1)
+		sent := make(chan map[string]string, 1)
+		c := clientForOp(t, user.OpAdopt, func(_ *astral.Context, q *routing.IncomingQuery, args adoptArgs) error {
+			bound <- args
+			sent <- sentArgs(q)
+			ch := q.Accept()
+			defer ch.Close()
+			return ch.Send(membership)
+		})
 
-	got, err := c.Adopt(astral.NewContext(nil), node, user.TierTrusted)
-	if err != nil {
-		t.Fatalf("Adopt: %v", err)
-	}
+		got, err := c.Adopt(astral.NewContext(nil), node, powers)
+		if err != nil {
+			t.Fatalf("Adopt(%q): %v", powers, err)
+		}
 
-	if args := <-bound; args.Node != node || args.Tier != user.TierTrusted.String() {
-		t.Fatalf("op bound node=%q tier=%q; want %q %q", args.Node, args.Tier, node, user.TierTrusted)
-	}
-	if got == nil || !objectID(t, got).IsEqual(objectID(t, membership)) {
-		t.Fatalf("got %v; want the membership the member sent", got)
+		args := <-bound
+		if args.Node != node || args.Powers != powers {
+			t.Fatalf("Adopt(%q): op bound node=%q powers=%q; want %q %q", powers, args.Node, args.Powers, node, powers)
+		}
+		if sentPowers := (<-sent)["powers"]; sentPowers != powers {
+			t.Fatalf("Adopt(%q): powers argument sent = %q", powers, sentPowers)
+		}
+		if got == nil || !objectID(t, got).IsEqual(objectID(t, membership)) {
+			t.Fatalf("got %v; want the membership the member sent", got)
+		}
 	}
 }
 
@@ -57,7 +65,7 @@ func TestAdoptReturnsTheRefusal(t *testing.T) {
 		{"cut", nil, io.ErrUnexpectedEOF},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := clientSending(t, user.OpAdopt, tc.replies...).Adopt(astral.NewContext(nil), "node", user.TierMember)
+			got, err := clientSending(t, user.OpAdopt, tc.replies...).Adopt(astral.NewContext(nil), "node", "")
 			if got != nil {
 				t.Fatalf("got %v; want no membership", got)
 			}

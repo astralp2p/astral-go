@@ -15,7 +15,7 @@ import (
 // The action of the app registration kind is in api/apphost.
 //
 // Only the user adds and expels nodes (2026-12-01), so joins and expels are
-// answers only the user may give; no tier is authorized for them.
+// answers only the user may give; no power permit covers them.
 //
 // The actions evaluate no constraints, so a permit with constraints is refused
 // (see SeeSwarmAction).

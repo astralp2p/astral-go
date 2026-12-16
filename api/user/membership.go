@@ -4,104 +4,73 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"time"
 
 	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// A membership is an auth.Contract that carries exactly one tier permit. There
-// is no separate membership wire type: SwarmState stores it as an
-// auth.SignedContract.
+// A Membership is an auth.Contract that carries the member permit, for
+// MemberAction (see IsMembership), and one permit per power the member holds
+// (see NewMembership). There is no separate membership wire type: SwarmState
+// stores it as an auth.SignedContract. It has one expiry, which every power
+// shares.
 
-// MemberAction, TrustedAction and PrivilegedAction are the tier permits.
-// Each names its tier in a contract's signable text (auth.PermitWorder), so a
-// Coldcard shows e.g. "privileged".
+// MemberAction is the Membership permit. It names itself "member" in a
+// contract's signable text (auth.PermitWorder), so a Coldcard shows it.
 type MemberAction struct{ auth.Action }
-type TrustedAction struct{ auth.Action }
-type PrivilegedAction struct{ auth.Action }
 
-func (MemberAction) ObjectType() string     { return "mod.user.member_action" }
-func (TrustedAction) ObjectType() string    { return "mod.user.trusted_action" }
-func (PrivilegedAction) ObjectType() string { return "mod.user.privileged_action" }
+func (MemberAction) ObjectType() string { return "mod.user.member_action" }
 
-func (MemberAction) PermitWord() string     { return string(TierMember) }
-func (TrustedAction) PermitWord() string    { return string(TierTrusted) }
-func (PrivilegedAction) PermitWord() string { return string(TierPrivileged) }
+func (MemberAction) PermitWord() string { return "member" }
 
-// The tier actions carry no fields beyond auth.Action and evaluate no
-// constraints, so a tier permit with constraints is refused (see SeeSwarmAction).
+// MemberAction carries no field beyond auth.Action and evaluates no
+// constraints, so a member permit with constraints is refused (see
+// SeeSwarmAction).
 
 func (a MemberAction) WriteTo(w io.Writer) (int64, error)      { return astral.Objectify(&a).WriteTo(w) }
 func (a *MemberAction) ReadFrom(r io.Reader) (int64, error)    { return astral.Objectify(a).ReadFrom(r) }
 func (a MemberAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
 
-func (a TrustedAction) WriteTo(w io.Writer) (int64, error)      { return astral.Objectify(&a).WriteTo(w) }
-func (a *TrustedAction) ReadFrom(r io.Reader) (int64, error)    { return astral.Objectify(a).ReadFrom(r) }
-func (a TrustedAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
-
-func (a PrivilegedAction) WriteTo(w io.Writer) (int64, error) {
-	return astral.Objectify(&a).WriteTo(w)
-}
-func (a *PrivilegedAction) ReadFrom(r io.Reader) (int64, error) {
-	return astral.Objectify(a).ReadFrom(r)
-}
-func (a PrivilegedAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
-
 func noConstraints(cs *astral.Bundle) bool { return cs == nil || len(cs.Objects()) == 0 }
 
-// Action returns the permit action of tier t, or "" for an invalid tier.
-func (t Tier) Action() string {
-	switch t {
-	case TierMember:
-		return MemberAction{}.ObjectType()
-	case TierTrusted:
-		return TrustedAction{}.ObjectType()
-	case TierPrivileged:
-		return PrivilegedAction{}.ObjectType()
-	}
-	return ""
-}
-
-// NewMembership builds the membership contract by which issuer admits subject
-// at tier. requestID is the entry ID of the stored request the membership
+// NewMembership builds the Membership by which issuer, the user, admits
+// subject. requestID is the entry ID of the stored request the membership
 // answers (auth.Contract.RequestID): for a membership a carrier signs in the
 // carrier session, the entry ID of the SignedJoinRequest the carrier filed,
 // also when the user key issues it in a ceremony during that join. It is nil
 // only when the membership answers no request, e.g. one the user key signs
-// directly outside a join. The contract carries
-// one non-delegable tier permit and expires after duration. It counts only
-// once both issuer and subject have signed it.
+// directly outside a join. The contract carries the member permit, then one
+// permit for each of actions, which must be management actions (see
+// ManagementActions), none twice. It has Delegation 0 and no constraints, and
+// expires at expiresAt, which must be set. It counts only once both issuer and
+// subject have signed it.
 //
-// NewMembership reads the clock, so two calls never build the same body. A
-// membership signed in the carrier session must have the same body each time
-// a join resumes with the same request; it is built with NewMembershipUntil
-// and JoinMembershipExpiry instead.
-func NewMembership(issuer, subject *astral.Identity, tier Tier, requestID *astral.ObjectID, duration time.Duration) (*auth.Contract, error) {
-	if duration <= 0 {
-		return nil, errors.New("membership: duration must be positive")
-	}
-	return NewMembershipUntil(issuer, subject, tier, requestID, astral.Time(time.Now().Add(duration)))
-}
-
-// NewMembershipUntil is NewMembership with an explicit expiry: the contract
-// expires at expiresAt, which must be set. It reads no clock, so the same
-// arguments always build the same body; whether expiresAt lies in the future
-// is the caller's to check.
-func NewMembershipUntil(issuer, subject *astral.Identity, tier Tier, requestID *astral.ObjectID, expiresAt astral.Time) (*auth.Contract, error) {
+// NewMembership reads no clock, so the same arguments always build the same
+// body, as a membership signed in the carrier session needs when a join
+// resumes with the same request (see JoinMembershipExpiry). Whether expiresAt
+// lies in the future is the caller's to check.
+func NewMembership(issuer, subject *astral.Identity, requestID *astral.ObjectID, expiresAt astral.Time, actions ...string) (*auth.Contract, error) {
 	switch {
 	case issuer.IsZero() || subject.IsZero():
 		return nil, errors.New("membership: issuer and subject are required")
-	case !tier.IsValid():
-		return nil, fmt.Errorf("membership: invalid tier %q", string(tier))
 	case expiresAt.Time().IsZero():
 		return nil, errors.New("membership: expiry is required")
+	}
+
+	permits := []*auth.Permit{{Action: astral.String8(MemberAction{}.ObjectType())}}
+	for i, action := range actions {
+		if !slices.Contains(ManagementActions, action) || slices.Contains(actions[:i], action) {
+			return nil, fmt.Errorf("membership: %q is not a management action, or is named twice", action)
+		}
+		permits = append(permits, &auth.Permit{Action: astral.String8(action)})
 	}
 
 	return &auth.Contract{
 		Issuer:    issuer,
 		Subject:   subject,
-		Permits:   []*auth.Permit{{Action: astral.String8(tier.Action())}},
+		Permits:   permits,
 		ExpiresAt: expiresAt,
 		RequestID: requestID,
 	}, nil
@@ -130,66 +99,17 @@ func JoinMembershipExpiry(req *JoinRequest, validity time.Duration, issuerExpiry
 	return astral.Time(expires)
 }
 
-// ContractTier returns the tier a contract grants. It returns false unless the
-// contract carries exactly one tier permit.
-func ContractTier(c *auth.Contract) (Tier, bool) {
+// IsMembership reports whether c is a Membership: it carries the member
+// permit. Other permits, such as the power permits, do not matter. It checks
+// no signature, expiry or expulsion; a Membership counts only with a valid
+// IssuerSig and SubjectSig.
+func IsMembership(c *auth.Contract) bool {
 	if c == nil {
-		return "", false
-	}
-	var found Tier
-	for _, p := range c.Permits {
-		if p == nil {
-			continue
-		}
-		for _, t := range Tiers {
-			if string(p.Action) != t.Action() {
-				continue
-			}
-			if found != "" {
-				return "", false
-			}
-			found = t
-		}
-	}
-	return found, found != ""
-}
-
-// TierOnly reports whether c holds tier's permit and nothing else: one
-// non-delegable, unconstrained permit, as NewMembership builds it.
-//
-// why: ContractTier ignores permits that name no tier, so a membership could
-// carry more than its tier; a check that a membership grants only its tier
-// reads this one rule.
-func TierOnly(c *auth.Contract, tier Tier) bool {
-	if c == nil || len(c.Permits) != 1 || c.Permits[0] == nil {
 		return false
 	}
-	p := c.Permits[0]
-	return string(p.Action) == tier.Action() && p.Delegation == 0 && noConstraints(p.Constraints)
+	return slices.ContainsFunc(c.Permits, func(p *auth.Permit) bool {
+		return p != nil && string(p.Action) == MemberAction{}.ObjectType()
+	})
 }
 
-// Membership is a view over a signed membership contract and its tier. It is
-// not a wire type: its codec methods are the embedded SignedContract's, so it
-// encodes as that contract alone.
-type Membership struct {
-	*auth.SignedContract
-	Tier Tier
-}
-
-// MembershipOf views c as a membership. It returns false when c is nil or does
-// not carry exactly one tier permit. It checks neither signatures, expiry nor
-// expels; a membership counts only with a valid IssuerSig and SubjectSig.
-func MembershipOf(c *auth.SignedContract) (*Membership, bool) {
-	if c.IsNil() {
-		return nil, false
-	}
-	tier, ok := ContractTier(c.Contract)
-	if !ok {
-		return nil, false
-	}
-	return &Membership{SignedContract: c, Tier: tier}, true
-}
-
-func init() {
-	astral.MustAdd(&MemberAction{}, &TrustedAction{}, &PrivilegedAction{})
-}
+func init() { astral.MustAdd(&MemberAction{}) }

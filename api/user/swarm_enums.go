@@ -7,30 +7,10 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// The SwarmState enums below are string8 aliases: the wire carries the word
+// The SwarmState enum below is a string8 alias: the wire carries the word
 // itself, so JSON and a signer's display show it as written here. The zero
 // value "" is never valid; IsValid reports whether a value is one of the
 // declared constants.
-
-// Tier is a swarm member's tier, fixed at join (D8). A membership contract
-// carries it as one permit (see NewMembership). Only the user adds nodes, at
-// every tier.
-type Tier astral.String8
-
-const (
-	TierMember     Tier = "member"     // connectivity and SwarmState sync; adds nobody
-	TierTrusted    Tier = "trusted"    // sees files; adds nobody
-	TierPrivileged Tier = "privileged" // acts for the user except adding and expelling nodes
-)
-
-// Tiers lists every valid Tier, lowest first.
-var Tiers = []Tier{TierMember, TierTrusted, TierPrivileged}
-
-func (t Tier) IsValid() bool {
-	return t == TierMember || t == TierTrusted || t == TierPrivileged
-}
-
-func (t Tier) String() string { return string(t) }
 
 // RequestStatus is a request's status, derived from SwarmState and never
 // stored. It is information only, shown beside the request's Approvals and
@@ -52,14 +32,7 @@ func (s RequestStatus) IsValid() bool {
 
 func (s RequestStatus) String() string { return string(s) }
 
-// --- codecs: each enum encodes as its string8 word ---
-
-func (*Tier) ObjectType() string                    { return "mod.user.tier" }
-func (*Tier) UnderlyingPrimitive() string           { return "string8" }
-func (t Tier) WriteTo(w io.Writer) (int64, error)   { return astral.String8(t).WriteTo(w) }
-func (t *Tier) ReadFrom(r io.Reader) (int64, error) { return (*astral.String8)(t).ReadFrom(r) }
-func (t Tier) MarshalJSON() ([]byte, error)         { return json.Marshal(string(t)) }
-func (t *Tier) UnmarshalJSON(b []byte) error        { return json.Unmarshal(b, (*string)(t)) }
+// --- codec: the enum encodes as its string8 word ---
 
 func (*RequestStatus) ObjectType() string                  { return "mod.user.request_status" }
 func (*RequestStatus) UnderlyingPrimitive() string         { return "string8" }
@@ -71,9 +44,6 @@ func (s RequestStatus) MarshalJSON() ([]byte, error)  { return json.Marshal(stri
 func (s *RequestStatus) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, (*string)(s)) }
 
 func init() {
-	var (
-		tier   Tier
-		status RequestStatus
-	)
-	astral.MustAdd(&tier, &status)
+	var status RequestStatus
+	astral.MustAdd(&status)
 }

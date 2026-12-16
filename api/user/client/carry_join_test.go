@@ -13,9 +13,10 @@ import (
 	"github.com/astralp2p/astral-go/lib/routing"
 )
 
-// carryArgs mirrors the argument user.carry_join takes.
+// carryArgs mirrors the argument user.carry_join takes: the powers the caller
+// asks for, a comma list.
 type carryArgs struct {
-	Tier string `query:"required"`
+	Powers string
 }
 
 // The carrier sends its membership, the request and the proposal, reads the
@@ -33,10 +34,10 @@ func TestCarryJoinClientStreamsProgress(t *testing.T) {
 	membership := signedMembership(t, astral.GenerateIdentity(), 2)
 	signature := &crypto.Signature{Scheme: "asn1", Data: []byte{9}}
 
-	bound := make(chan string, 1)
+	bound := make(chan carryArgs, 1)
 	signed := make(chan *crypto.Signature, 1)
 	c := clientForOp(t, user.OpCarryJoin, func(_ *astral.Context, q *routing.IncomingQuery, args carryArgs) error {
-		bound <- args.Tier
+		bound <- args
 		ch := q.Accept()
 		defer ch.Close()
 
@@ -63,7 +64,7 @@ func TestCarryJoinClientStreamsProgress(t *testing.T) {
 	defer cancel()
 
 	var got []string
-	err := c.CarryJoin(ctx, user.TierTrusted, func(obj astral.Object) (astral.Object, error) {
+	err := c.CarryJoin(ctx, "manage_swarm,manage_user_data", func(obj astral.Object) (astral.Object, error) {
 		got = append(got, obj.ObjectType())
 		if obj.ObjectType() == proposal.Type {
 			return signature, nil
@@ -74,8 +75,8 @@ func TestCarryJoinClientStreamsProgress(t *testing.T) {
 		t.Fatalf("CarryJoin: %v", err)
 	}
 
-	if tier := <-bound; tier != user.TierTrusted.String() {
-		t.Fatalf("op bound tier %q; want %q", tier, user.TierTrusted)
+	if args := <-bound; args.Powers != "manage_swarm,manage_user_data" {
+		t.Fatalf("op bound powers %q; want %q", args.Powers, "manage_swarm,manage_user_data")
 	}
 	if sig := <-signed; sig.Scheme != signature.Scheme || string(sig.Data) != string(signature.Data) {
 		t.Fatalf("carrier read %+v; want the joiner's signature", sig)
@@ -116,7 +117,7 @@ func TestCarryJoinClientEnds(t *testing.T) {
 			if got == nil {
 				got = func(astral.Object) (astral.Object, error) { return nil, nil }
 			}
-			err := clientSending(t, user.OpCarryJoin, tc.replies...).CarryJoin(astral.NewContext(nil), user.TierMember, got)
+			err := clientSending(t, user.OpCarryJoin, tc.replies...).CarryJoin(astral.NewContext(nil), "", got)
 			if !errors.Is(err, tc.want) && (err == nil || err.Error() != tc.want.Error()) {
 				t.Fatalf("err = %v; want %v", err, tc.want)
 			}

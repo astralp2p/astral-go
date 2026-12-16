@@ -8,9 +8,11 @@ import (
 )
 
 // CarryJoin asks the target, a member of a swarm, to carry the calling node
-// into the swarm at tier. The target files the join request and the
-// membership proposal the user answers, and waits for the outcome while the
-// caller stays connected. A later call re-attaches to the same request.
+// into the swarm. The target files the join request and the membership
+// proposal the user answers, and waits for the outcome while the caller stays
+// connected. A later call re-attaches to the same request.
+//
+// powers is the comma list of management powers the caller asks for, as in Join.
 //
 // got runs for each object the target sends, in order: the target's own
 // membership, the request, the proposal while the target still needs the
@@ -23,8 +25,8 @@ import (
 // The call ends with nil at the target's eos. It returns an error that got
 // returns, and an end the target sends, such as a refusal or an expired
 // request. A stream that ends before its eos returns io.ErrUnexpectedEOF.
-func (client *Client) CarryJoin(ctx *astral.Context, tier user.Tier, got func(astral.Object) (reply astral.Object, err error)) error {
-	ch, err := client.queryCh(ctx, user.OpCarryJoin, query.Args{"tier": tier}, channel.AllowUnparsed(true))
+func (client *Client) CarryJoin(ctx *astral.Context, powers string, got func(astral.Object) (reply astral.Object, err error)) error {
+	ch, err := client.queryCh(ctx, user.OpCarryJoin, query.Args{"powers": powers}, channel.AllowUnparsed(true))
 	if err != nil {
 		return err
 	}
@@ -46,6 +48,6 @@ func (client *Client) CarryJoin(ctx *astral.Context, tier user.Tier, got func(as
 }
 
 // CarryJoin calls the operation on the default client.
-func CarryJoin(ctx *astral.Context, tier user.Tier, got func(astral.Object) (reply astral.Object, err error)) error {
-	return Default().CarryJoin(ctx, tier, got)
+func CarryJoin(ctx *astral.Context, powers string, got func(astral.Object) (reply astral.Object, err error)) error {
+	return Default().CarryJoin(ctx, powers, got)
 }
