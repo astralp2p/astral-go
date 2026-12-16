@@ -21,10 +21,11 @@ const (
 
 	MethodSetEvaluator = "vfs.set_evaluator"
 
-	// MethodAuthorize is the op the evaluator of a VFS serves: an app for its
-	// own VFS, and the node for the node's VFS. Every vfs op asks it once,
-	// about its caller, after the node's own rules refuse the caller. The
-	// evaluator reads one mod.vfs.read_action or mod.vfs.write_action and
+	// MethodAuthorize is the default op of a VFS evaluator, which an app
+	// serves for its own VFS and the node for the node's VFS. An evaluator
+	// endpoint is astral://<identity-or-alias>:<op>. Every vfs op asks it
+	// once, about its caller, after the node's own rules refuse the caller.
+	// The evaluator reads one mod.vfs.read_action or mod.vfs.write_action and
 	// answers ack to allow; any other answer refuses.
 	MethodAuthorize = "vfs.authorize"
 )
