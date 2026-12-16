@@ -11,8 +11,8 @@ import (
 // origin and the hash of the call's nonce argument.
 //
 // Name is the name the app gives itself; the node does not verify it. The
-// request asks for no permits: registration gives the app its RelayFor
-// contract to the host alone, and the app asks for other permits with
+// request asks for no permits: registration gives the app the hosted_app
+// contract from its host alone, and the app asks for other permits with
 // apphost.request_contract (decided 2026-12-08).
 //
 // Vfs asks the node to create a VFS for the app. Evaluator asks the node to

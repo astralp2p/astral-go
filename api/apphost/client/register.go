@@ -20,8 +20,8 @@ func RegisterWith(ctx *astral.Context, req *apphost.RegisterRequest) (*apphost.A
 }
 
 // Register provisions a fresh guest identity end to end: once the
-// registration is approved, the node generates a keypair, signs the new
-// identity's RelayFor contract to the node, and mints an access token for the
+// registration is approved, the node generates a keypair, signs its
+// hosted_app contract to the new identity, and mints an access token for the
 // identity. This is how an app bootstraps itself on first run, so the session
 // issuing the query is normally anonymous — the credential being asked for is
 // the one the caller does not have yet.

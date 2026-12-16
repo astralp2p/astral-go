@@ -4,7 +4,7 @@ them their mail and the deployment's declared tools over the Model Context
 Protocol.
 
 An agent is a messaging participant: an identity the messaging module mints,
-with its signed relay contract, its signed hosting contract, an optional alias
+with the node's signed hosted_app and mailbox hosting contracts, an optional alias
 and an access token, which the agent presents to the node's MCP endpoint as a
 bearer credential. The endpoint admits any valid apphost access token and reads
 no agent record. Its mail lives in the messaging module and is described by
