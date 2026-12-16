@@ -31,8 +31,12 @@ func (r *SwarmStateRef) ReadFrom(rd io.Reader) (n int64, err error) {
 }
 
 // Path returns "/swarmstate/<Kind>/<ID>", the entry's file in the VFS of the
-// node that sent the ref.
+// node that sent the ref. A ref with a nil ID names no file, and Path returns
+// "".
 func (r *SwarmStateRef) Path() string {
+	if r.ID == nil {
+		return ""
+	}
 	return SwarmStateDir + "/" + string(r.Kind) + "/" + r.ID.String()
 }
 

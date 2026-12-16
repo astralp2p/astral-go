@@ -122,6 +122,9 @@ func TestSwarmStateRefPath(t *testing.T) {
 	if ref.Path() != want {
 		t.Fatalf("Path() = %q; want %q", ref.Path(), want)
 	}
+	if p := (&user.SwarmStateRef{Kind: "kind"}).Path(); p != "" {
+		t.Fatalf("Path() of a ref with no ID = %q; want empty", p)
+	}
 }
 
 // followFrom follows a target that sends replies and then closes the stream,
