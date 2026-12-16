@@ -64,6 +64,16 @@ func TestApphostWireTypesRoundTrip(t *testing.T) {
 			},
 			fresh: &RegisterRequest{}, json: &RegisterRequest{},
 		},
+		{
+			name:  "app request",
+			obj:   vectorAppRequest(),
+			fresh: &AppRequest{}, json: &AppRequest{},
+		},
+		{
+			name:  "signed app request",
+			obj:   signedAppRequest(t, vectorAppRequest()),
+			fresh: &SignedAppRequest{}, json: &SignedAppRequest{},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			roundTrip(t, tc.obj, tc.fresh, tc.json)
@@ -140,7 +150,9 @@ func TestRegisterRequestJSONWithoutSwitchesAsksForBoth(t *testing.T) {
 
 func TestApphostObjectTypes(t *testing.T) {
 	for want, obj := range map[string]astral.Object{
-		"mod.apphost.register_request": &RegisterRequest{},
+		"mod.apphost.register_request":   &RegisterRequest{},
+		"mod.apphost.app_request":        &AppRequest{},
+		"mod.apphost.signed_app_request": &SignedAppRequest{},
 	} {
 		if got := obj.ObjectType(); got != want {
 			t.Errorf("%T.ObjectType() = %q, want %q", obj, got, want)

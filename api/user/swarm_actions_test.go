@@ -19,20 +19,39 @@ func constrained(objects ...astral.Object) *astral.Bundle {
 }
 
 func TestSeeSwarmActionRoundTrip(t *testing.T) {
-	var buf bytes.Buffer
-	sent := &SeeSwarmAction{Action: auth.NewAction(nil)}
-
-	if _, err := sent.WriteTo(&buf); err != nil {
-		t.Fatalf("write: %v", err)
+	entry, err := astral.ResolveObjectID(new(astral.String8))
+	if err != nil {
+		t.Fatalf("resolve: %v", err)
 	}
 
-	var got SeeSwarmAction
-	if _, err := got.ReadFrom(&buf); err != nil {
-		t.Fatalf("read: %v", err)
-	}
+	for _, tc := range []struct {
+		name    string
+		entryID *astral.ObjectID
+	}{
+		{"whole swarm", nil},
+		{"one entry", entry},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			sent := &SeeSwarmAction{Action: auth.NewAction(nil), EntryID: tc.entryID}
 
-	if got.Nonce != sent.Nonce {
-		t.Fatalf("nonce: got %v, want %v", got.Nonce, sent.Nonce)
+			if _, err := sent.WriteTo(&buf); err != nil {
+				t.Fatalf("write: %v", err)
+			}
+
+			var got SeeSwarmAction
+			if _, err := got.ReadFrom(&buf); err != nil {
+				t.Fatalf("read: %v", err)
+			}
+
+			if got.Nonce != sent.Nonce {
+				t.Fatalf("nonce: got %v, want %v", got.Nonce, sent.Nonce)
+			}
+			if (got.EntryID == nil) != (tc.entryID == nil) ||
+				got.EntryID != nil && !got.EntryID.IsEqual(tc.entryID) {
+				t.Fatalf("entry id: got %v, want %v", got.EntryID, tc.entryID)
+			}
+		})
 	}
 }
 
