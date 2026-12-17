@@ -42,8 +42,12 @@ type (
 
 // AnswerRequestAction is the right to call user.answer_request on a node. Actor
 // is the caller. The node decides who holds it: the node, the swarm user, the
-// appointed manager, and only for local queries.
-type AnswerRequestAction struct{ auth.Check }
+// appointed manager, and only for local queries. RequestID names the request
+// the call answers.
+type AnswerRequestAction struct {
+	auth.Check
+	RequestID *astral.ObjectID
+}
 
 func (ApproveContractRequestAction) ObjectType() string {
 	return "mod.user.approve_contract_request_action"
@@ -60,7 +64,7 @@ func (a *ApproveContractRequestAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 func (a ApproveContractRequestAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return noConstraints(cs)
+	return auth.NoConstraints(cs)
 }
 
 func (a ApproveJoinAction) WriteTo(w io.Writer) (int64, error) {
@@ -69,7 +73,7 @@ func (a ApproveJoinAction) WriteTo(w io.Writer) (int64, error) {
 func (a *ApproveJoinAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-func (a ApproveJoinAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
+func (a ApproveJoinAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func (a ApproveExpelAction) WriteTo(w io.Writer) (int64, error) {
 	return astral.Objectify(&a).WriteTo(w)
@@ -77,7 +81,7 @@ func (a ApproveExpelAction) WriteTo(w io.Writer) (int64, error) {
 func (a *ApproveExpelAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-func (a ApproveExpelAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
+func (a ApproveExpelAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func (a AnswerRequestAction) WriteTo(w io.Writer) (int64, error) {
 	return astral.Objectify(&a).WriteTo(w)
@@ -85,7 +89,7 @@ func (a AnswerRequestAction) WriteTo(w io.Writer) (int64, error) {
 func (a *AnswerRequestAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-func (a AnswerRequestAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
+func (a AnswerRequestAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(

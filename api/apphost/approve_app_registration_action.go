@@ -31,10 +31,8 @@ func (a *ApproveAppRegistrationAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 func (a ApproveAppRegistrationAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return noConstraints(cs)
+	return auth.NoConstraints(cs)
 }
-
-func noConstraints(cs *astral.Bundle) bool { return cs == nil || len(cs.Objects()) == 0 }
 
 func init() {
 	astral.MustAdd(&ApproveAppRegistrationAction{})

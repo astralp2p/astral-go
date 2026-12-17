@@ -54,9 +54,11 @@ func (a *WriteAction) ReadFrom(r io.Reader) (n int64, err error) {
 // read Path.
 func (a WriteAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, a.VFSID) }
 
-// ManageAction requests permission for Actor to administer VFSes.
+// ManageAction requests permission for Actor to administer VFSes. VFSID names the
+// VFS an op changes, and is nil for an op over the whole set.
 type ManageAction struct {
 	auth.Check
+	VFSID *astral.Identity
 }
 
 func (ManageAction) ObjectType() string { return "mod.vfs.manage_action" }

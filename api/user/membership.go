@@ -31,9 +31,7 @@ func (MemberAction) PermitWord() string { return "member" }
 
 func (a MemberAction) WriteTo(w io.Writer) (int64, error)      { return astral.Objectify(&a).WriteTo(w) }
 func (a *MemberAction) ReadFrom(r io.Reader) (int64, error)    { return astral.Objectify(a).ReadFrom(r) }
-func (a MemberAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
-
-func noConstraints(cs *astral.Bundle) bool { return cs == nil || len(cs.Objects()) == 0 }
+func (a MemberAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // NewMembership builds the Membership by which issuer, the user, admits
 // subject. requestID is the entry ID of the stored request the membership

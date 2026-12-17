@@ -15,13 +15,13 @@ import (
 // verifies every signature a holder returns.
 //
 // why in this package: api/auth imports api/crypto, so an action embedding
-// Action cannot live in api/crypto.
+// Check cannot live in api/crypto.
 type RegisterSignerAction struct {
 	Check
 	Key *crypto.PublicKey
 }
 
-func (RegisterSignerAction) ObjectType() string { return "mod.auth.register_signer_action" }
+func (RegisterSignerAction) ObjectType() string { return "mod.crypto.register_signer_action" }
 
 func (a RegisterSignerAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)

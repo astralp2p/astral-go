@@ -37,6 +37,10 @@ func (a *ServiceDiscoveryAction) ReadFrom(r io.Reader) (n int64, err error) {
 // unconstrained permit honoured in full would let an app grant itself
 // discovery of every service.
 func (a ServiceDiscoveryAction) ApplyConstraints(cs *astral.Bundle) bool {
+	return discoveryCovers(cs, a.Service, a.NodeID)
+}
+
+func discoveryCovers(cs *astral.Bundle, service astral.String8, node *astral.Identity) bool {
 	if cs == nil {
 		return false
 	}
@@ -51,7 +55,7 @@ func (a ServiceDiscoveryAction) ApplyConstraints(cs *astral.Bundle) bool {
 		return false
 	}
 
-	return scope.Allows(a.Service, a.NodeID)
+	return scope.Allows(service, node)
 }
 
 var _ auth.ConstraintValidator = ServiceDiscoveryAction{}
@@ -62,6 +66,10 @@ var errScopeNamesNoService = errors.New("discovery scope names no service")
 // ValidateConstraints accepts exactly one DiscoveryScope holding at least one
 // rule that names at least one service.
 func (ServiceDiscoveryAction) ValidateConstraints(cs *astral.Bundle) error {
+	return validateDiscoveryScope(cs)
+}
+
+func validateDiscoveryScope(cs *astral.Bundle) error {
 	if cs == nil {
 		return errOneDiscoveryScope
 	}

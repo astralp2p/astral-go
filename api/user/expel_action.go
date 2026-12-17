@@ -22,6 +22,6 @@ func (a *ExpelAction) ReadFrom(r io.Reader) (int64, error) { return astral.Objec
 
 // ApplyConstraints refuses a permit that carries any constraint; this action
 // evaluates none (see AdminSwarmAction).
-func (a ExpelAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
+func (a ExpelAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() { astral.MustAdd(&ExpelAction{}) }

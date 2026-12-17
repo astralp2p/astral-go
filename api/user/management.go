@@ -46,7 +46,7 @@ func (a ManageSwarmAction) WriteTo(w io.Writer) (int64, error) {
 func (a *ManageSwarmAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-func (a ManageSwarmAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
+func (a ManageSwarmAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func (a ManageUserDataAction) WriteTo(w io.Writer) (int64, error) {
 	return astral.Objectify(&a).WriteTo(w)
@@ -54,7 +54,7 @@ func (a ManageUserDataAction) WriteTo(w io.Writer) (int64, error) {
 func (a *ManageUserDataAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-func (a ManageUserDataAction) ApplyConstraints(cs *astral.Bundle) bool { return noConstraints(cs) }
+func (a ManageUserDataAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // ManagementActions lists the object types of the management permits,
 // ManageSwarmAction first.

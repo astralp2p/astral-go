@@ -8,7 +8,7 @@ import (
 )
 
 // ShellAction requests an interactive op shell on this node. ActorID (from the
-// embedded Action) is the requesting identity.
+// embedded Check) is the requesting identity.
 //
 // why: shell.shell mounts every loaded module's op router behind one session,
 // so admission is node-wide administration rather than one capability. The

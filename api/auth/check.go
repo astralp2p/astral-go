@@ -59,4 +59,8 @@ type ConstraintValidator interface {
 	ValidateConstraints(*astral.Bundle) error
 }
 
+// NoConstraints reports whether cs holds no constraint. A role or action that
+// evaluates no constraints uses it, so a clause carrying any is refused.
+func NoConstraints(cs *astral.Bundle) bool { return cs == nil || len(cs.Objects()) == 0 }
+
 func init() { astral.MustAdd(&Check{}) }

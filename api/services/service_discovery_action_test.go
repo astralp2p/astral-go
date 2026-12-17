@@ -25,6 +25,22 @@ func constraints(objects ...astral.Object) *astral.Bundle {
 	return b
 }
 
+type discoveryAction interface {
+	auth.Constrainable
+	auth.ConstraintValidator
+}
+
+// discoveryActions holds the grantable discovery action and the type it replaces:
+// both follow the same rules.
+var discoveryActions = map[string]func(astral.String8, *astral.Identity) discoveryAction{
+	"discover_service": func(s astral.String8, n *astral.Identity) discoveryAction {
+		return DiscoverServiceAction{Service: s, NodeID: n}
+	},
+	"service_discovery": func(s astral.String8, n *astral.Identity) discoveryAction {
+		return ServiceDiscoveryAction{Service: s, NodeID: n}
+	},
+}
+
 // TestDiscoveryPermitNarrowsByServiceAndNode is what the scope is for: player
 // anywhere, the wallet on one node only, and nothing unconstrained.
 func TestDiscoveryPermitNarrowsByServiceAndNode(t *testing.T) {
@@ -58,12 +74,13 @@ func TestDiscoveryPermitNarrowsByServiceAndNode(t *testing.T) {
 		{"service not named", constraints(paired), "storage", phone, false},
 		{"node rule, nil node", constraints(paired), "bitcoin-wallet", nil, false},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			a := ServiceDiscoveryAction{Service: tc.service, NodeID: tc.node}
-			if got := a.ApplyConstraints(tc.cs); got != tc.want {
-				t.Fatalf("ApplyConstraints: got %v, want %v", got, tc.want)
-			}
-		})
+		for kind, make := range discoveryActions {
+			t.Run(kind+"/"+tc.name, func(t *testing.T) {
+				if got := make(tc.service, tc.node).ApplyConstraints(tc.cs); got != tc.want {
+					t.Fatalf("ApplyConstraints: got %v, want %v", got, tc.want)
+				}
+			})
+		}
 	}
 }
 
@@ -88,24 +105,24 @@ func TestServiceDiscoveryActionValidateConstraints(t *testing.T) {
 		{"one scope naming inference", constraints(scope(rule([]astral.String8{"inference"}))), nil, "inference"},
 		{"empty rule beside a rule naming player", constraints(scope(rule(nil), rule([]astral.String8{"player"}))), nil, "player"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			err := ServiceDiscoveryAction{}.ValidateConstraints(tc.cs)
-			if !errors.Is(err, tc.wantErr) {
-				t.Fatalf("ValidateConstraints: got %v, want %v", err, tc.wantErr)
-			}
-			if tc.wantErr != nil {
-				return
-			}
-			a := ServiceDiscoveryAction{Service: tc.allows, NodeID: node}
-			if !a.ApplyConstraints(tc.cs) {
-				t.Fatalf("accepted bundle does not allow %v", tc.allows)
-			}
-		})
+		for kind, make := range discoveryActions {
+			t.Run(kind+"/"+tc.name, func(t *testing.T) {
+				err := make("", nil).ValidateConstraints(tc.cs)
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("ValidateConstraints: got %v, want %v", err, tc.wantErr)
+				}
+				if tc.wantErr != nil {
+					return
+				}
+				if !make(tc.allows, node).ApplyConstraints(tc.cs) {
+					t.Fatalf("accepted bundle does not allow %v", tc.allows)
+				}
+			})
+		}
 	}
 }
 
-func TestValidatePermitDiscovery(t *testing.T) {
-	const action = "mod.services.service_discovery_action"
+func TestValidateClauseDiscovery(t *testing.T) {
 	one := scope(rule([]astral.String8{"inference"}))
 
 	for _, tc := range []struct {
@@ -117,20 +134,22 @@ func TestValidatePermitDiscovery(t *testing.T) {
 		{"two scopes", constraints(one, scope(rule([]astral.String8{"player"}))), errOneDiscoveryScope.Error()},
 		{"one valid scope", constraints(one), ""},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			err := auth.ValidateClause(&auth.Clause{Type: action, Constraints: tc.cs})
-			if tc.refused == "" {
-				if err != nil {
-					t.Fatalf("ValidatePermit: %v, want nil", err)
+		for _, action := range []string{"mod.services.discover_service_action", "mod.services.service_discovery_action"} {
+			t.Run(action+"/"+tc.name, func(t *testing.T) {
+				err := auth.ValidateClause(&auth.Clause{Type: astral.String8(action), Constraints: tc.cs})
+				if tc.refused == "" {
+					if err != nil {
+						t.Fatalf("ValidateClause: %v, want nil", err)
+					}
+					return
 				}
-				return
-			}
-			if !errors.Is(err, auth.ErrInvalidClause) {
-				t.Fatalf("errors.Is(%v, auth.ErrInvalidClause) = false", err)
-			}
-			if !strings.Contains(err.Error(), action) || !strings.Contains(err.Error(), tc.refused) {
-				t.Fatalf("error %q does not name %q and %q", err, action, tc.refused)
-			}
-		})
+				if !errors.Is(err, auth.ErrInvalidClause) {
+					t.Fatalf("errors.Is(%v, auth.ErrInvalidClause) = false", err)
+				}
+				if !strings.Contains(err.Error(), action) || !strings.Contains(err.Error(), tc.refused) {
+					t.Fatalf("error %q does not name %q and %q", err, action, tc.refused)
+				}
+			})
+		}
 	}
 }

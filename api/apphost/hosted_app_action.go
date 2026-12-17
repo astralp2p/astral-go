@@ -28,7 +28,7 @@ func (a *HostedAppAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 func (a HostedAppAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return noConstraints(cs)
+	return auth.NoConstraints(cs)
 }
 
 func init() {
