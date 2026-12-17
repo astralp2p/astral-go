@@ -77,7 +77,7 @@ func TestWireTypesRoundTrip(t *testing.T) {
 		{"tagged update", &TaggedUpdate{Open: true, Update: &Update{Available: true, Name: "player", ProviderID: provider, Info: ops}}, &TaggedUpdate{}, &TaggedUpdate{}},
 		{"private entry", &PrivateEntry{Service: "player", ProviderID: provider}, &PrivateEntry{}, &PrivateEntry{}},
 		{"private list", &PrivateList{Entries: []*PrivateEntry{{Service: "bitcoin-wallet"}, {Service: "player", ProviderID: provider}}}, &PrivateList{}, &PrivateList{}},
-		{"action", &ServiceDiscoveryAction{Action: auth.NewAction(caller), Service: "player", NodeID: node}, &ServiceDiscoveryAction{}, &ServiceDiscoveryAction{}},
+		{"action", &ServiceDiscoveryAction{Check: auth.NewCheck(caller), Service: "player", NodeID: node}, &ServiceDiscoveryAction{}, &ServiceDiscoveryAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) { roundTrip(t, tc.obj, tc.a, tc.b) })
 	}

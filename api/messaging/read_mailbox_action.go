@@ -28,7 +28,7 @@ import (
 // The action grants no sending, archiving or waiting, and no hosting: that is
 // HostMailboxAction, and neither grants the other.
 type ReadMailboxAction struct {
-	auth.Action
+	auth.Check
 	MailboxID *astral.Identity
 }
 

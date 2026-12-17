@@ -15,7 +15,7 @@ import (
 // ReceiveAction. A message is delivered only when both are granted, and neither
 // party's permission decides the other's.
 type SendAction struct {
-	auth.Action
+	auth.Check
 	ToID *astral.Identity
 }
 

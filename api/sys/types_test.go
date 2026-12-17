@@ -18,7 +18,7 @@ import (
 func TestRegisterManagerRequestRoundTrip(t *testing.T) {
 	obj := &RegisterManagerRequest{
 		Name:            "control-plane",
-		ContractPermits: []*auth.Permit{{Action: "mod.user.see_swarm_action"}},
+		ContractPermits: []*auth.Clause{{Type: "mod.user.see_swarm_action"}},
 		Policies: []*PolicyBinding{
 			{Policy: "example_policy", Operation: "cp.example_op"},
 			{Policy: "other_policy", Operation: "cp.other_op", Timeout: astral.Duration(time.Minute)},
@@ -108,9 +108,9 @@ func TestGoldenRegisterManagerRequestWithoutGrantPermits(t *testing.T) {
 			name: "a constrained and a delegable permit, two bindings",
 			req: &RegisterManagerRequest{
 				Name: "manager",
-				ContractPermits: []*auth.Permit{
-					{Action: astral.String8(services.ServiceDiscoveryAction{}.ObjectType()), Constraints: scope},
-					{Action: "mod.auth.see_objects_action", Delegation: 1},
+				ContractPermits: []*auth.Clause{
+					{Type: astral.String8(services.ServiceDiscoveryAction{}.ObjectType()), Constraints: scope},
+					{Type: "mod.auth.see_objects_action", Delegation: 1},
 				},
 				Policies: []*PolicyBinding{
 					{Policy: "example_policy", Operation: "cp.example_op", Timeout: astral.Duration(30 * time.Second)},

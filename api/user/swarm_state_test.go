@@ -27,7 +27,7 @@ func sampleRequestID() *astral.ObjectID {
 // signedEntries returns one populated value of every new signed entry type.
 func signedEntries() []astral.Object {
 	filer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
-	cr := NewContractRequest(filer, subject, []*auth.Permit{{Action: "test.action", Delegation: 2}})
+	cr := NewContractRequest(filer, subject, []*auth.Clause{{Type: "test.action", Delegation: 2}})
 	return []astral.Object{
 		&SignedContractRequest{ContractRequest: cr, FiledBySig: dummySig()},
 		&SignedJoinRequest{JoinRequest: NewJoinRequest(subject, filer, "manage_swarm,manage_user_data"), CarrierSig: dummySig()},
@@ -232,11 +232,11 @@ func TestNewMembership(t *testing.T) {
 			if !c.Issuer.IsEqual(issuer) || !c.Subject.IsEqual(subject) || !c.ExpiresAt.Time().Equal(at.Time()) {
 				t.Fatalf("issuer, subject or expiry not carried: %+v", c)
 			}
-			if len(c.Permits) != 1+len(tc.actions) {
-				t.Fatalf("got %d permits; want the member permit and %d powers", len(c.Permits), len(tc.actions))
+			if len(c.Clauses) != 1+len(tc.actions) {
+				t.Fatalf("got %d permits; want the member permit and %d powers", len(c.Clauses), len(tc.actions))
 			}
-			for i, p := range c.Permits {
-				if err := auth.ValidatePermit(p); err != nil {
+			for i, p := range c.Clauses {
+				if err := auth.ValidateClause(p); err != nil {
 					t.Fatalf("permit %d invalid: %v", i, err)
 				}
 				if p.Delegation != 0 || p.Constraints != nil {
@@ -244,7 +244,7 @@ func TestNewMembership(t *testing.T) {
 				}
 			}
 			for i, action := range tc.actions {
-				if got := string(c.Permits[1+i].Action); got != action {
+				if got := string(c.Clauses[1+i].Type); got != action {
 					t.Fatalf("permit %d is %q; want %q", 1+i, got, action)
 				}
 			}
@@ -435,10 +435,10 @@ func TestIsMembership(t *testing.T) {
 	manage := astral.String8(ManageSwarmAction{}.ObjectType())
 	other := astral.String8("mod.test.other_action")
 	for name, c := range map[string]*auth.Contract{
-		"power after":  {Permits: []*auth.Permit{{Action: member}, {Action: manage}}},
-		"power before": {Permits: []*auth.Permit{{Action: manage}, {Action: member}}},
-		"extra":        {Permits: []*auth.Permit{{Action: other}, {Action: member}}},
-		"nil permit":   {Permits: []*auth.Permit{nil, {Action: member}}},
+		"power after":  {Clauses: []*auth.Clause{{Type: member}, {Type: manage}}},
+		"power before": {Clauses: []*auth.Clause{{Type: manage}, {Type: member}}},
+		"extra":        {Clauses: []*auth.Clause{{Type: other}, {Type: member}}},
+		"nil permit":   {Clauses: []*auth.Clause{nil, {Type: member}}},
 	} {
 		if !IsMembership(c) {
 			t.Errorf("IsMembership refused %v", name)
@@ -447,9 +447,9 @@ func TestIsMembership(t *testing.T) {
 	for name, c := range map[string]*auth.Contract{
 		"nil":          nil,
 		"no permit":    {},
-		"other permit": {Permits: []*auth.Permit{{Action: other}}},
-		"management":   {Permits: []*auth.Permit{{Action: manage}}},
-		"nil permit":   {Permits: []*auth.Permit{nil}},
+		"other permit": {Clauses: []*auth.Clause{{Type: other}}},
+		"management":   {Clauses: []*auth.Clause{{Type: manage}}},
+		"nil permit":   {Clauses: []*auth.Clause{nil}},
 	} {
 		if IsMembership(c) {
 			t.Errorf("IsMembership accepted %v", name)

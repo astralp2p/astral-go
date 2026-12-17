@@ -17,7 +17,7 @@ import (
 // apphost.RegisterRequest asks for none; whether it keeps them is still open.
 type RegisterManagerRequest struct {
 	Name            astral.String8
-	ContractPermits []*auth.Permit
+	ContractPermits []*auth.Clause
 	Policies        []*PolicyBinding
 }
 

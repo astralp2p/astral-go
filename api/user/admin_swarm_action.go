@@ -16,7 +16,7 @@ import (
 // later without changing the action type or any of its call sites. It is left
 // unset by an op that names no node.
 type AdminSwarmAction struct {
-	auth.Action
+	auth.Check
 	Subject *astral.Identity
 }
 

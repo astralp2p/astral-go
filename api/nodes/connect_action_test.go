@@ -10,7 +10,7 @@ import (
 
 func TestConnectActionRoundTrip(t *testing.T) {
 	for name, sent := range map[string]*ConnectAction{
-		"named actor": {Action: auth.NewAction(astral.GenerateIdentity())},
+		"named actor": {Check: auth.NewCheck(astral.GenerateIdentity())},
 		"zero value":  {},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -40,7 +40,7 @@ func TestConnectActionRoundTrip(t *testing.T) {
 func TestConnectActionRefusesConstrainedPermits(t *testing.T) {
 	action := &ConnectAction{}
 
-	plain := &auth.Permit{Action: astral.String8(action.ObjectType())}
+	plain := &auth.Clause{Type: astral.String8(action.ObjectType())}
 	if !plain.Allows(action) {
 		t.Fatal("an unconstrained permit must allow the action")
 	}
@@ -49,7 +49,7 @@ func TestConnectActionRefusesConstrainedPermits(t *testing.T) {
 	if err := constraints.Append(astral.NewError("any constraint at all")); err != nil {
 		t.Fatalf("append constraint: %v", err)
 	}
-	narrowed := &auth.Permit{Action: astral.String8(action.ObjectType()), Constraints: constraints}
+	narrowed := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: constraints}
 	if narrowed.Allows(action) {
 		t.Fatal("a permit carrying a constraint must be refused")
 	}
@@ -58,12 +58,12 @@ func TestConnectActionRefusesConstrainedPermits(t *testing.T) {
 // TestConnectActionIsNotAdminNetwork pins the split: neither permit carries
 // the other's authority.
 func TestConnectActionIsNotAdminNetwork(t *testing.T) {
-	connect := &auth.Permit{Action: astral.String8(ConnectAction{}.ObjectType())}
+	connect := &auth.Clause{Type: astral.String8(ConnectAction{}.ObjectType())}
 	if connect.Allows(&auth.AdminNetworkAction{}) {
 		t.Fatal("a connect permit must not allow admin_network")
 	}
 
-	admin := &auth.Permit{Action: astral.String8(auth.AdminNetworkAction{}.ObjectType())}
+	admin := &auth.Clause{Type: astral.String8(auth.AdminNetworkAction{}.ObjectType())}
 	if admin.Allows(&ConnectAction{}) {
 		t.Fatal("an admin_network permit must not allow connect")
 	}

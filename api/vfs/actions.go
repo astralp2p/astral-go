@@ -9,7 +9,7 @@ import (
 
 // ReadAction requests permission for Actor to read the VFS named by VFSID.
 type ReadAction struct {
-	auth.Action
+	auth.Check
 	VFSID *astral.Identity
 	// Path is the path the op names in VFSID, as sent. It is empty for an
 	// action on the whole VFS: vfs.statfs, and a read by ObjectID.
@@ -33,7 +33,7 @@ func (a ReadAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, 
 // WriteAction requests permission for Actor to change the VFS named by VFSID.
 // It does not imply ReadAction.
 type WriteAction struct {
-	auth.Action
+	auth.Check
 	VFSID *astral.Identity
 	// Path is the path the op names in VFSID, as sent. vfs.move asks one
 	// action for each of its two paths.
@@ -56,7 +56,7 @@ func (a WriteAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs,
 
 // ManageAction requests permission for Actor to administer VFSes.
 type ManageAction struct {
-	auth.Action
+	auth.Check
 }
 
 func (ManageAction) ObjectType() string { return "mod.vfs.manage_action" }

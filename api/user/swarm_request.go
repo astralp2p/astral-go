@@ -36,7 +36,7 @@ func signableTime(t astral.Time) string { return t.Time().Format("2006-01-02 15:
 type ContractRequest struct {
 	FiledBy  *astral.Identity
 	Identity *astral.Identity
-	Permits  []*auth.Permit
+	Permits  []*auth.Clause
 	FiledAt  astral.Time
 	Timeout  astral.Time // at most FiledAt + RequestTimeout
 }
@@ -44,7 +44,7 @@ type ContractRequest struct {
 var _ crypto.SignableTextObject = &ContractRequest{}
 
 // NewContractRequest returns a request filed now, with the default Timeout.
-func NewContractRequest(filedBy, identity *astral.Identity, permits []*auth.Permit) *ContractRequest {
+func NewContractRequest(filedBy, identity *astral.Identity, permits []*auth.Clause) *ContractRequest {
 	now := astral.Now()
 	return &ContractRequest{
 		FiledBy:  filedBy,

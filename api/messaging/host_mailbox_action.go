@@ -15,7 +15,7 @@ import (
 // node reads the contract to find who hosts a mailbox. The contract grants no
 // mail admission (SendAction, ReceiveAction) and no relaying.
 type HostMailboxAction struct {
-	auth.Action
+	auth.Check
 }
 
 func (HostMailboxAction) ObjectType() string { return "mod.messaging.host_mailbox_action" }

@@ -177,7 +177,7 @@ func vectorContract(t *testing.T, issuer, subject, action string, expiresAt time
 	return &auth.Contract{
 		Issuer:    vectorIdentity(t, issuer),
 		Subject:   vectorIdentity(t, subject),
-		Permits:   []*auth.Permit{{Action: astral.String8(action)}},
+		Clauses:   []*auth.Clause{{Type: astral.String8(action)}},
 		ExpiresAt: astral.Time(expiresAt),
 		RequestID: vectorObjectID(t, requestID),
 	}
@@ -458,7 +458,7 @@ func TestGoldenContractRequestEncoding(t *testing.T) {
 		Timeout:  astral.Time(v.Timeout),
 	}
 	for _, p := range v.Permits {
-		r.Permits = append(r.Permits, &auth.Permit{Action: astral.String8(p.Action), Delegation: astral.Uint8(p.Delegation)})
+		r.Permits = append(r.Permits, &auth.Clause{Type: astral.String8(p.Action), Delegation: astral.Uint8(p.Delegation)})
 	}
 	checkSignable(t, r, v.Payload, v.SignableHash, v.SignableText)
 

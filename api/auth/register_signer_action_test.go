@@ -18,7 +18,7 @@ func TestRegisterSignerActionRoundTrip(t *testing.T) {
 		name string
 		a    *RegisterSignerAction
 	}{
-		{"named actor and key", &RegisterSignerAction{Action: NewAction(astral.GenerateIdentity()), Key: key}},
+		{"named actor and key", &RegisterSignerAction{Check: NewCheck(astral.GenerateIdentity()), Key: key}},
 		{"zero value", &RegisterSignerAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -49,9 +49,9 @@ func TestRegisterSignerActionRoundTrip(t *testing.T) {
 // are not evaluated, so a permit that carries one must be refused rather than
 // honoured in full.
 func TestRegisterSignerActionRefusesConstrainedPermit(t *testing.T) {
-	action := &RegisterSignerAction{Action: NewAction(astral.GenerateIdentity())}
+	action := &RegisterSignerAction{Check: NewCheck(astral.GenerateIdentity())}
 
-	if !(&Permit{Action: astral.String8(action.ObjectType())}).Allows(action) {
+	if !(&Clause{Type: astral.String8(action.ObjectType())}).Allows(action) {
 		t.Fatal("an unconstrained permit must allow the action")
 	}
 
@@ -60,7 +60,7 @@ func TestRegisterSignerActionRefusesConstrainedPermit(t *testing.T) {
 		t.Fatalf("append constraint: %v", err)
 	}
 
-	permit := &Permit{Action: astral.String8(action.ObjectType()), Constraints: constraints}
+	permit := &Clause{Type: astral.String8(action.ObjectType()), Constraints: constraints}
 	if permit.Allows(action) {
 		t.Fatal("a permit carrying constraints must be refused: nothing evaluates them")
 	}

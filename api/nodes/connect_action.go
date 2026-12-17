@@ -14,7 +14,7 @@ import (
 // It carries no nouns. It covers no network administration, which stays
 // auth.AdminNetworkAction.
 type ConnectAction struct {
-	auth.Action
+	auth.Check
 }
 
 func (ConnectAction) ObjectType() string { return "mod.nodes.connect_action" }

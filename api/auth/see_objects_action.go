@@ -19,7 +19,7 @@ import (
 // changing the action type or any of its call sites. Either is left unset by
 // an op that names no single object or no single repository.
 type SeeObjectsAction struct {
-	Action
+	Check
 	ObjectID *astral.ObjectID
 	Repo     astral.String8
 }

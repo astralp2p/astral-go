@@ -15,7 +15,7 @@ import (
 type Contract struct {
 	Issuer  *astral.Identity
 	Subject *astral.Identity
-	Permits []*Permit
+	Clauses []*Clause
 
 	ExpiresAt astral.Time
 
@@ -37,44 +37,44 @@ type Contract struct {
 	RequestID *astral.ObjectID
 }
 
-type Permit struct {
-	Action      astral.String8 // object type of an action
+type Clause struct {
+	Type        astral.String8 // object type of a role or an action
 	Constraints *astral.Bundle // list of constraints
-	Delegation  astral.Uint8   // hops allowed below a link carrying this permit; 0 = non-delegable
+	Delegation  astral.Uint8   // hops allowed below a link carrying this clause; 0 = non-delegable
 }
 
-var _ astral.Object = &Permit{}
+var _ astral.Object = &Clause{}
 var _ crypto.SignableTextObject = &Contract{}
 
-func (Permit) ObjectType() string { return "mod.auth.permit" }
+func (Clause) ObjectType() string { return "mod.auth.clause" }
 
-func (p Permit) WriteTo(w io.Writer) (int64, error)   { return astral.Objectify(&p).WriteTo(w) }
-func (p *Permit) ReadFrom(r io.Reader) (int64, error) { return astral.Objectify(p).ReadFrom(r) }
+func (p Clause) WriteTo(w io.Writer) (int64, error)   { return astral.Objectify(&p).WriteTo(w) }
+func (p *Clause) ReadFrom(r io.Reader) (int64, error) { return astral.Objectify(p).ReadFrom(r) }
 
-func (p Permit) MarshalJSON() ([]byte, error)  { return astral.Objectify(&p).MarshalJSON() }
-func (p *Permit) UnmarshalJSON(b []byte) error { return astral.Objectify(p).UnmarshalJSON(b) }
+func (p Clause) MarshalJSON() ([]byte, error)  { return astral.Objectify(&p).MarshalJSON() }
+func (p *Clause) UnmarshalJSON(b []byte) error { return astral.Objectify(p).UnmarshalJSON(b) }
 
-// Allows reports whether p permits the action: the action type must match and,
-// for Constrainable actions, the permit's constraints must pass.
-func (p *Permit) Allows(action ActionObject) bool {
-	if string(p.Action) != action.ObjectType() {
+// Allows reports whether p covers a: its Type must match and,
+// for a Constrainable a, the clause's constraints must pass.
+func (p *Clause) Allows(a Authorizable) bool {
+	if string(p.Type) != a.ObjectType() {
 		return false
 	}
-	if ca, ok := action.(Constrainable); ok {
+	if ca, ok := a.(Constrainable); ok {
 		return ca.ApplyConstraints(p.Constraints)
 	}
 	return true
 }
 
-// HasPermit returns all permits in this contract that match the given action type.
+// HasClause returns all clauses of this contract whose Type is typ.
 // Empty result means the contract grants no such permission.
-func (c *Contract) HasPermit(action string) []*Permit {
-	if c.Permits == nil {
+func (c *Contract) HasClause(typ string) []*Clause {
+	if c.Clauses == nil {
 		return nil
 	}
-	var result []*Permit
-	for _, p := range c.Permits {
-		if string(p.Action) == action {
+	var result []*Clause
+	for _, p := range c.Clauses {
+		if string(p.Type) == typ {
 			result = append(result, p)
 		}
 	}
@@ -205,17 +205,17 @@ type permitSummary struct {
 
 func (c *Contract) summarize() permitSummary {
 	var s permitSummary
-	seen := make(map[string]bool, len(c.Permits))
-	for _, p := range c.Permits {
+	seen := make(map[string]bool, len(c.Clauses))
+	for _, p := range c.Clauses {
 		if p == nil {
 			continue
 		}
 		s.depth = max(s.depth, uint8(p.Delegation))
-		if seen[string(p.Action)] {
+		if seen[string(p.Type)] {
 			continue
 		}
-		seen[string(p.Action)] = true
-		if w, ok := actionWord(string(p.Action)); ok {
+		seen[string(p.Type)] = true
+		if w, ok := actionWord(string(p.Type)); ok {
 			s.words = append(s.words, w)
 		} else {
 			s.hidden++
@@ -276,5 +276,5 @@ func overflowLen(shown int, total uint64) int {
 
 func init() {
 	astral.MustAdd(&Contract{})
-	astral.MustAdd(&Permit{})
+	astral.MustAdd(&Clause{})
 }

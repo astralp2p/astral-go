@@ -16,7 +16,7 @@ import (
 // Changing the same state is ConfigureNodeStateAction. Neither action implies
 // the other.
 type SeeNodeStateAction struct {
-	Action
+	Check
 }
 
 func (SeeNodeStateAction) ObjectType() string { return "mod.auth.see_node_state_action" }

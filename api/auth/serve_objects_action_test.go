@@ -72,8 +72,8 @@ func TestServeObjectsPermitNarrowsByRole(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			action := &ServeObjectsAction{Role: tc.role}
-			permit := &Permit{
-				Action:      astral.String8(action.ObjectType()),
+			permit := &Clause{
+				Type:        astral.String8(action.ObjectType()),
 				Constraints: tc.constraints,
 			}
 
@@ -95,8 +95,8 @@ func TestServeObjectsRefusesUnreadableConstraint(t *testing.T) {
 	}
 
 	action := &ServeObjectsAction{Role: RoleDescriber}
-	permit := &Permit{
-		Action:      astral.String8(action.ObjectType()),
+	permit := &Clause{
+		Type:        astral.String8(action.ObjectType()),
 		Constraints: constraints,
 	}
 
@@ -108,7 +108,7 @@ func TestServeObjectsRefusesUnreadableConstraint(t *testing.T) {
 // TestServeObjectsPermitMatchesActionType guards the other half of Allows: the
 // constraints never get consulted for a different action.
 func TestServeObjectsPermitMatchesActionType(t *testing.T) {
-	permit := &Permit{Action: astral.String8("mod.auth.some_other_action")}
+	permit := &Clause{Type: astral.String8("mod.auth.some_other_action")}
 
 	if permit.Allows(&ServeObjectsAction{Role: RoleDescriber}) {
 		t.Fatal("a permit for another action type must not allow ServeObjects")

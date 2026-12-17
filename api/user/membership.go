@@ -19,13 +19,13 @@ import (
 
 // MemberAction is the Membership permit. It names itself "member" in a
 // contract's signable text (auth.PermitWorder), so a Coldcard shows it.
-type MemberAction struct{ auth.Action }
+type MemberAction struct{ auth.Check }
 
 func (MemberAction) ObjectType() string { return "mod.user.member_action" }
 
 func (MemberAction) PermitWord() string { return "member" }
 
-// MemberAction carries no field beyond auth.Action and evaluates no
+// MemberAction carries no field beyond auth.Check and evaluates no
 // constraints, so a member permit with constraints is refused (see
 // SeeSwarmAction).
 
@@ -59,18 +59,18 @@ func NewMembership(issuer, subject *astral.Identity, requestID *astral.ObjectID,
 		return nil, errors.New("membership: expiry is required")
 	}
 
-	permits := []*auth.Permit{{Action: astral.String8(MemberAction{}.ObjectType())}}
+	permits := []*auth.Clause{{Type: astral.String8(MemberAction{}.ObjectType())}}
 	for i, action := range actions {
 		if !slices.Contains(ManagementActions, action) || slices.Contains(actions[:i], action) {
 			return nil, fmt.Errorf("membership: %q is not a management action, or is named twice", action)
 		}
-		permits = append(permits, &auth.Permit{Action: astral.String8(action)})
+		permits = append(permits, &auth.Clause{Type: astral.String8(action)})
 	}
 
 	return &auth.Contract{
 		Issuer:    issuer,
 		Subject:   subject,
-		Permits:   permits,
+		Clauses:   permits,
 		ExpiresAt: expiresAt,
 		RequestID: requestID,
 	}, nil
@@ -107,8 +107,8 @@ func IsMembership(c *auth.Contract) bool {
 	if c == nil {
 		return false
 	}
-	return slices.ContainsFunc(c.Permits, func(p *auth.Permit) bool {
-		return p != nil && string(p.Action) == MemberAction{}.ObjectType()
+	return slices.ContainsFunc(c.Clauses, func(p *auth.Clause) bool {
+		return p != nil && string(p.Type) == MemberAction{}.ObjectType()
 	})
 }
 

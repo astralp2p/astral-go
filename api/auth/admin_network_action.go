@@ -17,7 +17,7 @@ import (
 //
 // Using this node's public gateway is UseGatewayAction, not this action.
 type AdminNetworkAction struct {
-	Action
+	Check
 }
 
 func (AdminNetworkAction) ObjectType() string { return "mod.auth.admin_network_action" }

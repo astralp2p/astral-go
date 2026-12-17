@@ -118,15 +118,15 @@ func TestValidatePermitDiscovery(t *testing.T) {
 		{"one valid scope", constraints(one), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := auth.ValidatePermit(&auth.Permit{Action: action, Constraints: tc.cs})
+			err := auth.ValidateClause(&auth.Clause{Type: action, Constraints: tc.cs})
 			if tc.refused == "" {
 				if err != nil {
 					t.Fatalf("ValidatePermit: %v, want nil", err)
 				}
 				return
 			}
-			if !errors.Is(err, auth.ErrInvalidPermit) {
-				t.Fatalf("errors.Is(%v, auth.ErrInvalidPermit) = false", err)
+			if !errors.Is(err, auth.ErrInvalidClause) {
+				t.Fatalf("errors.Is(%v, auth.ErrInvalidClause) = false", err)
 			}
 			if !strings.Contains(err.Error(), action) || !strings.Contains(err.Error(), tc.refused) {
 				t.Fatalf("error %q does not name %q and %q", err, action, tc.refused)

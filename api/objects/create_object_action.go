@@ -8,7 +8,7 @@ import (
 )
 
 type CreateObjectAction struct {
-	auth.Action
+	auth.Check
 }
 
 func (CreateObjectAction) ObjectType() string { return "mod.objects.create_object_action" }

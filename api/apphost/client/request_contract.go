@@ -27,7 +27,7 @@ import (
 // host sends it before it reads the permits; an answer that ends without a
 // contract returns io.ErrUnexpectedEOF. A nil permit is refused with
 // apphost.ErrProtocolError before anything is sent.
-func (client *Client) RequestContract(ctx *astral.Context, permits []*auth.Permit, progress func(astral.Object)) (contract *auth.SignedContract, err error) {
+func (client *Client) RequestContract(ctx *astral.Context, permits []*auth.Clause, progress func(astral.Object)) (contract *auth.SignedContract, err error) {
 	for _, p := range permits {
 		if p == nil {
 			return nil, fmt.Errorf("%w: nil permit", apphost.ErrProtocolError)
@@ -73,13 +73,13 @@ func (client *Client) RequestContract(ctx *astral.Context, permits []*auth.Permi
 }
 
 // RequestContract calls the operation on the default client.
-func RequestContract(ctx *astral.Context, permits []*auth.Permit, progress func(astral.Object)) (*auth.SignedContract, error) {
+func RequestContract(ctx *astral.Context, permits []*auth.Clause, progress func(astral.Object)) (*auth.SignedContract, error) {
 	return Default().RequestContract(ctx, permits, progress)
 }
 
 // sendPermits sends permits, then the eos that ends them, and closes done. It
 // stops at the first failed send: the channel is closed.
-func sendPermits(ch *channel.Channel, permits []*auth.Permit, done chan<- struct{}) {
+func sendPermits(ch *channel.Channel, permits []*auth.Clause, done chan<- struct{}) {
 	defer close(done)
 	for _, p := range permits {
 		if ch.Send(p) != nil {

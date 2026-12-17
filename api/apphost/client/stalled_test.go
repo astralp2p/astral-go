@@ -184,7 +184,7 @@ func TestRequestContract_EndsWithCtx(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			client := New(nil, astrald.New(router))
 			endsWithCtx(t, func(ctx *astral.Context) error {
-				_, err := client.RequestContract(ctx, []*auth.Permit{{Action: "mod.auth.see_objects_action"}}, nil)
+				_, err := client.RequestContract(ctx, []*auth.Clause{{Type: "mod.auth.see_objects_action"}}, nil)
 				return err
 			})
 		})
@@ -196,11 +196,11 @@ func TestRequestContract_EndsWithCtx(t *testing.T) {
 const transportBufferBytes = 16 << 20
 
 // bulkPermits returns permits whose encoding takes at least size bytes.
-func bulkPermits(size int) []*auth.Permit {
+func bulkPermits(size int) []*auth.Clause {
 	action := astral.String8(strings.Repeat("a", 255))
-	permits := make([]*auth.Permit, size/len(action)+1)
+	permits := make([]*auth.Clause, size/len(action)+1)
 	for i := range permits {
-		permits[i] = &auth.Permit{Action: action}
+		permits[i] = &auth.Clause{Type: action}
 	}
 	return permits
 }

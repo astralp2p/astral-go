@@ -45,7 +45,7 @@ func TestAdminObjectsActionRoundTrip(t *testing.T) {
 func TestAdminObjectsActionRefusesConstrainedPermit(t *testing.T) {
 	action := &AdminObjectsAction{}
 
-	if !(&Permit{Action: astral.String8(action.ObjectType())}).Allows(action) {
+	if !(&Clause{Type: astral.String8(action.ObjectType())}).Allows(action) {
 		t.Fatal("an unconstrained permit must allow the action")
 	}
 
@@ -54,7 +54,7 @@ func TestAdminObjectsActionRefusesConstrainedPermit(t *testing.T) {
 		t.Fatalf("append constraint: %v", err)
 	}
 
-	permit := &Permit{Action: astral.String8(action.ObjectType()), Constraints: constraints}
+	permit := &Clause{Type: astral.String8(action.ObjectType()), Constraints: constraints}
 	if permit.Allows(action) {
 		t.Fatal("a permit carrying constraints must be refused: nothing evaluates them")
 	}

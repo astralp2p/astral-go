@@ -16,7 +16,7 @@ func appContract() *auth.SignedContract {
 	return &auth.SignedContract{Contract: &auth.Contract{
 		Issuer:  astral.GenerateIdentity(),
 		Subject: astral.GenerateIdentity(),
-		Permits: []*auth.Permit{{Action: "mod.auth.see_objects_action"}},
+		Clauses: []*auth.Clause{{Type: "mod.auth.see_objects_action"}},
 	}}
 }
 
@@ -34,7 +34,7 @@ func TestRequestContract_SendsPermitsThenEOSAndReturnsTheContract(t *testing.T) 
 	client, router := recordingClient(t, requestID, answer, want)
 
 	var progress []astral.Object
-	permits := []*auth.Permit{discoveryPermit(t, "inference"), {Action: "mod.auth.see_objects_action"}}
+	permits := []*auth.Clause{discoveryPermit(t, "inference"), {Type: "mod.auth.see_objects_action"}}
 	got, err := client.RequestContract(astral.NewContext(nil), permits, func(o astral.Object) { progress = append(progress, o) })
 	if err != nil {
 		t.Fatalf("RequestContract: %v", err)
@@ -45,11 +45,11 @@ func TestRequestContract_SendsPermitsThenEOSAndReturnsTheContract(t *testing.T) 
 	if len(sent) != 3 {
 		t.Fatalf("sent %d objects; want two permits and eos", len(sent))
 	}
-	if p, ok := sent[0].(*auth.Permit); !ok || scopeServices(t, p)[0] != "inference" {
+	if p, ok := sent[0].(*auth.Clause); !ok || scopeServices(t, p)[0] != "inference" {
 		t.Fatalf("object 0 is %#v; want the discovery permit with its scope", sent[0])
 	}
-	if p, ok := sent[1].(*auth.Permit); !ok || p.Action != permits[1].Action {
-		t.Fatalf("object 1 is %#v; want %v", sent[1], permits[1].Action)
+	if p, ok := sent[1].(*auth.Clause); !ok || p.Type != permits[1].Type {
+		t.Fatalf("object 1 is %#v; want %v", sent[1], permits[1].Type)
 	}
 	if _, ok := sent[2].(*astral.EOS); !ok {
 		t.Fatalf("object 2 is %s; want eos", sent[2].ObjectType())
@@ -78,7 +78,7 @@ func TestRequestContract_NoContractIsAnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	expired := astral.NewError("contract request expired")
-	permits := []*auth.Permit{{Action: "mod.auth.see_objects_action"}}
+	permits := []*auth.Clause{{Type: "mod.auth.see_objects_action"}}
 
 	client, _ := recordingClient(t, requestID, expired)
 	got, err := client.RequestContract(astral.NewContext(nil), permits, nil)
@@ -97,7 +97,7 @@ func TestRequestContract_NoContractIsAnError(t *testing.T) {
 // host and no send fails on it.
 func TestRequestContract_RefusesANilPermit(t *testing.T) {
 	client, router := recordingClient(t, appContract())
-	permits := []*auth.Permit{{Action: "mod.auth.see_objects_action"}, nil}
+	permits := []*auth.Clause{{Type: "mod.auth.see_objects_action"}, nil}
 	got, err := client.RequestContract(astral.NewContext(nil), permits, nil)
 	if got != nil || !errors.Is(err, apphost.ErrProtocolError) {
 		t.Fatalf("got %v, %v; want nil, %v", got, err, apphost.ErrProtocolError)

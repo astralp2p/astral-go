@@ -21,7 +21,7 @@ func TestSendActionRoundTrip(t *testing.T) {
 		name string
 		a    *SendAction
 	}{
-		{"named recipient", &SendAction{Action: auth.NewAction(sender), ToID: recipient}},
+		{"named recipient", &SendAction{Check: auth.NewCheck(sender), ToID: recipient}},
 		{"zero value", &SendAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -55,7 +55,7 @@ func TestReceiveActionRoundTrip(t *testing.T) {
 		name string
 		a    *ReceiveAction
 	}{
-		{"named sender", &ReceiveAction{Action: auth.NewAction(recipient), FromID: sender}},
+		{"named sender", &ReceiveAction{Check: auth.NewCheck(recipient), FromID: sender}},
 		{"zero value", &ReceiveAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -88,7 +88,7 @@ func TestHostMailboxActionRoundTrip(t *testing.T) {
 		name string
 		a    *HostMailboxAction
 	}{
-		{"actor", &HostMailboxAction{Action: auth.NewAction(node)}},
+		{"actor", &HostMailboxAction{Check: auth.NewCheck(node)}},
 		{"zero value", &HostMailboxAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -120,7 +120,7 @@ func TestReadMailboxActionRoundTrip(t *testing.T) {
 		name string
 		a    *ReadMailboxAction
 	}{
-		{"named mailbox", &ReadMailboxAction{Action: auth.NewAction(reader), MailboxID: mailbox}},
+		{"named mailbox", &ReadMailboxAction{Check: auth.NewCheck(reader), MailboxID: mailbox}},
 		{"zero value", &ReadMailboxAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -174,16 +174,16 @@ func TestMessagingActionsAreDistinctTypes(t *testing.T) {
 // (TestReadMailboxActionRefusesAnUnconstrainedPermit).
 func TestMessagingActionsRefuseConstrainedPermits(t *testing.T) {
 	for _, tc := range []struct {
-		action auth.ActionObject
+		action auth.Authorizable
 		plain  bool
 	}{
-		{&SendAction{Action: auth.NewAction(astral.GenerateIdentity())}, true},
-		{&ReceiveAction{Action: auth.NewAction(astral.GenerateIdentity())}, true},
-		{&HostMailboxAction{Action: auth.NewAction(astral.GenerateIdentity())}, true},
-		{&ReadMailboxAction{Action: auth.NewAction(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}, false},
+		{&SendAction{Check: auth.NewCheck(astral.GenerateIdentity())}, true},
+		{&ReceiveAction{Check: auth.NewCheck(astral.GenerateIdentity())}, true},
+		{&HostMailboxAction{Check: auth.NewCheck(astral.GenerateIdentity())}, true},
+		{&ReadMailboxAction{Check: auth.NewCheck(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}, false},
 	} {
 		t.Run(tc.action.ObjectType(), func(t *testing.T) {
-			plain := &auth.Permit{Action: astral.String8(tc.action.ObjectType())}
+			plain := &auth.Clause{Type: astral.String8(tc.action.ObjectType())}
 			if plain.Allows(tc.action) != tc.plain {
 				t.Fatalf("an unconstrained permit: allows %v, want %v", !tc.plain, tc.plain)
 			}
@@ -193,8 +193,8 @@ func TestMessagingActionsRefuseConstrainedPermits(t *testing.T) {
 				t.Fatalf("append constraint: %v", err)
 			}
 
-			narrowed := &auth.Permit{
-				Action:      astral.String8(tc.action.ObjectType()),
+			narrowed := &auth.Clause{
+				Type:        astral.String8(tc.action.ObjectType()),
 				Constraints: constraints,
 			}
 			if narrowed.Allows(tc.action) {
@@ -209,13 +209,13 @@ func TestMessagingActionsRefuseConstrainedPermits(t *testing.T) {
 // whatever its Delegation, and whether its bundle is absent or empty, so no
 // contract link passes the read to a reader.
 func TestReadMailboxActionRefusesAnUnconstrainedPermit(t *testing.T) {
-	read := &ReadMailboxAction{Action: auth.NewAction(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}
+	read := &ReadMailboxAction{Check: auth.NewCheck(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}
 	action := astral.String8(read.ObjectType())
 
-	for name, p := range map[string]*auth.Permit{
-		"no bundle":    {Action: action},
-		"empty bundle": {Action: action, Constraints: astral.NewBundle()},
-		"delegable":    {Action: action, Delegation: 255},
+	for name, p := range map[string]*auth.Clause{
+		"no bundle":    {Type: action},
+		"empty bundle": {Type: action, Constraints: astral.NewBundle()},
+		"delegable":    {Type: action, Delegation: 255},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if p.Allows(read) {
@@ -233,13 +233,13 @@ func TestMessagingActionsTravelFlatThroughJSONChannels(t *testing.T) {
 	actor, other := astral.GenerateIdentity(), astral.GenerateIdentity()
 
 	for name, tc := range map[string]struct {
-		action auth.ActionObject
+		action auth.Authorizable
 		field  string
 	}{
-		"send":         {&SendAction{Action: auth.NewAction(actor), ToID: other}, "ToID"},
-		"receive":      {&ReceiveAction{Action: auth.NewAction(actor), FromID: other}, "FromID"},
-		"host_mailbox": {&HostMailboxAction{Action: auth.NewAction(actor)}, "ActorID"},
-		"read_mailbox": {&ReadMailboxAction{Action: auth.NewAction(actor), MailboxID: other}, "MailboxID"},
+		"send":         {&SendAction{Check: auth.NewCheck(actor), ToID: other}, "ToID"},
+		"receive":      {&ReceiveAction{Check: auth.NewCheck(actor), FromID: other}, "FromID"},
+		"host_mailbox": {&HostMailboxAction{Check: auth.NewCheck(actor)}, "ActorID"},
+		"read_mailbox": {&ReadMailboxAction{Check: auth.NewCheck(actor), MailboxID: other}, "MailboxID"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var buf bytes.Buffer
@@ -267,7 +267,7 @@ func TestMessagingActionsTravelFlatThroughJSONChannels(t *testing.T) {
 			if err != nil {
 				t.Fatalf("receive: %v", err)
 			}
-			got, ok := obj.(auth.ActionObject)
+			got, ok := obj.(auth.Authorizable)
 			if !ok {
 				t.Fatalf("received %T, not an action", obj)
 			}
@@ -290,7 +290,7 @@ func TestMessagingActionsTravelFlatThroughJSONChannels(t *testing.T) {
 func TestMessagingActionsRoundTripThroughJSON(t *testing.T) {
 	actor, other := astral.GenerateIdentity(), astral.GenerateIdentity()
 
-	b, err := json.Marshal(&SendAction{Action: auth.NewAction(actor), ToID: other})
+	b, err := json.Marshal(&SendAction{Check: auth.NewCheck(actor), ToID: other})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -302,7 +302,7 @@ func TestMessagingActionsRoundTripThroughJSON(t *testing.T) {
 		t.Fatalf("send: got actor %v to %v", send.Actor(), send.ToID)
 	}
 
-	b, err = json.Marshal(&ReceiveAction{Action: auth.NewAction(actor), FromID: other})
+	b, err = json.Marshal(&ReceiveAction{Check: auth.NewCheck(actor), FromID: other})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -314,7 +314,7 @@ func TestMessagingActionsRoundTripThroughJSON(t *testing.T) {
 		t.Fatalf("receive: got actor %v from %v", receive.Actor(), receive.FromID)
 	}
 
-	b, err = json.Marshal(&HostMailboxAction{Action: auth.NewAction(actor)})
+	b, err = json.Marshal(&HostMailboxAction{Check: auth.NewCheck(actor)})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -326,7 +326,7 @@ func TestMessagingActionsRoundTripThroughJSON(t *testing.T) {
 		t.Fatalf("host_mailbox: got actor %v", host.Actor())
 	}
 
-	b, err = json.Marshal(&ReadMailboxAction{Action: auth.NewAction(actor), MailboxID: other})
+	b, err = json.Marshal(&ReadMailboxAction{Check: auth.NewCheck(actor), MailboxID: other})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

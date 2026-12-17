@@ -10,8 +10,8 @@ import (
 
 // nodeActions lists the node-wide actions that carry no nouns: each names a
 // capability over a whole area of the node and nothing narrower.
-func nodeActions() []ActionObject {
-	return []ActionObject{
+func nodeActions() []Authorizable {
+	return []Authorizable{
 		&SeeNodeStateAction{},
 		&ConfigureNodeStateAction{},
 		&UseGatewayAction{},
@@ -23,8 +23,8 @@ func nodeActions() []ActionObject {
 }
 
 // blank returns a fresh zero value of the action's concrete type.
-func blank(a ActionObject) ActionObject {
-	return reflect.New(reflect.TypeOf(a).Elem()).Interface().(ActionObject)
+func blank(a Authorizable) Authorizable {
+	return reflect.New(reflect.TypeOf(a).Elem()).Interface().(Authorizable)
 }
 
 // TestNodeActionsRoundTrip covers the two shapes each action reaches the wire
@@ -32,8 +32,8 @@ func blank(a ActionObject) ActionObject {
 // for every registered type.
 func TestNodeActionsRoundTrip(t *testing.T) {
 	for _, proto := range nodeActions() {
-		for name, sent := range map[string]ActionObject{
-			"named actor": func() ActionObject {
+		for name, sent := range map[string]Authorizable{
+			"named actor": func() Authorizable {
 				a := blank(proto)
 				a.SetActor(astral.GenerateIdentity())
 				return a
@@ -68,7 +68,7 @@ func TestNodeActionsRoundTrip(t *testing.T) {
 func TestNodeActionsRefuseConstrainedPermits(t *testing.T) {
 	for _, action := range nodeActions() {
 		t.Run(action.ObjectType(), func(t *testing.T) {
-			plain := &Permit{Action: astral.String8(action.ObjectType())}
+			plain := &Clause{Type: astral.String8(action.ObjectType())}
 			if !plain.Allows(action) {
 				t.Fatal("an unconstrained permit must allow the action")
 			}
@@ -78,7 +78,7 @@ func TestNodeActionsRefuseConstrainedPermits(t *testing.T) {
 				t.Fatalf("append constraint: %v", err)
 			}
 
-			narrowed := &Permit{Action: astral.String8(action.ObjectType()), Constraints: constraints}
+			narrowed := &Clause{Type: astral.String8(action.ObjectType()), Constraints: constraints}
 			if narrowed.Allows(action) {
 				t.Fatal("a permit carrying constraints must be refused: nothing evaluates them")
 			}
@@ -96,7 +96,7 @@ func TestNodeActionsAreDistinct(t *testing.T) {
 	)
 
 	for _, held := range all {
-		permit := &Permit{Action: astral.String8(held.ObjectType())}
+		permit := &Clause{Type: astral.String8(held.ObjectType())}
 		for _, asked := range all {
 			if held.ObjectType() == asked.ObjectType() {
 				continue

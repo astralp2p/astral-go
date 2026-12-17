@@ -30,7 +30,7 @@ func TestContractReturnsTheSignedContract(t *testing.T) {
 		Contract: &auth.Contract{
 			Issuer:    issuer,
 			Subject:   subject,
-			Permits:   []*auth.Permit{{Action: "mod.user.see_swarm_action"}},
+			Clauses:   []*auth.Clause{{Type: "mod.user.see_swarm_action"}},
 			ExpiresAt: astral.Time(time.Unix(1800000000, 0)),
 		},
 		IssuerSig:  &crypto.Signature{Scheme: "asn1", Data: []byte{1, 2, 3}},

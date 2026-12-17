@@ -22,20 +22,20 @@ import (
 type (
 	// ApproveContractRequestAction approves a ContractRequest.
 	ApproveContractRequestAction struct {
-		auth.Action
+		auth.Check
 		RequestID *astral.ObjectID
 	}
 
 	// ApproveJoinAction approves a JoinRequest. Approving signs the membership
 	// with the user key and writes no Approval (join decision 2a).
 	ApproveJoinAction struct {
-		auth.Action
+		auth.Check
 		RequestID *astral.ObjectID
 	}
 
 	// ApproveExpelAction approves an ExpelRequest.
 	ApproveExpelAction struct {
-		auth.Action
+		auth.Check
 		RequestID *astral.ObjectID
 	}
 )
@@ -43,7 +43,7 @@ type (
 // AnswerRequestAction is the right to call user.answer_request on a node. Actor
 // is the caller. The node decides who holds it: the node, the swarm user, the
 // appointed manager, and only for local queries.
-type AnswerRequestAction struct{ auth.Action }
+type AnswerRequestAction struct{ auth.Check }
 
 func (ApproveContractRequestAction) ObjectType() string {
 	return "mod.user.approve_contract_request_action"

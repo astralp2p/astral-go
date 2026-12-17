@@ -130,13 +130,13 @@ func wireCases() map[string]astral.Object {
 		"wait_result zero":                 &WaitResult{},
 		"archive_result":                   &ArchiveResult{Changed: true},
 		"archive_result zero":              &ArchiveResult{},
-		"send_action":                      &SendAction{Action: auth.NewAction(actor), ToID: other},
+		"send_action":                      &SendAction{Check: auth.NewCheck(actor), ToID: other},
 		"send_action zero":                 &SendAction{},
-		"receive_action":                   &ReceiveAction{Action: auth.NewAction(actor), FromID: other},
+		"receive_action":                   &ReceiveAction{Check: auth.NewCheck(actor), FromID: other},
 		"receive_action zero":              &ReceiveAction{},
-		"host_mailbox_action":              &HostMailboxAction{Action: auth.NewAction(actor)},
+		"host_mailbox_action":              &HostMailboxAction{Check: auth.NewCheck(actor)},
 		"host_mailbox_action zero":         &HostMailboxAction{},
-		"read_mailbox_action":              &ReadMailboxAction{Action: auth.NewAction(actor), MailboxID: other},
+		"read_mailbox_action":              &ReadMailboxAction{Check: auth.NewCheck(actor), MailboxID: other},
 		"read_mailbox_action zero":         &ReadMailboxAction{},
 	}
 }

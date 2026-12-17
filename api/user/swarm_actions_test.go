@@ -33,7 +33,7 @@ func TestSeeSwarmActionRoundTrip(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
-			sent := &SeeSwarmAction{Action: auth.NewAction(nil), EntryID: tc.entryID}
+			sent := &SeeSwarmAction{Check: auth.NewCheck(nil), EntryID: tc.entryID}
 
 			if _, err := sent.WriteTo(&buf); err != nil {
 				t.Fatalf("write: %v", err)
@@ -60,8 +60,8 @@ func TestAdminSwarmActionRoundTrip(t *testing.T) {
 		name string
 		a    *AdminSwarmAction
 	}{
-		{"membership call", &AdminSwarmAction{Action: auth.NewAction(nil), Subject: &astral.Identity{}}},
-		{"neither noun", &AdminSwarmAction{Action: auth.NewAction(nil)}},
+		{"membership call", &AdminSwarmAction{Check: auth.NewCheck(nil), Subject: &astral.Identity{}}},
+		{"neither noun", &AdminSwarmAction{Check: auth.NewCheck(nil)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
@@ -88,19 +88,19 @@ func TestAdminSwarmActionRoundTrip(t *testing.T) {
 func TestSwarmActionsRefuseConstrainedPermits(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
-		action auth.ActionObject
+		action auth.Authorizable
 	}{
 		{"see_swarm", &SeeSwarmAction{}},
 		{"admin_swarm", &AdminSwarmAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			unconstrained := &auth.Permit{Action: astral.String8(tc.action.ObjectType())}
+			unconstrained := &auth.Clause{Type: astral.String8(tc.action.ObjectType())}
 			if !unconstrained.Allows(tc.action) {
 				t.Fatal("an unconstrained permit must allow its own action")
 			}
 
-			narrowed := &auth.Permit{
-				Action:      astral.String8(tc.action.ObjectType()),
+			narrowed := &auth.Clause{
+				Type:        astral.String8(tc.action.ObjectType()),
 				Constraints: constrained(astral.NewString8("some later narrowing")),
 			}
 			if narrowed.Allows(tc.action) {
@@ -113,13 +113,13 @@ func TestSwarmActionsRefuseConstrainedPermits(t *testing.T) {
 // TestSwarmActionsAreDistinct guards the consolidation: a read permit must not
 // carry the authority to change the swarm.
 func TestSwarmActionsAreDistinct(t *testing.T) {
-	see := &auth.Permit{Action: astral.String8(SeeSwarmAction{}.ObjectType())}
+	see := &auth.Clause{Type: astral.String8(SeeSwarmAction{}.ObjectType())}
 
 	if see.Allows(&AdminSwarmAction{}) {
 		t.Fatal("a see_swarm permit must not allow admin_swarm")
 	}
 
-	admin := &auth.Permit{Action: astral.String8(AdminSwarmAction{}.ObjectType())}
+	admin := &auth.Clause{Type: astral.String8(AdminSwarmAction{}.ObjectType())}
 
 	if admin.Allows(&SeeSwarmAction{}) {
 		t.Fatal("an admin_swarm permit must not allow see_swarm")

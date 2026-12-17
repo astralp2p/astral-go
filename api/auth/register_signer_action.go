@@ -17,7 +17,7 @@ import (
 // why in this package: api/auth imports api/crypto, so an action embedding
 // Action cannot live in api/crypto.
 type RegisterSignerAction struct {
-	Action
+	Check
 	Key *crypto.PublicKey
 }
 

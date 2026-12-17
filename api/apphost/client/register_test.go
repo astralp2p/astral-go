@@ -40,13 +40,13 @@ func answer(t *testing.T, objects ...astral.Object) *channel.Channel {
 	return channel.New(channel.Join(&in, &out))
 }
 
-func discoveryPermit(t *testing.T, service astral.String8) *auth.Permit {
+func discoveryPermit(t *testing.T, service astral.String8) *auth.Clause {
 	t.Helper()
 	scope := astral.NewBundle()
 	if err := scope.Append(&services.DiscoveryScope{Rules: []*services.DiscoveryRule{{Services: []astral.String8{service}}}}); err != nil {
 		t.Fatal(err)
 	}
-	return &auth.Permit{Action: astral.String8(services.ServiceDiscoveryAction{}.ObjectType()), Constraints: scope}
+	return &auth.Clause{Type: astral.String8(services.ServiceDiscoveryAction{}.ObjectType()), Constraints: scope}
 }
 
 // noArguments requires the routed query to be method with no arguments. The
@@ -76,7 +76,7 @@ func onlyObject[T astral.Object](t *testing.T, router *recordingRouter) T {
 	return obj
 }
 
-func scopeServices(t *testing.T, p *auth.Permit) []astral.String8 {
+func scopeServices(t *testing.T, p *auth.Clause) []astral.String8 {
 	t.Helper()
 	if p == nil || p.Constraints == nil {
 		t.Fatalf("permit arrived without constraints: %+v", p)

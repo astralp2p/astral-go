@@ -13,7 +13,7 @@ import (
 // Listing is administration here, not a separate read tier: a list hands out
 // the bearer credentials it enumerates.
 type AdminManageAppsAction struct {
-	Action
+	Check
 }
 
 func (AdminManageAppsAction) ObjectType() string { return "mod.auth.admin_manage_apps_action" }

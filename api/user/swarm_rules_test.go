@@ -51,7 +51,7 @@ func TestEntryID_IsTheSignedForm(t *testing.T) {
 }
 
 func TestExpelAction(t *testing.T) {
-	sent := &ExpelAction{Action: auth.NewAction(astral.GenerateIdentity()), Subject: astral.GenerateIdentity()}
+	sent := &ExpelAction{Check: auth.NewCheck(astral.GenerateIdentity()), Subject: astral.GenerateIdentity()}
 	var buf bytes.Buffer
 	if _, err := sent.WriteTo(&buf); err != nil {
 		t.Fatal(err)

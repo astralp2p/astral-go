@@ -24,11 +24,11 @@ import (
 
 // ManageSwarmAction is the permit of the manage_swarm power. It names
 // itself "manage_swarm" in a contract's signable text.
-type ManageSwarmAction struct{ auth.Action }
+type ManageSwarmAction struct{ auth.Check }
 
 // ManageUserDataAction is the permit of the manage_user_data power. It names
 // itself "manage_user_data" in a contract's signable text.
-type ManageUserDataAction struct{ auth.Action }
+type ManageUserDataAction struct{ auth.Check }
 
 func (ManageSwarmAction) ObjectType() string    { return "mod.user.manage_swarm_action" }
 func (ManageUserDataAction) ObjectType() string { return "mod.user.manage_user_data_action" }
@@ -36,7 +36,7 @@ func (ManageUserDataAction) ObjectType() string { return "mod.user.manage_user_d
 func (ManageSwarmAction) PermitWord() string    { return "manage_swarm" }
 func (ManageUserDataAction) PermitWord() string { return "manage_user_data" } // 16 <= auth.MaxPermitWordLen
 
-// The management actions carry no field beyond auth.Action and evaluate no
+// The management actions carry no field beyond auth.Check and evaluate no
 // constraints, so a management permit with constraints is refused (see
 // SeeSwarmAction).
 

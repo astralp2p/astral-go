@@ -12,7 +12,7 @@ import (
 // the contributing node NodeID. Discovery submits one action per requested
 // service before it evaluates any provider.
 type ServiceDiscoveryAction struct {
-	auth.Action
+	auth.Check
 	Service astral.String8
 	NodeID  *astral.Identity
 }

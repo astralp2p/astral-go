@@ -20,7 +20,7 @@ import (
 // names neither, and by an op that reads its subject off the channel after the
 // authorization decision is made.
 type StoreObjectsAction struct {
-	Action
+	Check
 	Repo astral.String8
 	Type astral.String8
 }
