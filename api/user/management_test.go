@@ -37,6 +37,22 @@ func TestPowerAction(t *testing.T) {
 	}
 }
 
+func TestPowerRole(t *testing.T) {
+	for word, want := range map[string]string{
+		"manage_swarm":     SwarmManagerRole{}.ObjectType(),
+		"manage_user_data": SwarmTrustedMemberRole{}.ObjectType(),
+	} {
+		if got, ok := PowerRole(word); !ok || got != want {
+			t.Errorf("PowerRole(%q) = %q, %v; want %q", word, got, ok, want)
+		}
+	}
+	for _, word := range []string{"", "member", "trusted", "Manage_swarm", "mod.user.swarm_manager_role"} {
+		if got, ok := PowerRole(word); ok {
+			t.Errorf("PowerRole(%q) = %q", word, got)
+		}
+	}
+}
+
 func TestParsePowers(t *testing.T) {
 	for list, want := range map[string]string{
 		"":                              "",

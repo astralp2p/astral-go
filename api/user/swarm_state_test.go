@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -204,22 +205,25 @@ func TestRequestTimeout(t *testing.T) {
 func TestNewMembership(t *testing.T) {
 	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
 	at := astral.Time(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC))
-	swarm, data := ManageSwarmAction{}.ObjectType(), ManageUserDataAction{}.ObjectType()
+	member := SwarmMemberRole{}.ObjectType()
+	manager, trusted := SwarmManagerRole{}.ObjectType(), SwarmTrustedMemberRole{}.ObjectType()
 
 	for _, tc := range []struct {
 		name    string
 		request *astral.ObjectID
-		actions []string
-		text    string // the permits the signable text names
+		roles   []string
+		clauses []string
+		text    string // the clauses the signable text names
 	}{
-		{"no request", nil, nil, " member depth 0 until "},
-		{"a request", sampleRequestID(), nil, " member depth 0 until "},
-		{"manage_swarm", nil, []string{swarm}, " member,manage_swarm depth 0 until "},
-		{"manage_user_data", sampleRequestID(), []string{data}, " member,manage_user_data depth 0 until "},
-		{"both powers", sampleRequestID(), []string{swarm, data}, " member,manage_swarm,manage_user_data depth 0 until "},
+		{"no request", nil, nil, []string{member}, " member depth 0 until "},
+		{"a request", sampleRequestID(), nil, []string{member}, " member depth 0 until "},
+		{"manager", nil, []string{manager}, []string{member, manager}, " member,manage_swarm depth 0 until "},
+		{"trusted member", sampleRequestID(), []string{trusted}, []string{member, trusted}, " member,manage_user_data depth 0 until "},
+		{"both: the highest only", sampleRequestID(), []string{trusted, manager}, []string{member, manager}, " member,manage_swarm depth 0 until "},
+		{"a management action", nil, []string{ManageSwarmAction{}.ObjectType()}, []string{member, manager}, " member,manage_swarm depth 0 until "},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			c, err := NewMembership(issuer, subject, tc.request, at, tc.actions...)
+			c, err := NewMembership(issuer, subject, tc.request, at, tc.roles...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -232,28 +236,25 @@ func TestNewMembership(t *testing.T) {
 			if !c.Issuer.IsEqual(issuer) || !c.Subject.IsEqual(subject) || !c.ExpiresAt.Time().Equal(at.Time()) {
 				t.Fatalf("issuer, subject or expiry not carried: %+v", c)
 			}
-			if len(c.Clauses) != 1+len(tc.actions) {
-				t.Fatalf("got %d permits; want the member permit and %d powers", len(c.Clauses), len(tc.actions))
-			}
+			var got []string
 			for i, p := range c.Clauses {
 				if err := auth.ValidateClause(p); err != nil {
-					t.Fatalf("permit %d invalid: %v", i, err)
+					t.Fatalf("clause %d invalid: %v", i, err)
 				}
 				if p.Delegation != 0 || p.Constraints != nil {
-					t.Fatalf("permit %d: want Delegation 0 and no constraints: %+v", i, p)
+					t.Fatalf("clause %d: want Delegation 0 and no constraints: %+v", i, p)
 				}
+				got = append(got, string(p.Type))
 			}
-			for i, action := range tc.actions {
-				if got := string(c.Clauses[1+i].Type); got != action {
-					t.Fatalf("permit %d is %q; want %q", 1+i, got, action)
-				}
+			if !slices.Equal(got, tc.clauses) {
+				t.Fatalf("clauses %q; want %q", got, tc.clauses)
 			}
 			if !strings.Contains(c.SignableText(), tc.text) {
 				t.Fatalf("signable text %q lacks %q", c.SignableText(), tc.text)
 			}
 			membershipRoundTrip(t, c)
 
-			again, err := NewMembership(issuer, subject, tc.request, at, tc.actions...)
+			again, err := NewMembership(issuer, subject, tc.request, at, tc.roles...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -273,19 +274,20 @@ func TestNewMembership(t *testing.T) {
 	for name, bad := range map[string]struct {
 		issuer, subject *astral.Identity
 		at              astral.Time
-		actions         []string
+		roles           []string
 	}{
 		"no issuer":        {nil, subject, at, nil},
 		"no subject":       {issuer, nil, at, nil},
 		"no expiry":        {issuer, subject, astral.Time{}, nil},
+		"the member role":  {issuer, subject, at, []string{member}},
 		"the member":       {issuer, subject, at, []string{MemberAction{}.ObjectType()}},
 		"another action":   {issuer, subject, at, []string{"mod.test.other_action"}},
-		"no action":        {issuer, subject, at, []string{""}},
-		"a power twice":    {issuer, subject, at, []string{swarm, swarm}},
-		"after a power":    {issuer, subject, at, []string{swarm, "mod.test.other_action"}},
-		"both then a copy": {issuer, subject, at, []string{swarm, data, swarm}},
+		"no role":          {issuer, subject, at, []string{""}},
+		"a role twice":     {issuer, subject, at, []string{manager, manager}},
+		"after a role":     {issuer, subject, at, []string{manager, "mod.test.other_action"}},
+		"both then a copy": {issuer, subject, at, []string{manager, trusted, manager}},
 	} {
-		if _, err := NewMembership(bad.issuer, bad.subject, nil, bad.at, bad.actions...); err == nil {
+		if _, err := NewMembership(bad.issuer, bad.subject, nil, bad.at, bad.roles...); err == nil {
 			t.Errorf("%s: NewMembership succeeded", name)
 		}
 	}
@@ -377,7 +379,7 @@ func TestSignableText_WorstCase(t *testing.T) {
 	ap := &Approval{Issuer: worstIdentity(), RequestID: worstObjectID()}
 	de := &Decline{Issuer: worstIdentity(), RequestID: worstObjectID()}
 	ex := &Expulsion{Issuer: worstIdentity(), Subject: worstIdentity(), ExpelledAt: worstTime}
-	ms, err := NewMembership(worstIdentity(), worstIdentity(), worstObjectID(), worstTime, ManagementActions...)
+	ms, err := NewMembership(worstIdentity(), worstIdentity(), worstObjectID(), worstTime, SwarmManagerRole{}.ObjectType())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +400,7 @@ func TestSignableText_WorstCase(t *testing.T) {
 		{ap, ap.SignableText()},
 		{de, de.SignableText()},
 		{ex, ex.SignableText()},
-		{ms, ms.SignableText()}, // the member permit and both powers
+		{ms, ms.SignableText()}, // the member and manager roles
 		{pr, prText},
 	} {
 		line := signableLine(t, tc.obj, tc.text)
@@ -421,35 +423,36 @@ func TestSignableText_WorstCase(t *testing.T) {
 func TestIsMembership(t *testing.T) {
 	issuer, subject := astral.GenerateIdentity(), astral.GenerateIdentity()
 	at := astral.Time(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC))
-	for _, actions := range [][]string{nil, {ManageSwarmAction{}.ObjectType()}, ManagementActions} {
-		m, err := NewMembership(issuer, subject, nil, at, actions...)
+	for _, roles := range [][]string{nil, {SwarmManagerRole{}.ObjectType()}, {SwarmTrustedMemberRole{}.ObjectType()}} {
+		m, err := NewMembership(issuer, subject, nil, at, roles...)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !IsMembership(m) {
-			t.Fatalf("IsMembership refused a membership NewMembership built with %v", actions)
+			t.Fatalf("IsMembership refused a membership NewMembership built with %v", roles)
 		}
 	}
 
-	member := astral.String8(MemberAction{}.ObjectType())
-	manage := astral.String8(ManageSwarmAction{}.ObjectType())
+	member := astral.String8(SwarmMemberRole{}.ObjectType())
+	manager := astral.String8(SwarmManagerRole{}.ObjectType())
 	other := astral.String8("mod.test.other_action")
 	for name, c := range map[string]*auth.Contract{
-		"power after":  {Clauses: []*auth.Clause{{Type: member}, {Type: manage}}},
-		"power before": {Clauses: []*auth.Clause{{Type: manage}, {Type: member}}},
-		"extra":        {Clauses: []*auth.Clause{{Type: other}, {Type: member}}},
-		"nil permit":   {Clauses: []*auth.Clause{nil, {Type: member}}},
+		"role after":  {Clauses: []*auth.Clause{{Type: member}, {Type: manager}}},
+		"role before": {Clauses: []*auth.Clause{{Type: manager}, {Type: member}}},
+		"extra":       {Clauses: []*auth.Clause{{Type: other}, {Type: member}}},
+		"nil clause":  {Clauses: []*auth.Clause{nil, {Type: member}}},
 	} {
 		if !IsMembership(c) {
 			t.Errorf("IsMembership refused %v", name)
 		}
 	}
 	for name, c := range map[string]*auth.Contract{
-		"nil":          nil,
-		"no permit":    {},
-		"other permit": {Clauses: []*auth.Clause{{Type: other}}},
-		"management":   {Clauses: []*auth.Clause{{Type: manage}}},
-		"nil permit":   {Clauses: []*auth.Clause{nil}},
+		"nil":               nil,
+		"no clause":         {},
+		"other clause":      {Clauses: []*auth.Clause{{Type: other}}},
+		"manager only":      {Clauses: []*auth.Clause{{Type: manager}}},
+		"the former permit": {Clauses: []*auth.Clause{{Type: astral.String8(MemberAction{}.ObjectType())}}},
+		"nil clause":        {Clauses: []*auth.Clause{nil}},
 	} {
 		if IsMembership(c) {
 			t.Errorf("IsMembership accepted %v", name)
