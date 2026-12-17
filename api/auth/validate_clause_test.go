@@ -49,7 +49,7 @@ func bundleOf(objects ...astral.Object) *astral.Bundle {
 	return b
 }
 
-func TestValidatePermit(t *testing.T) {
+func TestValidateClause(t *testing.T) {
 	const needs = "test.auth.needs_constraints_action"
 
 	for _, tc := range []struct {

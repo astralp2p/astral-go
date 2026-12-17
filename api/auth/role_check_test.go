@@ -48,6 +48,11 @@ func TestRoleCarriesTheActionItIsAskedForInJSON(t *testing.T) {
 		t.Fatalf("marshal: %v", err)
 	}
 
+	var flat struct{ Nonce, ActorID json.RawMessage }
+	if err := json.Unmarshal(b, &flat); err != nil || flat.Nonce == nil || flat.ActorID == nil {
+		t.Errorf("%s keeps no Nonce and ActorID at the top level: %v", b, err)
+	}
+
 	var back user.SwarmMemberRole
 	if err := json.Unmarshal(b, &back); err != nil {
 		t.Fatalf("unmarshal %s: %v", b, err)
@@ -94,5 +99,45 @@ func TestRoleAndActionsEvaluateNoConstraintsByDefault(t *testing.T) {
 		if c.ApplyConstraints(constrained) {
 			t.Errorf("%s honours a constrained clause", name)
 		}
+	}
+}
+
+func TestAdoptNodeActionJSONIsFlatAndKeepsEmptyPowers(t *testing.T) {
+	want := &user.AdoptNodeAction{Check: auth.NewCheck(astral.GenerateIdentity()), NodeID: astral.GenerateIdentity()}
+
+	b, err := json.Marshal(want)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+
+	var flat struct {
+		Nonce, ActorID json.RawMessage
+		Powers         []string
+	}
+	if err := json.Unmarshal(b, &flat); err != nil || flat.Nonce == nil || flat.ActorID == nil || flat.Powers == nil {
+		t.Errorf("%s is not flat or marshals empty Powers as null: %v", b, err)
+	}
+
+	var got user.AdoptNodeAction
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatalf("unmarshal %s: %v", b, err)
+	}
+	if got.Id() != want.Id() || !got.NodeID.IsEqual(want.NodeID) || !got.Actor().IsEqual(want.Actor()) {
+		t.Errorf("got %#v; want %#v", got, want)
+	}
+}
+
+func TestRoleClauseWithConstraintsIsRefused(t *testing.T) {
+	constraints := astral.NewBundle()
+	if err := constraints.Append(astral.NewString8("x")); err != nil {
+		t.Fatal(err)
+	}
+	role := user.SwarmMemberRole{}.ObjectType()
+
+	if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(role)}); err != nil {
+		t.Errorf("a role clause without constraints: %v", err)
+	}
+	if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(role), Constraints: constraints}); err == nil {
+		t.Error("a role clause with constraints passed ValidateClause")
 	}
 }

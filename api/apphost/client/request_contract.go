@@ -44,7 +44,7 @@ func (client *Client) RequestContract(ctx *astral.Context, permits []*auth.Claus
 	// would stall on an unbuffered transport, such as an in-process pipe, or
 	// lose the refusal to a failed write.
 	sent := make(chan struct{})
-	go sendPermits(ch, permits, sent)
+	go sendClauses(ch, permits, sent)
 	defer func() {
 		// note: closing the channel fails a send in progress, so the sender
 		// ends.
@@ -77,9 +77,9 @@ func RequestContract(ctx *astral.Context, permits []*auth.Clause, progress func(
 	return Default().RequestContract(ctx, permits, progress)
 }
 
-// sendPermits sends permits, then the eos that ends them, and closes done. It
+// sendClauses sends permits, then the eos that ends them, and closes done. It
 // stops at the first failed send: the channel is closed.
-func sendPermits(ch *channel.Channel, permits []*auth.Clause, done chan<- struct{}) {
+func sendClauses(ch *channel.Channel, permits []*auth.Clause, done chan<- struct{}) {
 	defer close(done)
 	for _, p := range permits {
 		if ch.Send(p) != nil {

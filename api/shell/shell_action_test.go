@@ -9,7 +9,7 @@ import (
 )
 
 func TestShellActionRoundTrips(t *testing.T) {
-	sent := ShellAction{Check: auth.NewCheck(astral.GenerateIdentity())}
+	sent := ShellAction{Action: auth.NewAction(astral.GenerateIdentity())}
 
 	var buf bytes.Buffer
 	written, err := sent.WriteTo(&buf)

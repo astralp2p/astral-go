@@ -9,7 +9,7 @@ import (
 // SudoAction requests permission to act as AsID.
 // ActorID (from base) is the requesting identity; AsID is the target identity.
 type SudoAction struct {
-	Check
+	Action
 	AsID *astral.Identity
 }
 

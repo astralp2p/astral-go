@@ -10,11 +10,11 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// TestPermitWriteToDoesNotCopyConstraints encodes one Clause from several goroutines while
+// TestClauseWriteToDoesNotCopyConstraints encodes one Clause from several goroutines while
 // another appends to its Constraints. The codec reaches the Bundle through the Clause's
 // pointer; a codec that copies the Bundle reads its mutex and objects without the lock,
 // which go test -race reports.
-func TestPermitWriteToDoesNotCopyConstraints(t *testing.T) {
+func TestClauseWriteToDoesNotCopyConstraints(t *testing.T) {
 	const rounds, encoders = 32, 2
 	p := &Clause{Type: "mod.auth.see_objects_action", Constraints: astral.NewBundle()}
 

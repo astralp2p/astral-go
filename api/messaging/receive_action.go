@@ -24,7 +24,7 @@ import (
 // Whom the sender may write to is SendAction. A message is delivered only when
 // both are granted, and neither party's permission decides the other's.
 type ReceiveAction struct {
-	auth.Check
+	auth.Action
 	FromID *astral.Identity
 }
 

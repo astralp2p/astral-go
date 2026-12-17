@@ -10,8 +10,8 @@ import (
 
 // nodeActions lists the node-wide actions that carry no nouns: each names a
 // capability over a whole area of the node and nothing narrower.
-func nodeActions() []Authorizable {
-	return []Authorizable{
+func nodeActions() []ActionObject {
+	return []ActionObject{
 		&SeeNodeStateAction{},
 		&ConfigureNodeStateAction{},
 		&UseGatewayAction{},
@@ -23,8 +23,8 @@ func nodeActions() []Authorizable {
 }
 
 // blank returns a fresh zero value of the action's concrete type.
-func blank(a Authorizable) Authorizable {
-	return reflect.New(reflect.TypeOf(a).Elem()).Interface().(Authorizable)
+func blank(a ActionObject) ActionObject {
+	return reflect.New(reflect.TypeOf(a).Elem()).Interface().(ActionObject)
 }
 
 // TestNodeActionsRoundTrip covers the two shapes each action reaches the wire
@@ -32,8 +32,8 @@ func blank(a Authorizable) Authorizable {
 // for every registered type.
 func TestNodeActionsRoundTrip(t *testing.T) {
 	for _, proto := range nodeActions() {
-		for name, sent := range map[string]Authorizable{
-			"named actor": func() Authorizable {
+		for name, sent := range map[string]ActionObject{
+			"named actor": func() ActionObject {
 				a := blank(proto)
 				a.SetActor(astral.GenerateIdentity())
 				return a

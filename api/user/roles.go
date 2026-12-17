@@ -22,11 +22,6 @@ func (r *SwarmManagerRole) ReadFrom(rd io.Reader) (n int64, err error) {
 	return astral.Objectify(r).ReadFrom(rd)
 }
 
-func (r SwarmManagerRole) MarshalJSON() ([]byte, error)  { return astral.Objectify(&r).MarshalJSON() }
-func (r *SwarmManagerRole) UnmarshalJSON(b []byte) error { return astral.Objectify(r).UnmarshalJSON(b) }
-
-func (SwarmManagerRole) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // SwarmTrustedMemberRole is held by a swarm member trusted with repository reads; it also answers for the member role.
 type SwarmTrustedMemberRole struct {
 	auth.RoleCheck
@@ -42,15 +37,6 @@ func (r *SwarmTrustedMemberRole) ReadFrom(rd io.Reader) (n int64, err error) {
 	return astral.Objectify(r).ReadFrom(rd)
 }
 
-func (r SwarmTrustedMemberRole) MarshalJSON() ([]byte, error) {
-	return astral.Objectify(&r).MarshalJSON()
-}
-func (r *SwarmTrustedMemberRole) UnmarshalJSON(b []byte) error {
-	return astral.Objectify(r).UnmarshalJSON(b)
-}
-
-func (SwarmTrustedMemberRole) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // SwarmMemberRole is held by a swarm member.
 type SwarmMemberRole struct {
 	auth.RoleCheck
@@ -65,11 +51,6 @@ func (r SwarmMemberRole) WriteTo(w io.Writer) (n int64, err error) {
 func (r *SwarmMemberRole) ReadFrom(rd io.Reader) (n int64, err error) {
 	return astral.Objectify(r).ReadFrom(rd)
 }
-
-func (r SwarmMemberRole) MarshalJSON() ([]byte, error)  { return astral.Objectify(&r).MarshalJSON() }
-func (r *SwarmMemberRole) UnmarshalJSON(b []byte) error { return astral.Objectify(r).UnmarshalJSON(b) }
-
-func (SwarmMemberRole) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&SwarmManagerRole{})

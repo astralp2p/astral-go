@@ -28,7 +28,7 @@ import (
 // The action grants no sending, archiving or waiting, and no hosting: that is
 // HostMailboxAction, and neither grants the other.
 type ReadMailboxAction struct {
-	auth.Check
+	auth.Action
 	MailboxID *astral.Identity
 }
 
@@ -42,7 +42,7 @@ func (a *ReadMailboxAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-// ApplyConstraints refuses every permit, constrained or not, so Permit.Allows
+// ApplyConstraints refuses every clause, constrained or not, so Clause.Allows
 // answers false for the action and no contract carries it: an auth chain walk
 // passes no contract link for a delegated read, and the authority is asked
 // about the reader alone.

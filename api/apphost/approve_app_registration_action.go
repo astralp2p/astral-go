@@ -16,7 +16,7 @@ import (
 // The action evaluates no constraints, so a permit with constraints is
 // refused.
 type ApproveAppRegistrationAction struct {
-	auth.Check
+	auth.Action
 	RequestID *astral.ObjectID
 }
 

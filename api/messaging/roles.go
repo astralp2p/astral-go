@@ -22,13 +22,6 @@ func (r *HostedMailboxRole) ReadFrom(rd io.Reader) (n int64, err error) {
 	return astral.Objectify(r).ReadFrom(rd)
 }
 
-func (r HostedMailboxRole) MarshalJSON() ([]byte, error) { return astral.Objectify(&r).MarshalJSON() }
-func (r *HostedMailboxRole) UnmarshalJSON(b []byte) error {
-	return astral.Objectify(r).UnmarshalJSON(b)
-}
-
-func (HostedMailboxRole) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 func init() {
 	astral.MustAdd(&HostedMailboxRole{})
 }

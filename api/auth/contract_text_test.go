@@ -15,7 +15,7 @@ import (
 )
 
 // wordAction is an action type that names itself by a PermitWord.
-type wordAction struct{ Check }
+type wordAction struct{ Action }
 
 func (wordAction) ObjectType() string                     { return "mod.authtest.word_action" }
 func (wordAction) PermitWord() string                     { return "tested" }
@@ -23,7 +23,7 @@ func (a wordAction) WriteTo(w io.Writer) (int64, error)   { return astral.Object
 func (a *wordAction) ReadFrom(r io.Reader) (int64, error) { return astral.Objectify(a).ReadFrom(r) }
 
 // badWordAction declares a PermitWord the signable text refuses.
-type badWordAction struct{ Check }
+type badWordAction struct{ Action }
 
 func (badWordAction) ObjectType() string { return "mod.authtest.bad_word_action" }
 func (badWordAction) PermitWord() string { return "Bad Word" }

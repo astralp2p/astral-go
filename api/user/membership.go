@@ -19,13 +19,13 @@ import (
 
 // MemberAction is the Membership permit. It names itself "member" in a
 // contract's signable text (auth.PermitWorder), so a Coldcard shows it.
-type MemberAction struct{ auth.Check }
+type MemberAction struct{ auth.Action }
 
 func (MemberAction) ObjectType() string { return "mod.user.member_action" }
 
 func (MemberAction) PermitWord() string { return "member" }
 
-// MemberAction carries no field beyond auth.Check and evaluates no
+// MemberAction carries no field beyond auth.Action and evaluates no
 // constraints, so a member permit with constraints is refused (see
 // SeeSwarmAction).
 

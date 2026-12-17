@@ -14,7 +14,7 @@ import (
 // changing the action type or any of its call sites. Each is left unset by an
 // op that names no single object, repository, or path.
 type AdminObjectsAction struct {
-	Check
+	Action
 	ObjectID *astral.ObjectID
 	Repo     astral.String8
 	Path     astral.String8

@@ -9,7 +9,7 @@ import (
 
 func TestSudoActionRoundTrip(t *testing.T) {
 	actor, as := astral.GenerateIdentity(), astral.GenerateIdentity()
-	want := &SudoAction{Check: NewCheck(actor), AsID: as}
+	want := &SudoAction{Action: NewAction(actor), AsID: as}
 
 	cases := []struct {
 		name      string

@@ -9,7 +9,7 @@ import (
 
 // ReadAction requests permission for Actor to read the VFS named by VFSID.
 type ReadAction struct {
-	auth.Check
+	auth.Action
 	VFSID *astral.Identity
 	// Path is the path the op names in VFSID, as sent. It is empty for an
 	// action on the whole VFS: vfs.statfs, and a read by ObjectID.
@@ -33,7 +33,7 @@ func (a ReadAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, 
 // WriteAction requests permission for Actor to change the VFS named by VFSID.
 // It does not imply ReadAction.
 type WriteAction struct {
-	auth.Check
+	auth.Action
 	VFSID *astral.Identity
 	// Path is the path the op names in VFSID, as sent. vfs.move asks one
 	// action for each of its two paths.
@@ -54,10 +54,9 @@ func (a *WriteAction) ReadFrom(r io.Reader) (n int64, err error) {
 // read Path.
 func (a WriteAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, a.VFSID) }
 
-// ManageAction requests permission for Actor to administer VFSes. VFSID names the
-// VFS an op changes, and is nil for an op over the whole set.
+// VFSID is nil for an op over the whole set of VFSes.
 type ManageAction struct {
-	auth.Check
+	auth.Action
 	VFSID *astral.Identity
 }
 
@@ -71,11 +70,7 @@ func (a *ManageAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-// ApplyConstraints refuses a permit that carries any constraint. A manage
-// permit has no constraints, and a constrained one grants nothing.
-func (a ManageAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return cs == nil || len(cs.Objects()) == 0
-}
+func (a ManageAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // lists reports whether the bundle covers the VFS. The bundle covers exactly
 // the identities it holds. A nil or empty bundle covers nothing, and a member

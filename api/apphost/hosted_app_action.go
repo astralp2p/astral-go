@@ -16,7 +16,7 @@ import (
 // a node reads the contract to find an identity's host, and the contract lets
 // the identity act as nobody.
 type HostedAppAction struct {
-	auth.Check
+	auth.Action
 }
 
 func (HostedAppAction) ObjectType() string { return "mod.apphost.hosted_app_action" }

@@ -15,7 +15,7 @@ import (
 // action exists to carry that admission on the permit rail, where a contract
 // or the swarm rules carry it.
 type ShellAction struct {
-	auth.Check
+	auth.Action
 }
 
 func (ShellAction) ObjectType() string { return "mod.shell.shell_action" }

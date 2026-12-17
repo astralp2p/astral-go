@@ -13,7 +13,7 @@ import (
 // The authority is a place on the node, not access to data. It grants no right
 // to remove another identity's handlers or advertisements.
 type ServeAppsAction struct {
-	Check
+	Action
 }
 
 func (ServeAppsAction) ObjectType() string { return "mod.auth.serve_apps_action" }

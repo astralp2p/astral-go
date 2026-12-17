@@ -10,7 +10,7 @@ import (
 
 func TestConnectActionRoundTrip(t *testing.T) {
 	for name, sent := range map[string]*ConnectAction{
-		"named actor": {Check: auth.NewCheck(astral.GenerateIdentity())},
+		"named actor": {Action: auth.NewAction(astral.GenerateIdentity())},
 		"zero value":  {},
 	} {
 		t.Run(name, func(t *testing.T) {

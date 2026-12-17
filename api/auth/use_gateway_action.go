@@ -13,7 +13,7 @@ import (
 // Gateway use is service consumption, not administration. It grants nothing
 // AdminNetworkAction governs.
 type UseGatewayAction struct {
-	Check
+	Action
 }
 
 func (UseGatewayAction) ObjectType() string { return "mod.auth.use_gateway_action" }

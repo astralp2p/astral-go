@@ -25,10 +25,10 @@ func TestScopedActionConstraints(t *testing.T) {
 
 	for _, kind := range []struct {
 		name string
-		make func(*astral.Identity) auth.Authorizable
+		make func(*astral.Identity) auth.ActionObject
 	}{
-		{"read", func(id *astral.Identity) auth.Authorizable { return &ReadAction{VFSID: id} }},
-		{"write", func(id *astral.Identity) auth.Authorizable { return &WriteAction{VFSID: id} }},
+		{"read", func(id *astral.Identity) auth.ActionObject { return &ReadAction{VFSID: id} }},
+		{"write", func(id *astral.Identity) auth.ActionObject { return &WriteAction{VFSID: id} }},
 	} {
 		action := kind.make(vfsID)
 		c := action.(auth.Constrainable)
@@ -68,9 +68,9 @@ func TestScopedActionConstraints(t *testing.T) {
 	}
 }
 
-// TestPermitWithoutConstraintsIsRefused covers the grant path: ValidatePermit
-// refuses a read or write permit that carries no constraints.
-func TestPermitWithoutConstraintsIsRefused(t *testing.T) {
+// TestClauseWithoutConstraintsIsRefused covers the grant path: ValidateClause
+// refuses a read or write clause that carries no constraints.
+func TestClauseWithoutConstraintsIsRefused(t *testing.T) {
 	for _, action := range []astral.Object{&ReadAction{}, &WriteAction{}} {
 		err := auth.ValidateClause(&auth.Clause{Type: astral.String8(action.ObjectType())})
 		if err == nil {
@@ -102,7 +102,7 @@ func TestManageActionRefusesAnyConstraints(t *testing.T) {
 		}
 		permit := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: cs}
 		if permit.Allows(action) {
-			t.Fatalf("%s: Permit.Allows granted a constrained manage permit", name)
+			t.Fatalf("%s: Clause.Allows granted a constrained manage permit", name)
 		}
 	}
 }
@@ -128,7 +128,7 @@ func TestActionsRoundTrip(t *testing.T) {
 	actor := astral.GenerateIdentity()
 
 	var buf bytes.Buffer
-	in := &ReadAction{Check: auth.NewCheck(actor), VFSID: vfsID, Path: "/swarmstate/k/id"}
+	in := &ReadAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/swarmstate/k/id"}
 	if _, err := in.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestActionsRoundTrip(t *testing.T) {
 	}
 
 	buf.Reset()
-	inW := &WriteAction{Check: auth.NewCheck(actor), VFSID: vfsID, Path: "/a/b"}
+	inW := &WriteAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/a/b"}
 	if _, err := inW.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}

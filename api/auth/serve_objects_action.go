@@ -30,7 +30,7 @@ const (
 // Unlike the nouns the other actions declare, this one is evaluated — a
 // permit's constraints narrow it.
 type ServeObjectsAction struct {
-	Check
+	Action
 	Role astral.String8
 }
 

@@ -22,7 +22,7 @@ import (
 // It replaces InfoAction, which named user.info and nothing else while the five
 // reads beside it authorized nothing at all.
 type SeeSwarmAction struct {
-	auth.Check
+	auth.Action
 	EntryID *astral.ObjectID // nil: the whole swarm; set: one entry
 }
 

@@ -18,7 +18,7 @@ func sampleRequestID() *astral.ObjectID {
 }
 
 func sampleApproveAppRegistration(actor *astral.Identity) *ApproveAppRegistrationAction {
-	return &ApproveAppRegistrationAction{Check: auth.NewCheck(actor), RequestID: sampleRequestID()}
+	return &ApproveAppRegistrationAction{Action: auth.NewAction(actor), RequestID: sampleRequestID()}
 }
 
 // TestApproveAppRegistrationActionObjectType pins the type name, which
@@ -37,11 +37,11 @@ func TestApproveAppRegistrationActionObjectType(t *testing.T) {
 	}
 
 	req := sampleRequestID()
-	actions := []auth.Authorizable{
+	actions := []auth.ActionObject{
 		action,
-		&user.ApproveContractRequestAction{Check: auth.NewCheck(actor), RequestID: req},
-		&user.ApproveJoinAction{Check: auth.NewCheck(actor), RequestID: req},
-		&user.ApproveExpelAction{Check: auth.NewCheck(actor), RequestID: req},
+		&user.ApproveContractRequestAction{Action: auth.NewAction(actor), RequestID: req},
+		&user.ApproveJoinAction{Action: auth.NewAction(actor), RequestID: req},
+		&user.ApproveExpelAction{Action: auth.NewAction(actor), RequestID: req},
 	}
 	for _, kind := range actions {
 		permit := &auth.Clause{Type: astral.String8(kind.ObjectType())}
@@ -76,7 +76,7 @@ func TestApproveAppRegistrationActionDecodesByTypeName(t *testing.T) {
 	if !reflect.DeepEqual(obj, sent) {
 		t.Fatalf("decoded %#v, want %#v", obj, sent)
 	}
-	got := obj.(auth.Authorizable)
+	got := obj.(auth.ActionObject)
 	if got.Id() != sent.Id() || !got.Actor().IsEqual(sent.Actor()) {
 		t.Fatalf("nonce or actor changed: %v %v", got.Id(), got.Actor())
 	}

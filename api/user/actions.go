@@ -41,8 +41,25 @@ func (a *AdoptNodeAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (a AdoptNodeAction) MarshalJSON() ([]byte, error)  { return astral.Objectify(&a).MarshalJSON() }
-func (a *AdoptNodeAction) UnmarshalJSON(b []byte) error { return astral.Objectify(a).UnmarshalJSON(b) }
+type adoptNodeJSON struct {
+	Nonce   astral.Nonce
+	ActorID *astral.Identity
+	NodeID  *astral.Identity
+	Powers  []astral.String8
+}
+
+func (a AdoptNodeAction) MarshalJSON() ([]byte, error) {
+	return astral.Objectify(&adoptNodeJSON{a.Nonce, a.ActorID, a.NodeID, a.Powers}).MarshalJSON()
+}
+
+func (a *AdoptNodeAction) UnmarshalJSON(b []byte) error {
+	var j adoptNodeJSON
+	if err := astral.Objectify(&j).UnmarshalJSON(b); err != nil {
+		return err
+	}
+	*a = AdoptNodeAction{auth.Check{Nonce: j.Nonce, ActorID: j.ActorID}, j.NodeID, j.Powers}
+	return nil
+}
 
 func (AdoptNodeAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 

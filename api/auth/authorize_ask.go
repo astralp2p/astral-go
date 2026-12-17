@@ -15,5 +15,5 @@ import (
 // that cannot reach its authority has been permitted nothing, so an error
 // refuses rather than defaults.
 type AuthorizeAsk interface {
-	Ask(ctx *astral.Context, action Authorizable) (allow bool, err error)
+	Ask(ctx *astral.Context, action ActionObject) (allow bool, err error)
 }

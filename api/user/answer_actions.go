@@ -22,30 +22,27 @@ import (
 type (
 	// ApproveContractRequestAction approves a ContractRequest.
 	ApproveContractRequestAction struct {
-		auth.Check
+		auth.Action
 		RequestID *astral.ObjectID
 	}
 
 	// ApproveJoinAction approves a JoinRequest. Approving signs the membership
 	// with the user key and writes no Approval (join decision 2a).
 	ApproveJoinAction struct {
-		auth.Check
+		auth.Action
 		RequestID *astral.ObjectID
 	}
 
 	// ApproveExpelAction approves an ExpelRequest.
 	ApproveExpelAction struct {
-		auth.Check
+		auth.Action
 		RequestID *astral.ObjectID
 	}
 )
 
-// AnswerRequestAction is the right to call user.answer_request on a node. Actor
-// is the caller. The node decides who holds it: the node, the swarm user, the
-// appointed manager, and only for local queries. RequestID names the request
-// the call answers.
+// AnswerRequestAction: RequestID is the request the call answers.
 type AnswerRequestAction struct {
-	auth.Check
+	auth.Action
 	RequestID *astral.ObjectID
 }
 

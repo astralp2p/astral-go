@@ -54,9 +54,7 @@ func (p *Clause) ReadFrom(r io.Reader) (int64, error) { return astral.Objectify(
 func (p Clause) MarshalJSON() ([]byte, error)  { return astral.Objectify(&p).MarshalJSON() }
 func (p *Clause) UnmarshalJSON(b []byte) error { return astral.Objectify(p).UnmarshalJSON(b) }
 
-// Allows reports whether p covers a: its Type must match and,
-// for a Constrainable a, the clause's constraints must pass.
-func (p *Clause) Allows(a Authorizable) bool {
+func (p *Clause) Allows(a ActionObject) bool {
 	if string(p.Type) != a.ObjectType() {
 		return false
 	}
@@ -66,8 +64,6 @@ func (p *Clause) Allows(a Authorizable) bool {
 	return true
 }
 
-// HasClause returns all clauses of this contract whose Type is typ.
-// Empty result means the contract grants no such permission.
 func (c *Contract) HasClause(typ string) []*Clause {
 	if c.Clauses == nil {
 		return nil

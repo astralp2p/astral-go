@@ -14,7 +14,7 @@ import (
 // sync grants nothing SeeObjects or StoreObjects governs. A registered
 // blueprint is node-wide: every caller decodes the type through it.
 type UseBlueprintsAction struct {
-	Check
+	Action
 }
 
 func (UseBlueprintsAction) ObjectType() string { return "mod.auth.use_blueprints_action" }

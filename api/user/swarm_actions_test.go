@@ -33,7 +33,7 @@ func TestSeeSwarmActionRoundTrip(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
-			sent := &SeeSwarmAction{Check: auth.NewCheck(nil), EntryID: tc.entryID}
+			sent := &SeeSwarmAction{Action: auth.NewAction(nil), EntryID: tc.entryID}
 
 			if _, err := sent.WriteTo(&buf); err != nil {
 				t.Fatalf("write: %v", err)
@@ -60,8 +60,8 @@ func TestAdminSwarmActionRoundTrip(t *testing.T) {
 		name string
 		a    *AdminSwarmAction
 	}{
-		{"membership call", &AdminSwarmAction{Check: auth.NewCheck(nil), Subject: &astral.Identity{}}},
-		{"neither noun", &AdminSwarmAction{Check: auth.NewCheck(nil)}},
+		{"membership call", &AdminSwarmAction{Action: auth.NewAction(nil), Subject: &astral.Identity{}}},
+		{"neither noun", &AdminSwarmAction{Action: auth.NewAction(nil)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
@@ -88,7 +88,7 @@ func TestAdminSwarmActionRoundTrip(t *testing.T) {
 func TestSwarmActionsRefuseConstrainedPermits(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
-		action auth.Authorizable
+		action auth.ActionObject
 	}{
 		{"see_swarm", &SeeSwarmAction{}},
 		{"admin_swarm", &AdminSwarmAction{}},

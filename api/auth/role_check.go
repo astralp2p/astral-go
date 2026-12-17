@@ -1,16 +1,21 @@
 package auth
 
 import (
+	"errors"
 	"io"
 
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// RoleCheck is the base struct embedded by every role: mod.auth.role_check.
-// AuthorizesFor is the Authorizable the role is asked for; a clause's constraints
-// judge the role against it. It is nil when the role is asked directly.
 type RoleCheck struct {
 	Check
+	AuthorizesFor Authorizable
+}
+
+// roleCheckJSON keeps Nonce and ActorID at the top level, as every other action does.
+type roleCheckJSON struct {
+	Nonce         astral.Nonce
+	ActorID       *astral.Identity
 	AuthorizesFor Authorizable
 }
 
@@ -24,9 +29,30 @@ func (r *RoleCheck) ReadFrom(rd io.Reader) (n int64, err error) {
 	return astral.Objectify(r).ReadFrom(rd)
 }
 
+func (r RoleCheck) MarshalJSON() ([]byte, error) {
+	return astral.Objectify(&roleCheckJSON{r.Nonce, r.ActorID, r.AuthorizesFor}).MarshalJSON()
+}
+
+func (r *RoleCheck) UnmarshalJSON(b []byte) error {
+	var j roleCheckJSON
+	if err := astral.Objectify(&j).UnmarshalJSON(b); err != nil {
+		return err
+	}
+	*r = RoleCheck{Check{j.Nonce, j.ActorID}, j.AuthorizesFor}
+	return nil
+}
+
+func (RoleCheck) ApplyConstraints(cs *astral.Bundle) bool { return NoConstraints(cs) }
+
+func (RoleCheck) ValidateConstraints(cs *astral.Bundle) error {
+	if !NoConstraints(cs) {
+		return errors.New("a role clause cannot carry constraints")
+	}
+	return nil
+}
+
 func (r *RoleCheck) SetFor(a Authorizable) { r.AuthorizesFor = a }
 
-// Role is satisfied by every role.
 type Role interface {
 	Authorizable
 	SetFor(Authorizable)

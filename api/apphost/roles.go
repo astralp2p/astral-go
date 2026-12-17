@@ -22,13 +22,6 @@ func (r *HostedIdentityRole) ReadFrom(rd io.Reader) (n int64, err error) {
 	return astral.Objectify(r).ReadFrom(rd)
 }
 
-func (r HostedIdentityRole) MarshalJSON() ([]byte, error) { return astral.Objectify(&r).MarshalJSON() }
-func (r *HostedIdentityRole) UnmarshalJSON(b []byte) error {
-	return astral.Objectify(r).UnmarshalJSON(b)
-}
-
-func (HostedIdentityRole) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 func init() {
 	astral.MustAdd(&HostedIdentityRole{})
 }

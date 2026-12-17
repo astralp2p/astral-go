@@ -3,6 +3,7 @@ package auth_test
 import (
 	"bytes"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/astralp2p/astral-go/api/apphost"
@@ -35,14 +36,15 @@ func TestPermitListRoles(t *testing.T) {
 	for _, tc := range []struct {
 		objectType string
 		role       auth.Role
+		fields     string
 	}{
-		{"mod.user.swarm_manager_role", &user.SwarmManagerRole{}},
-		{"mod.user.swarm_trusted_member_role", &user.SwarmTrustedMemberRole{}},
-		{"mod.user.swarm_member_role", &user.SwarmMemberRole{}},
-		{"mod.apphost.hosted_identity_role", &apphost.HostedIdentityRole{}},
-		{"mod.messaging.hosted_mailbox_role", &messaging.HostedMailboxRole{}},
+		{"mod.user.swarm_manager_role", &user.SwarmManagerRole{}, ""},
+		{"mod.user.swarm_trusted_member_role", &user.SwarmTrustedMemberRole{}, ""},
+		{"mod.user.swarm_member_role", &user.SwarmMemberRole{}, ""},
+		{"mod.apphost.hosted_identity_role", &apphost.HostedIdentityRole{}, ""},
+		{"mod.messaging.hosted_mailbox_role", &messaging.HostedMailboxRole{}, ""},
 	} {
-		t.Run(tc.objectType, func(t *testing.T) { checkType(t, tc.objectType, tc.role) })
+		t.Run(tc.objectType, func(t *testing.T) { checkType(t, tc.objectType, tc.role, tc.fields) })
 	}
 }
 
@@ -50,84 +52,96 @@ func TestPermitListActions(t *testing.T) {
 	for _, tc := range []struct {
 		objectType string
 		action     auth.Authorizable
+		fields     string
 	}{
-		{"mod.objects.read_object_action", &objects.ReadObjectAction{}},
-		{"mod.objects.search_object_action", &objects.SearchObjectAction{}},
-		{"mod.objects.list_repositories_action", &objects.ListRepositoriesAction{}},
-		{"mod.objects.store_object_action", &objects.StoreObjectAction{}},
-		{"mod.objects.delete_object_action", &objects.DeleteObjectAction{}},
-		{"mod.objects.manage_repository_action", &objects.ManageRepositoryAction{}},
-		{"mod.objects.read_blueprint_action", &objects.ReadBlueprintAction{}},
-		{"mod.objects.register_blueprint_action", &objects.RegisterBlueprintAction{}},
-		{"mod.objects.register_describer_action", &objects.RegisterDescriberAction{}},
-		{"mod.objects.register_finder_action", &objects.RegisterFinderAction{}},
-		{"mod.objects.register_searcher_action", &objects.RegisterSearcherAction{}},
-		{"mod.indexing.register_indexer_action", &indexing.RegisterIndexerAction{}},
-		{"mod.indexing.manage_indexing_action", &indexing.ManageIndexingAction{}},
-		{"mod.fs.attach_path_action", &fs.AttachPathAction{}},
-		{"mod.vfs.read_action", &vfs.ReadAction{}},
-		{"mod.vfs.write_action", &vfs.WriteAction{}},
-		{"mod.vfs.manage_action", &vfs.ManageAction{}},
-		{"mod.tree.read_action", &tree.ReadAction{}},
-		{"mod.tree.write_action", &tree.WriteAction{}},
-		{"mod.dir.list_aliases_action", &dir.ListAliasesAction{}},
-		{"mod.dir.apply_filters_action", &dir.ApplyFiltersAction{}},
-		{"mod.dir.set_alias_action", &dir.SetAliasAction{}},
-		{"mod.log.listen_action", &log.ListenAction{}},
-		{"mod.mcp.see_agent_action", &mcp.SeeAgentAction{}},
-		{"mod.mcp.manage_agent_action", &mcp.ManageAgentAction{}},
-		{"mod.user.claim_node_action", &user.ClaimNodeAction{}},
-		{"mod.user.adopt_node_action", &user.AdoptNodeAction{}},
-		{"mod.user.expel_node_action", &user.ExpelNodeAction{}},
-		{"mod.user.introduce_node_action", &user.IntroduceNodeAction{}},
-		{"mod.user.file_expel_request_action", &user.FileExpelRequestAction{}},
-		{"mod.user.answer_request_action", &user.AnswerRequestAction{}},
-		{"mod.user.approve_contract_request_action", &user.ApproveContractRequestAction{}},
-		{"mod.user.see_swarm_action", &user.SeeSwarmAction{}},
-		{"mod.user.manage_mnemonic_action", &user.ManageMnemonicAction{}},
-		{"mod.apphost.register_handler_action", &apphost.RegisterHandlerAction{}},
-		{"mod.apphost.manage_handler_action", &apphost.ManageHandlerAction{}},
-		{"mod.apphost.cancel_query_action", &apphost.CancelQueryAction{}},
-		{"mod.apphost.manage_token_action", &apphost.ManageTokenAction{}},
-		{"mod.apphost.hold_object_action", &apphost.HoldObjectAction{}},
-		{"mod.apphost.approve_app_registration_action", &apphost.ApproveAppRegistrationAction{}},
-		{"mod.services.advertise_service_action", &services.AdvertiseServiceAction{}},
-		{"mod.services.discover_service_action", &services.DiscoverServiceAction{}},
-		{"mod.shell.open_shell_action", &shell.OpenShellAction{}},
-		{"mod.shell.sudo_action", &shell.SudoAction{}},
-		{"mod.nodes.resolve_endpoints_action", &nodes.ResolveEndpointsAction{}},
-		{"mod.nodes.manage_endpoints_action", &nodes.ManageEndpointsAction{}},
-		{"mod.nodes.see_links_action", &nodes.SeeLinksAction{}},
-		{"mod.nodes.manage_links_action", &nodes.ManageLinksAction{}},
-		{"mod.nodes.see_sessions_action", &nodes.SeeSessionsAction{}},
-		{"mod.nodes.manage_sessions_action", &nodes.ManageSessionsAction{}},
-		{"mod.nodes.migrate_session_action", &nodes.MigrateSessionAction{}},
-		{"mod.nat.traverse_action", &nat.TraverseAction{}},
-		{"mod.nat.punch_action", &nat.PunchAction{}},
-		{"mod.nat.see_holes_action", &nat.SeeHolesAction{}},
-		{"mod.nat.configure_nat_action", &nat.ConfigureNatAction{}},
-		{"mod.kcp.manage_endpoint_port_action", &kcp.ManageEndpointPortAction{}},
-		{"mod.kcp.see_endpoint_ports_action", &kcp.SeeEndpointPortsAction{}},
-		{"mod.tcp.manage_listener_action", &tcp.ManageListenerAction{}},
-		{"mod.ip.see_addresses_action", &ip.SeeAddressesAction{}},
-		{"mod.nearby.see_nearby_action", &nearby.SeeNearbyAction{}},
-		{"mod.nearby.broadcast_action", &nearby.BroadcastAction{}},
-		{"mod.messaging.see_mailbox_action", &messaging.SeeMailboxAction{}},
-		{"mod.messaging.manage_mailbox_action", &messaging.ManageMailboxAction{}},
-		{"mod.messaging.send_message_action", &messaging.SendMessageAction{}},
-		{"mod.messaging.receive_message_action", &messaging.ReceiveMessageAction{}},
-		{"mod.messaging.read_mailbox_action", &messaging.ReadMailboxAction{}},
-		{"mod.crypto.register_signer_action", &auth.RegisterSignerAction{}},
-		{"mod.auth.manage_authorizer_action", &auth.ManageAuthorizerAction{}},
+		{"mod.objects.read_object_action", &objects.ReadObjectAction{}, "ObjectID *astral.ObjectID, Repo astral.String8"},
+		{"mod.objects.search_object_action", &objects.SearchObjectAction{}, "ObjectID *astral.ObjectID, Repo astral.String8"},
+		{"mod.objects.list_repositories_action", &objects.ListRepositoriesAction{}, ""},
+		{"mod.objects.store_object_action", &objects.StoreObjectAction{}, "Repo astral.String8"},
+		{"mod.objects.delete_object_action", &objects.DeleteObjectAction{}, "ObjectID *astral.ObjectID, Repo astral.String8"},
+		{"mod.objects.manage_repository_action", &objects.ManageRepositoryAction{}, "Repo astral.String8"},
+		{"mod.objects.read_blueprint_action", &objects.ReadBlueprintAction{}, "Type astral.String8"},
+		{"mod.objects.register_blueprint_action", &objects.RegisterBlueprintAction{}, ""},
+		{"mod.objects.register_describer_action", &objects.RegisterDescriberAction{}, ""},
+		{"mod.objects.register_finder_action", &objects.RegisterFinderAction{}, ""},
+		{"mod.objects.register_searcher_action", &objects.RegisterSearcherAction{}, ""},
+		{"mod.indexing.register_indexer_action", &indexing.RegisterIndexerAction{}, ""},
+		{"mod.indexing.manage_indexing_action", &indexing.ManageIndexingAction{}, "Repo astral.String8"},
+		{"mod.fs.attach_path_action", &fs.AttachPathAction{}, "Repo astral.String8, Path astral.String16"},
+		{"mod.vfs.read_action", &vfs.ReadAction{}, "VFSID *astral.Identity, Path astral.String16"},
+		{"mod.vfs.write_action", &vfs.WriteAction{}, "VFSID *astral.Identity, Path astral.String16"},
+		{"mod.vfs.manage_action", &vfs.ManageAction{}, "VFSID *astral.Identity"},
+		{"mod.tree.read_action", &tree.ReadAction{}, "Path astral.String16"},
+		{"mod.tree.write_action", &tree.WriteAction{}, "Path astral.String16"},
+		{"mod.dir.list_aliases_action", &dir.ListAliasesAction{}, ""},
+		{"mod.dir.apply_filters_action", &dir.ApplyFiltersAction{}, ""},
+		{"mod.dir.set_alias_action", &dir.SetAliasAction{}, ""},
+		{"mod.log.listen_action", &log.ListenAction{}, ""},
+		{"mod.mcp.see_agent_action", &mcp.SeeAgentAction{}, "AgentID *astral.Identity"},
+		{"mod.mcp.manage_agent_action", &mcp.ManageAgentAction{}, "AgentID *astral.Identity"},
+		{"mod.user.claim_node_action", &user.ClaimNodeAction{}, ""},
+		{"mod.user.adopt_node_action", &user.AdoptNodeAction{}, "NodeID *astral.Identity, Powers []astral.String8"},
+		{"mod.user.expel_node_action", &user.ExpelNodeAction{}, "SubjectID *astral.Identity"},
+		{"mod.user.introduce_node_action", &user.IntroduceNodeAction{}, "SubjectID *astral.Identity"},
+		{"mod.user.file_expel_request_action", &user.FileExpelRequestAction{}, "SubjectID *astral.Identity"},
+		{"mod.user.answer_request_action", &user.AnswerRequestAction{}, "RequestID *astral.ObjectID"},
+		{"mod.user.approve_contract_request_action", &user.ApproveContractRequestAction{}, "RequestID *astral.ObjectID"},
+		{"mod.user.see_swarm_action", &user.SeeSwarmAction{}, "EntryID *astral.ObjectID"},
+		{"mod.user.manage_mnemonic_action", &user.ManageMnemonicAction{}, ""},
+		{"mod.apphost.register_handler_action", &apphost.RegisterHandlerAction{}, ""},
+		{"mod.apphost.manage_handler_action", &apphost.ManageHandlerAction{}, ""},
+		{"mod.apphost.cancel_query_action", &apphost.CancelQueryAction{}, "QueryID astral.Nonce"},
+		{"mod.apphost.manage_token_action", &apphost.ManageTokenAction{}, "IdentityID *astral.Identity"},
+		{"mod.apphost.hold_object_action", &apphost.HoldObjectAction{}, "ObjectID *astral.ObjectID"},
+		{"mod.apphost.approve_app_registration_action", &apphost.ApproveAppRegistrationAction{}, "RequestID *astral.ObjectID"},
+		{"mod.services.advertise_service_action", &services.AdvertiseServiceAction{}, "Service astral.String8"},
+		{"mod.services.discover_service_action", &services.DiscoverServiceAction{}, "Service astral.String8, NodeID *astral.Identity"},
+		{"mod.shell.open_shell_action", &shell.OpenShellAction{}, ""},
+		{"mod.shell.sudo_action", &shell.SudoAction{}, "AsID *astral.Identity"},
+		{"mod.nodes.resolve_endpoints_action", &nodes.ResolveEndpointsAction{}, ""},
+		{"mod.nodes.manage_endpoints_action", &nodes.ManageEndpointsAction{}, ""},
+		{"mod.nodes.see_links_action", &nodes.SeeLinksAction{}, ""},
+		{"mod.nodes.manage_links_action", &nodes.ManageLinksAction{}, ""},
+		{"mod.nodes.see_sessions_action", &nodes.SeeSessionsAction{}, ""},
+		{"mod.nodes.manage_sessions_action", &nodes.ManageSessionsAction{}, ""},
+		{"mod.nodes.migrate_session_action", &nodes.MigrateSessionAction{}, ""},
+		{"mod.nat.traverse_action", &nat.TraverseAction{}, ""},
+		{"mod.nat.punch_action", &nat.PunchAction{}, ""},
+		{"mod.nat.see_holes_action", &nat.SeeHolesAction{}, ""},
+		{"mod.nat.configure_nat_action", &nat.ConfigureNatAction{}, ""},
+		{"mod.kcp.manage_endpoint_port_action", &kcp.ManageEndpointPortAction{}, ""},
+		{"mod.kcp.see_endpoint_ports_action", &kcp.SeeEndpointPortsAction{}, ""},
+		{"mod.tcp.manage_listener_action", &tcp.ManageListenerAction{}, ""},
+		{"mod.ip.see_addresses_action", &ip.SeeAddressesAction{}, ""},
+		{"mod.nearby.see_nearby_action", &nearby.SeeNearbyAction{}, ""},
+		{"mod.nearby.broadcast_action", &nearby.BroadcastAction{}, ""},
+		{"mod.messaging.see_mailbox_action", &messaging.SeeMailboxAction{}, "MailboxID *astral.Identity"},
+		{"mod.messaging.manage_mailbox_action", &messaging.ManageMailboxAction{}, "MailboxID *astral.Identity"},
+		{"mod.messaging.send_message_action", &messaging.SendMessageAction{}, "ToID *astral.Identity"},
+		{"mod.messaging.receive_message_action", &messaging.ReceiveMessageAction{}, "FromID *astral.Identity"},
+		{"mod.messaging.read_mailbox_action", &messaging.ReadMailboxAction{}, "MailboxID *astral.Identity"},
+		{"mod.crypto.register_signer_action", &auth.RegisterSignerAction{}, "Key *crypto.PublicKey"},
+		{"mod.auth.manage_authorizer_action", &auth.ManageAuthorizerAction{}, "Action astral.String8, TargetID *astral.Identity"},
 	} {
-		t.Run(tc.objectType, func(t *testing.T) { checkType(t, tc.objectType, tc.action) })
+		t.Run(tc.objectType, func(t *testing.T) { checkType(t, tc.objectType, tc.action, tc.fields) })
 	}
 }
 
-// checkType asserts that the exported type of a registers under objectType and
-// survives an encode and a decode.
-func checkType(t *testing.T, objectType string, a auth.Authorizable) {
+// checkType asserts that the exported type of a registers under objectType, has
+// exactly the arguments in fields and survives an encode and a decode.
+func checkType(t *testing.T, objectType string, a auth.Authorizable, fields string) {
 	t.Helper()
+
+	var got []string
+	rt := reflect.TypeOf(a).Elem()
+	for i := 0; i < rt.NumField(); i++ {
+		if f := rt.Field(i); !f.Anonymous {
+			got = append(got, f.Name+" "+f.Type.String())
+		}
+	}
+	if joined := strings.Join(got, ", "); joined != fields {
+		t.Fatalf("%s has arguments %q; want %q", objectType, joined, fields)
+	}
 
 	if got := a.ObjectType(); got != objectType {
 		t.Fatalf("ObjectType() = %q; want %q", got, objectType)
