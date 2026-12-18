@@ -22,8 +22,6 @@ func (a *ListenAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ListenAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 func init() {
 	astral.MustAdd(&ListenAction{})
 }

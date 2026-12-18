@@ -24,8 +24,6 @@ func (a *ManageAuthorizerAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ManageAuthorizerAction) ApplyConstraints(cs *astral.Bundle) bool { return NoConstraints(cs) }
-
 func init() {
 	astral.MustAdd(&ManageAuthorizerAction{})
 }

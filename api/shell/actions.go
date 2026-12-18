@@ -22,8 +22,6 @@ func (a *OpenShellAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (OpenShellAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // SudoAction allows the identity to act as AsID: shell with As, sign with its key, sign a contract as issuer or subject.
 type SudoAction struct {
 	auth.Check
@@ -39,8 +37,6 @@ func (a SudoAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *SudoAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (SudoAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&OpenShellAction{})

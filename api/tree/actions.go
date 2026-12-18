@@ -23,8 +23,6 @@ func (a *ReadAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ReadAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // WriteAction allows the identity to set and delete config tree nodes.
 type WriteAction struct {
 	auth.Check
@@ -40,8 +38,6 @@ func (a WriteAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *WriteAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (WriteAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&ReadAction{})

@@ -24,12 +24,4 @@ func (a *ReadMailboxAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-// ApplyConstraints refuses every clause, constrained or not, so Clause.Allows
-// answers false for the action and no contract carries it: an auth chain walk
-// passes no contract link for a delegated read, and the authority is asked
-// about the reader alone.
-func (ReadMailboxAction) ApplyConstraints(*astral.Bundle) bool {
-	return false
-}
-
 func init() { astral.MustAdd(&ReadMailboxAction{}) }

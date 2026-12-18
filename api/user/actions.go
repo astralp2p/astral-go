@@ -22,8 +22,6 @@ func (a *ClaimNodeAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ClaimNodeAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // AdoptNodeAction allows the identity to sign a swarm membership contract with a node.
 type AdoptNodeAction struct {
 	auth.Check
@@ -61,8 +59,6 @@ func (a *AdoptNodeAction) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-func (AdoptNodeAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ExpelNodeAction allows the identity to sign an expulsion from the swarm. Needs the user key.
 type ExpelNodeAction struct {
 	auth.Check
@@ -78,8 +74,6 @@ func (a ExpelNodeAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *ExpelNodeAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (ExpelNodeAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // IntroduceNodeAction allows the identity to make this node and another member exchange memberships.
 type IntroduceNodeAction struct {
@@ -97,8 +91,6 @@ func (a *IntroduceNodeAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (IntroduceNodeAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // FileExpelRequestAction allows the identity to file a request to expel an identity.
 type FileExpelRequestAction struct {
 	auth.Check
@@ -115,8 +107,6 @@ func (a *FileExpelRequestAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (FileExpelRequestAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageMnemonicAction allows the identity to read and forget the user mnemonic.
 type ManageMnemonicAction struct {
 	auth.Check
@@ -131,8 +121,6 @@ func (a ManageMnemonicAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *ManageMnemonicAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (ManageMnemonicAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&ClaimNodeAction{})

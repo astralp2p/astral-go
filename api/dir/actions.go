@@ -22,8 +22,6 @@ func (a *ListAliasesAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ListAliasesAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ApplyFiltersAction allows the identity to list identity filters and apply them.
 type ApplyFiltersAction struct {
 	auth.Check
@@ -39,8 +37,6 @@ func (a *ApplyFiltersAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ApplyFiltersAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // SetAliasAction allows the identity to set an alias.
 type SetAliasAction struct {
 	auth.Check
@@ -55,8 +51,6 @@ func (a SetAliasAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *SetAliasAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (SetAliasAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&ListAliasesAction{})

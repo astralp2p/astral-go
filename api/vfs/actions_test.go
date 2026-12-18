@@ -85,29 +85,6 @@ func TestClauseWithoutConstraintsIsRefused(t *testing.T) {
 	}
 }
 
-func TestManageActionRefusesAnyConstraints(t *testing.T) {
-	action := &ManageAction{}
-
-	if !action.ApplyConstraints(nil) || !action.ApplyConstraints(astral.NewBundle()) {
-		t.Fatal("no constraints must pass")
-	}
-
-	vfsID := astral.GenerateIdentity()
-	for name, cs := range map[string]*astral.Bundle{
-		"identity":  bundleOf(t, vfsID),
-		"zero":      bundleOf(t, &astral.Identity{}),
-		"non-ident": bundleOf(t, astral.NewError("x")),
-	} {
-		if action.ApplyConstraints(cs) {
-			t.Fatalf("%s: constrained manage permit allowed", name)
-		}
-		clause := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: cs}
-		if clause.Allows(action) {
-			t.Fatalf("%s: Clause.Allows granted a constrained manage permit", name)
-		}
-	}
-}
-
 func TestClauseAllowsListedVFS(t *testing.T) {
 	vfsID := astral.GenerateIdentity()
 	action := &ReadAction{VFSID: vfsID}

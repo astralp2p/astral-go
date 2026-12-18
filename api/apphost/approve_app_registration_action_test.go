@@ -49,15 +49,6 @@ func TestApproveAppRegistrationActionObjectType(t *testing.T) {
 			}
 		}
 	}
-
-	constraints := astral.NewBundle()
-	if err := constraints.Append(astral.NewString8("some later narrowing")); err != nil {
-		t.Fatal(err)
-	}
-	narrowed := &auth.Clause{Type: want, Constraints: constraints}
-	if narrowed.Allows(action) {
-		t.Fatal("a permit carrying a constraint must be refused")
-	}
 }
 
 func TestApproveAppRegistrationActionDecodesByTypeName(t *testing.T) {

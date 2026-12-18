@@ -23,8 +23,6 @@ func (a *SeeAgentAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (SeeAgentAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageAgentAction allows the identity to create, list and delete MCP agents.
 type ManageAgentAction struct {
 	auth.Check
@@ -40,8 +38,6 @@ func (a ManageAgentAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *ManageAgentAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (ManageAgentAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&SeeAgentAction{})

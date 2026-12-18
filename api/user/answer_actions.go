@@ -32,9 +32,6 @@ func (a ApproveContractRequestAction) WriteTo(w io.Writer) (int64, error) {
 func (a *ApproveContractRequestAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-func (a ApproveContractRequestAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return auth.NoConstraints(cs)
-}
 
 func (a AnswerRequestAction) WriteTo(w io.Writer) (int64, error) {
 	return astral.Objectify(&a).WriteTo(w)
@@ -42,7 +39,6 @@ func (a AnswerRequestAction) WriteTo(w io.Writer) (int64, error) {
 func (a *AnswerRequestAction) ReadFrom(r io.Reader) (int64, error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-func (a AnswerRequestAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&ApproveContractRequestAction{}, &AnswerRequestAction{})

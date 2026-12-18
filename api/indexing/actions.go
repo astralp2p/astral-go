@@ -22,8 +22,6 @@ func (a *RegisterIndexerAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (RegisterIndexerAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageIndexingAction allows the identity to enable indexing of a repository and unregister another identity's indexer.
 type ManageIndexingAction struct {
 	auth.Check
@@ -39,8 +37,6 @@ func (a ManageIndexingAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *ManageIndexingAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (ManageIndexingAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&RegisterIndexerAction{})

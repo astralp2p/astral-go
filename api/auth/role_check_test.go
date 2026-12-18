@@ -83,22 +83,18 @@ func TestRoleAskedDirectlyCarriesNothing(t *testing.T) {
 	}
 }
 
-func TestRoleAndActionsEvaluateNoConstraintsByDefault(t *testing.T) {
+func TestRoleEvaluatesNoConstraints(t *testing.T) {
 	constrained := astral.NewBundle()
 	if err := constrained.Append(astral.NewString8("x")); err != nil {
 		t.Fatal(err)
 	}
 
-	for name, c := range map[string]auth.Constrainable{
-		"role":   user.SwarmMemberRole{},
-		"action": user.ClaimNodeAction{},
-	} {
-		if !c.ApplyConstraints(nil) || !c.ApplyConstraints(astral.NewBundle()) {
-			t.Errorf("%s refuses an unconstrained clause", name)
-		}
-		if c.ApplyConstraints(constrained) {
-			t.Errorf("%s honours a constrained clause", name)
-		}
+	var role auth.Constrainable = user.SwarmMemberRole{}
+	if !role.ApplyConstraints(nil) || !role.ApplyConstraints(astral.NewBundle()) {
+		t.Error("role refuses an unconstrained clause")
+	}
+	if role.ApplyConstraints(constrained) {
+		t.Error("role honours a constrained clause")
 	}
 }
 

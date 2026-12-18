@@ -74,8 +74,6 @@ func (a *ManageAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (a ManageAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // lists reports whether the bundle covers the VFS. The bundle covers exactly
 // the identities it holds. A nil or empty bundle covers nothing, and a member
 // that is not a non-zero identity makes the whole bundle cover nothing.

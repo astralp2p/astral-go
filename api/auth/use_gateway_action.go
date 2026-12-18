@@ -22,6 +22,4 @@ func (a *UseGatewayAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (UseGatewayAction) ApplyConstraints(cs *astral.Bundle) bool { return NoConstraints(cs) }
-
 func init() { astral.MustAdd(&UseGatewayAction{}) }

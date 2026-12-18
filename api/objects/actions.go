@@ -64,8 +64,6 @@ func (a *ListRepositoriesAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ListRepositoriesAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // StoreObjectAction allows the identity to create and store objects.
 type StoreObjectAction struct {
 	auth.Check
@@ -81,8 +79,6 @@ func (a StoreObjectAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *StoreObjectAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (StoreObjectAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // DeleteObjectAction allows the identity to delete an object and purge a repository.
 type DeleteObjectAction struct {
@@ -101,8 +97,6 @@ func (a *DeleteObjectAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (DeleteObjectAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageRepositoryAction allows the identity to add a memory repository and remove a repository.
 type ManageRepositoryAction struct {
 	auth.Check
@@ -118,8 +112,6 @@ func (a ManageRepositoryAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *ManageRepositoryAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (ManageRepositoryAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // ReadBlueprintAction allows the identity to list and get blueprints.
 type ReadBlueprintAction struct {
@@ -137,8 +129,6 @@ func (a *ReadBlueprintAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ReadBlueprintAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // RegisterBlueprintAction allows the identity to register a blueprint.
 type RegisterBlueprintAction struct {
 	auth.Check
@@ -152,10 +142,6 @@ func (a RegisterBlueprintAction) WriteTo(w io.Writer) (n int64, err error) {
 
 func (a *RegisterBlueprintAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
-}
-
-func (RegisterBlueprintAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return auth.NoConstraints(cs)
 }
 
 // RegisterDescriberAction allows the identity to register a describer.
@@ -173,10 +159,6 @@ func (a *RegisterDescriberAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (RegisterDescriberAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return auth.NoConstraints(cs)
-}
-
 // RegisterFinderAction allows the identity to register a finder.
 type RegisterFinderAction struct {
 	auth.Check
@@ -192,8 +174,6 @@ func (a *RegisterFinderAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (RegisterFinderAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // RegisterSearcherAction allows the identity to register a searcher.
 type RegisterSearcherAction struct {
 	auth.Check
@@ -208,8 +188,6 @@ func (a RegisterSearcherAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *RegisterSearcherAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (RegisterSearcherAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&ReadObjectAction{})

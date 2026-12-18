@@ -22,10 +22,6 @@ func (a *ManageEndpointPortAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ManageEndpointPortAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return auth.NoConstraints(cs)
-}
-
 // SeeEndpointPortsAction allows the identity to list endpoint port mappings.
 type SeeEndpointPortsAction struct {
 	auth.Check
@@ -40,8 +36,6 @@ func (a SeeEndpointPortsAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *SeeEndpointPortsAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (SeeEndpointPortsAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&ManageEndpointPortAction{})

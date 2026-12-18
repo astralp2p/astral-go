@@ -55,30 +55,10 @@ func TestSeeSwarmActionRoundTrip(t *testing.T) {
 	}
 }
 
-// TestSwarmActionsRefuseConstrainedClauses is the deferral bar: neither action
-// evaluates a constraint, and an action that does not evaluate one is permitted
-// regardless of it — so a permit its issuer narrowed must be refused outright
-// rather than honoured in full.
-func TestSwarmActionsRefuseConstrainedClauses(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		action auth.Authorizable
-	}{
-		{"see_swarm", &SeeSwarmAction{}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			unconstrained := &auth.Clause{Type: astral.String8(tc.action.ObjectType())}
-			if !unconstrained.Allows(tc.action) {
-				t.Fatal("an unconstrained permit must allow its own action")
-			}
-
-			narrowed := &auth.Clause{
-				Type:        astral.String8(tc.action.ObjectType()),
-				Constraints: constrained(astral.NewString8("some later narrowing")),
-			}
-			if narrowed.Allows(tc.action) {
-				t.Fatal("a permit carrying a constraint this action cannot evaluate must be refused")
-			}
-		})
+// TestSeeSwarmActionIsNotGrantable: no contract clause names the action.
+func TestSeeSwarmActionIsNotGrantable(t *testing.T) {
+	clause := &auth.Clause{Type: astral.String8(SeeSwarmAction{}.ObjectType())}
+	if auth.ValidateClause(clause, false) == nil {
+		t.Fatal("clause accepted")
 	}
 }

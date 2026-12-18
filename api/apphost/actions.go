@@ -22,8 +22,6 @@ func (a *RegisterHandlerAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (RegisterHandlerAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageHandlerAction allows the identity to bind a handler of another identity.
 type ManageHandlerAction struct {
 	auth.Check
@@ -38,8 +36,6 @@ func (a ManageHandlerAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *ManageHandlerAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (ManageHandlerAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // CancelQueryAction allows the identity to cancel a query of another identity.
 type CancelQueryAction struct {
@@ -57,8 +53,6 @@ func (a *CancelQueryAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (CancelQueryAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageTokenAction allows the identity to create, list and delete access tokens of any identity.
 type ManageTokenAction struct {
 	auth.Check
@@ -75,8 +69,6 @@ func (a *ManageTokenAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ManageTokenAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // HoldObjectAction allows the identity to pin an object against removal.
 type HoldObjectAction struct {
 	auth.Check
@@ -92,8 +84,6 @@ func (a HoldObjectAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *HoldObjectAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (HoldObjectAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&RegisterHandlerAction{})

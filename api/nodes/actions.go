@@ -22,8 +22,6 @@ func (a *ResolveEndpointsAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ResolveEndpointsAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageEndpointsAction allows the identity to add an endpoint of a node.
 type ManageEndpointsAction struct {
 	auth.Check
@@ -38,8 +36,6 @@ func (a ManageEndpointsAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *ManageEndpointsAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (ManageEndpointsAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // SeeLinksAction allows the identity to list links.
 type SeeLinksAction struct {
@@ -56,8 +52,6 @@ func (a *SeeLinksAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (SeeLinksAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageLinksAction allows the identity to open and close links.
 type ManageLinksAction struct {
 	auth.Check
@@ -72,8 +66,6 @@ func (a ManageLinksAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *ManageLinksAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (ManageLinksAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 // SeeSessionsAction allows the identity to list sessions.
 type SeeSessionsAction struct {
@@ -90,8 +82,6 @@ func (a *SeeSessionsAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (SeeSessionsAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // ManageSessionsAction allows the identity to start a session migration.
 type ManageSessionsAction struct {
 	auth.Check
@@ -107,8 +97,6 @@ func (a *ManageSessionsAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
 
-func (ManageSessionsAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
 // MigrateSessionAction allows the identity to answer a session migration its peer started.
 type MigrateSessionAction struct {
 	auth.Check
@@ -123,8 +111,6 @@ func (a MigrateSessionAction) WriteTo(w io.Writer) (n int64, err error) {
 func (a *MigrateSessionAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
 }
-
-func (MigrateSessionAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
 func init() {
 	astral.MustAdd(&ResolveEndpointsAction{})

@@ -135,60 +135,13 @@ func TestMessagingActionsAreDistinctTypes(t *testing.T) {
 	}
 }
 
-// TestMessagingActionsRefuseConstrainedClauses is the safety bar: constraints
-// are not evaluated, so a permit that carries one must be refused rather than
-// honoured in full. An unconstrained permit allows each action but
-// ReadMailboxAction, which refuses every permit
-// (TestReadMailboxActionRefusesAnUnconstrainedClause).
-func TestMessagingActionsRefuseConstrainedClauses(t *testing.T) {
-	for _, tc := range []struct {
-		action auth.Authorizable
-		plain  bool
-	}{
-		{&SendMessageAction{Check: auth.NewCheck(astral.GenerateIdentity())}, true},
-		{&ReceiveMessageAction{Check: auth.NewCheck(astral.GenerateIdentity())}, true},
-		{&ReadMailboxAction{Check: auth.NewCheck(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}, false},
-	} {
-		t.Run(tc.action.ObjectType(), func(t *testing.T) {
-			plain := &auth.Clause{Type: astral.String8(tc.action.ObjectType())}
-			if plain.Allows(tc.action) != tc.plain {
-				t.Fatalf("an unconstrained permit: allows %v, want %v", !tc.plain, tc.plain)
-			}
-
-			constraints := astral.NewBundle()
-			if err := constraints.Append(astral.NewError("any constraint at all")); err != nil {
-				t.Fatalf("append constraint: %v", err)
-			}
-
-			narrowed := &auth.Clause{
-				Type:        astral.String8(tc.action.ObjectType()),
-				Constraints: constraints,
-			}
-			if narrowed.Allows(tc.action) {
-				t.Fatal("a permit carrying constraints must be refused: nothing evaluates them")
-			}
-		})
-	}
-}
-
-// TestReadMailboxActionRefusesAnUnconstrainedClause: no permit carries a
-// delegated read. A permit naming the action with no constraint is refused
-// whatever its Delegation, and whether its bundle is absent or empty, so no
-// contract link passes the read to a reader.
-func TestReadMailboxActionRefusesAnUnconstrainedClause(t *testing.T) {
-	read := &ReadMailboxAction{Check: auth.NewCheck(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}
-	action := astral.String8(read.ObjectType())
-
-	for name, p := range map[string]*auth.Clause{
-		"no bundle":    {Type: action},
-		"empty bundle": {Type: action, Constraints: astral.NewBundle()},
-		"delegable":    {Type: action, Delegation: 255},
-	} {
-		t.Run(name, func(t *testing.T) {
-			if p.Allows(read) {
-				t.Fatal("an unconstrained permit allows a delegated read")
-			}
-		})
+// TestMessagingActionsAreNotGrantable: no contract clause names a messaging action.
+func TestMessagingActionsAreNotGrantable(t *testing.T) {
+	for _, action := range []auth.Authorizable{&SendMessageAction{}, &ReceiveMessageAction{}, &ReadMailboxAction{}} {
+		clause := &auth.Clause{Type: astral.String8(action.ObjectType())}
+		if auth.ValidateClause(clause, false) == nil {
+			t.Errorf("%s: clause accepted", action.ObjectType())
+		}
 	}
 }
 
