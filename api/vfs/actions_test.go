@@ -68,7 +68,7 @@ func TestScopedActionConstraints(t *testing.T) {
 	}
 }
 
-// TestClauseWithoutConstraintsIsRefused: a read or write clause names the VFSes it covers; manage is never a clause.
+// TestClauseWithoutConstraintsIsRefused: a read or write clause names the VFSes it covers; a manage clause takes none.
 func TestClauseWithoutConstraintsIsRefused(t *testing.T) {
 	for _, action := range []astral.Object{&ReadAction{}, &WriteAction{}} {
 		if auth.ValidateClause(&auth.Clause{Type: astral.String8(action.ObjectType())}, false) == nil {
@@ -79,9 +79,12 @@ func TestClauseWithoutConstraintsIsRefused(t *testing.T) {
 		}
 	}
 
-	manage := &ManageAction{}
-	if auth.ValidateClause(&auth.Clause{Type: astral.String8(manage.ObjectType())}, false) == nil {
-		t.Fatal("manage: clause accepted")
+	manage := astral.String8(ManageAction{}.ObjectType())
+	if err := auth.ValidateClause(&auth.Clause{Type: manage}, false); err != nil {
+		t.Fatalf("manage: clause refused: %v", err)
+	}
+	if auth.ValidateClause(&auth.Clause{Type: manage, Constraints: bundleOf(t, astral.GenerateIdentity())}, false) == nil {
+		t.Fatal("manage: constrained clause accepted")
 	}
 }
 

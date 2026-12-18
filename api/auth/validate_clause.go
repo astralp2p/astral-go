@@ -10,14 +10,12 @@ import (
 var errMissingType = errors.New("missing type")
 var errUnknownType = errors.New("unknown type")
 var errRequiresConstraints = errors.New("requires constraints")
+var errTakesNoConstraints = errors.New("takes no constraints")
 var errDelegableRole = errors.New("a role is not delegable")
 var errRequestedRole = errors.New("a role is not requestable")
-var errNotGrantable = errors.New("not grantable")
 var errBareRoleCheck = errors.New("a bare role check is not a role")
 
-type grantable interface{ Grantable() }
-
-// ValidateClause accepts a role at Delegation 0 or a grantable action. A requested clause must be a grantable action.
+// ValidateClause accepts a role at Delegation 0 or any registered action. A requested clause must be an action.
 func ValidateClause(p *Clause, requested bool) error {
 	if p == nil || p.Type == "" {
 		return fmt.Errorf("%w: %v", ErrInvalidClause, errMissingType)
@@ -34,19 +32,20 @@ func ValidateClause(p *Clause, requested bool) error {
 	}
 
 	_, role := prototype.(Role)
-	_, grant := prototype.(grantable)
 	switch {
 	case role && requested:
 		return fmt.Errorf("%w: %s: %v", ErrInvalidClause, typ, errRequestedRole)
 	case role && p.Delegation > 0:
 		return fmt.Errorf("%w: %s: %v", ErrInvalidClause, typ, errDelegableRole)
-	case !role && !grant:
-		return fmt.Errorf("%w: %s: %v", ErrInvalidClause, typ, errNotGrantable)
 	}
 
 	constrained := !NoConstraints(p.Constraints)
+	c, constrainable := prototype.(Constrainable)
 
-	if c, ok := prototype.(Constrainable); ok && !constrained && !c.ApplyConstraints(nil) {
+	switch {
+	case constrained && !constrainable:
+		return fmt.Errorf("%w: %s: %v", ErrInvalidClause, typ, errTakesNoConstraints)
+	case constrainable && !constrained && !c.ApplyConstraints(nil):
 		return fmt.Errorf("%w: %s: %v", ErrInvalidClause, typ, errRequiresConstraints)
 	}
 

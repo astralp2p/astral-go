@@ -8,14 +8,12 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// needsConstraintsAction is a grantable action that accepts exactly one String8 "good".
+// needsConstraintsAction is an action that accepts exactly one String8 "good".
 type needsConstraintsAction struct {
 	Check
 }
 
 func (needsConstraintsAction) ObjectType() string { return "test.auth.needs_constraints_action" }
-
-func (needsConstraintsAction) Grantable() {}
 
 func (a needsConstraintsAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
@@ -89,8 +87,10 @@ func TestValidateClause(t *testing.T) {
 		{"nil clause", nil, false, "missing type"},
 		{"empty type", &Clause{}, false, "missing type"},
 		{"unknown type", &Clause{Type: "mod.nope.action"}, false, "mod.nope.action: unknown type"},
-		{"action without the marker", &Clause{Type: plain}, false, plain + ": not grantable"},
-		{"requested action without the marker", &Clause{Type: plain}, true, plain + ": not grantable"},
+		{"plain action delegated", &Clause{Type: plain, Delegation: 2}, false, ""},
+		{"requested plain action", &Clause{Type: plain}, true, ""},
+		{"plain action with constraints", &Clause{Type: plain, Constraints: bundleOf(astral.NewString8("x"))}, false, plain + ": takes no constraints"},
+		{"plain action with an empty bundle", &Clause{Type: plain, Constraints: astral.NewBundle()}, false, ""},
 		{"role at delegation 0", &Clause{Type: role}, false, ""},
 		{"role at delegation 1", &Clause{Type: role, Delegation: 1}, false, role + ": a role is not delegable"},
 		{"requested role", &Clause{Type: role}, true, role + ": a role is not requestable"},
@@ -98,10 +98,10 @@ func TestValidateClause(t *testing.T) {
 		{"requested bare role check", &Clause{Type: "mod.auth.role_check"}, true, "mod.auth.role_check: a bare role check is not a role"},
 		{"register signer delegated", &Clause{Type: "mod.crypto.register_signer_action", Delegation: 2}, false, ""},
 		{"register signer requested", &Clause{Type: "mod.crypto.register_signer_action"}, true, ""},
-		{"register signer with constraints", &Clause{Type: "mod.crypto.register_signer_action", Constraints: bundleOf(astral.NewString8("x"))}, false, "mod.crypto.register_signer_action: register_signer_action takes no constraints"},
+		{"register signer with constraints", &Clause{Type: "mod.crypto.register_signer_action", Constraints: bundleOf(astral.NewString8("x"))}, false, "mod.crypto.register_signer_action: takes no constraints"},
 		{"role with constraints", &Clause{Type: role, Constraints: bundleOf(astral.NewString8("x"))}, false, role + ": a role clause cannot carry constraints"},
-		{"grantable action delegated", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("good")), Delegation: 2}, false, ""},
-		{"grantable action requested", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("good"))}, true, ""},
+		{"constrained action delegated", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("good")), Delegation: 2}, false, ""},
+		{"requested constrained action", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("good"))}, true, ""},
 		{"required constraints missing", &Clause{Type: needs}, false, needs + ": requires constraints"},
 		{"required constraints empty", &Clause{Type: needs, Constraints: astral.NewBundle()}, false, needs + ": requires constraints"},
 		{"validator refuses", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("bad"))}, false, needs + ": want good"},

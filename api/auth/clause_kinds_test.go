@@ -24,15 +24,23 @@ func constrained(typ string, objects ...astral.Object) *auth.Clause {
 	return &auth.Clause{Type: astral.String8(typ), Constraints: b}
 }
 
-func TestGrantableActionsPass(t *testing.T) {
+func TestActionsPassAtAnyDelegationAndRequested(t *testing.T) {
 	scope := &services.DiscoveryScope{Rules: []*services.DiscoveryRule{{Services: []astral.String8{"chat"}}}}
 	for _, c := range []*auth.Clause{
 		constrained(vfs.ReadAction{}.ObjectType(), astral.GenerateIdentity()),
 		constrained(vfs.WriteAction{}.ObjectType(), astral.GenerateIdentity()),
+		constrained(services.DiscoverServiceAction{}.ObjectType(), scope),
 		{Type: astral.String8(objects.ReadObjectAction{}.ObjectType())},
 		{Type: astral.String8(objects.SearchObjectAction{}.ObjectType())},
 		{Type: astral.String8(auth.RegisterSignerAction{}.ObjectType())},
-		constrained(services.DiscoverServiceAction{}.ObjectType(), scope),
+		{Type: astral.String8(user.AdoptNodeAction{}.ObjectType())},
+		{Type: astral.String8(user.SeeSwarmAction{}.ObjectType())},
+		{Type: astral.String8(user.ApproveContractRequestAction{}.ObjectType())},
+		{Type: astral.String8(nodes.ResolveEndpointsAction{}.ObjectType())},
+		{Type: astral.String8(objects.StoreObjectAction{}.ObjectType())},
+		{Type: astral.String8(objects.ListRepositoriesAction{}.ObjectType())},
+		{Type: astral.String8(vfs.ManageAction{}.ObjectType())},
+		{Type: astral.String8(shell.SudoAction{}.ObjectType())},
 	} {
 		for _, d := range []astral.Uint8{0, 3} {
 			c.Delegation = d
@@ -52,6 +60,7 @@ func TestRolesPassAtDelegationZeroOnly(t *testing.T) {
 		&user.SwarmMemberRole{},
 		&apphost.HostedIdentityRole{},
 		&messaging.HostedMailboxRole{},
+		&vfs.OwnerRole{},
 	} {
 		typ := astral.String8(r.ObjectType())
 		if err := auth.ValidateClause(&auth.Clause{Type: typ}, false); err != nil {
@@ -66,19 +75,22 @@ func TestRolesPassAtDelegationZeroOnly(t *testing.T) {
 	}
 }
 
-func TestOtherActionsAreRefused(t *testing.T) {
+func TestConstraintsAnActionTakesNotAreRefused(t *testing.T) {
 	for _, a := range []astral.Object{
-		&user.AdoptNodeAction{},
-		&user.SeeSwarmAction{},
-		&user.ApproveContractRequestAction{},
-		&nodes.ResolveEndpointsAction{},
+		&objects.ReadObjectAction{},
+		&objects.SearchObjectAction{},
 		&objects.StoreObjectAction{},
-		&objects.ListRepositoriesAction{},
+		&auth.RegisterSignerAction{},
+		&user.AdoptNodeAction{},
 		&vfs.ManageAction{},
 		&shell.SudoAction{},
 	} {
-		if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(a.ObjectType())}, false); !errors.Is(err, auth.ErrInvalidClause) {
+		c := constrained(a.ObjectType(), astral.GenerateIdentity())
+		if err := auth.ValidateClause(c, false); !errors.Is(err, auth.ErrInvalidClause) {
 			t.Errorf("%s: %v, want ErrInvalidClause", a.ObjectType(), err)
+		}
+		if c.Allows(a.(auth.Authorizable)) {
+			t.Errorf("%s: a constrained clause allows the action", a.ObjectType())
 		}
 	}
 }

@@ -1,14 +1,11 @@
 package objects
 
 import (
-	"errors"
 	"io"
 
 	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 )
-
-var errTakesNoConstraints = errors.New("takes no constraints")
 
 // ReadObjectAction allows the identity to read, load and probe an object.
 type ReadObjectAction struct {
@@ -19,23 +16,12 @@ type ReadObjectAction struct {
 
 func (ReadObjectAction) ObjectType() string { return "mod.objects.read_object_action" }
 
-func (ReadObjectAction) Grantable() {}
-
 func (a ReadObjectAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
 }
 
 func (a *ReadObjectAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
-}
-
-func (ReadObjectAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
-func (ReadObjectAction) ValidateConstraints(cs *astral.Bundle) error {
-	if !auth.NoConstraints(cs) {
-		return errTakesNoConstraints
-	}
-	return nil
 }
 
 // SearchObjectAction allows the identity to learn where objects are: contains, find, describe, search, scan.
@@ -47,23 +33,12 @@ type SearchObjectAction struct {
 
 func (SearchObjectAction) ObjectType() string { return "mod.objects.search_object_action" }
 
-func (SearchObjectAction) Grantable() {}
-
 func (a SearchObjectAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
 }
 
 func (a *SearchObjectAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
-}
-
-func (SearchObjectAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
-func (SearchObjectAction) ValidateConstraints(cs *astral.Bundle) error {
-	if !auth.NoConstraints(cs) {
-		return errTakesNoConstraints
-	}
-	return nil
 }
 
 // ListRepositoriesAction allows the identity to list repositories.

@@ -135,12 +135,19 @@ func TestMessagingActionsAreDistinctTypes(t *testing.T) {
 	}
 }
 
-// TestMessagingActionsAreNotGrantable: no contract clause names a messaging action.
-func TestMessagingActionsAreNotGrantable(t *testing.T) {
+// TestMessagingClausesTakeNoConstraints: a messaging action may be a clause, and a constrained one is refused.
+func TestMessagingClausesTakeNoConstraints(t *testing.T) {
+	constraints := astral.NewBundle()
+	if err := constraints.Append(astral.NewString8("x")); err != nil {
+		t.Fatal(err)
+	}
 	for _, action := range []auth.Authorizable{&SendMessageAction{}, &ReceiveMessageAction{}, &ReadMailboxAction{}} {
-		clause := &auth.Clause{Type: astral.String8(action.ObjectType())}
-		if auth.ValidateClause(clause, false) == nil {
-			t.Errorf("%s: clause accepted", action.ObjectType())
+		typ := astral.String8(action.ObjectType())
+		if err := auth.ValidateClause(&auth.Clause{Type: typ}, false); err != nil {
+			t.Errorf("%s: clause refused: %v", typ, err)
+		}
+		if auth.ValidateClause(&auth.Clause{Type: typ, Constraints: constraints}, false) == nil {
+			t.Errorf("%s: constrained clause accepted", typ)
 		}
 	}
 }

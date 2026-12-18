@@ -111,9 +111,10 @@ err := apps.ServeWith(ctx, routing.NewApp(api), reg)
 
 Each piece of a served app calls node ops that check an action. Every app
 its host registered holds `mod.apphost.hosted_identity_role` on that host,
-which backs the actions below. The app asks for a grantable action, such as
-`mod.crypto.register_signer_action`, with `apphost.request_contract`, which
-answers with a signed contract.
+which backs the actions below. The app asks for another action, such as
+`mod.vfs.read_action`, with `apphost.request_contract`, which answers with a
+signed contract. The contract passes an action on only when its issuer holds
+the action through a role marked `ChainRoot()`.
 
 | Option | Node op | Action |
 |---|---|---|

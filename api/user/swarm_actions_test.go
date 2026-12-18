@@ -55,10 +55,17 @@ func TestSeeSwarmActionRoundTrip(t *testing.T) {
 	}
 }
 
-// TestSeeSwarmActionIsNotGrantable: no contract clause names the action.
-func TestSeeSwarmActionIsNotGrantable(t *testing.T) {
-	clause := &auth.Clause{Type: astral.String8(SeeSwarmAction{}.ObjectType())}
-	if auth.ValidateClause(clause, false) == nil {
-		t.Fatal("clause accepted")
+// TestSeeSwarmClauseTakesNoConstraints: the action may be a clause, and a constrained one is refused.
+func TestSeeSwarmClauseTakesNoConstraints(t *testing.T) {
+	typ := astral.String8(SeeSwarmAction{}.ObjectType())
+	if err := auth.ValidateClause(&auth.Clause{Type: typ}, false); err != nil {
+		t.Fatalf("clause refused: %v", err)
+	}
+	constraints := astral.NewBundle()
+	if err := constraints.Append(astral.NewString8("x")); err != nil {
+		t.Fatal(err)
+	}
+	if auth.ValidateClause(&auth.Clause{Type: typ, Constraints: constraints}, false) == nil {
+		t.Fatal("constrained clause accepted")
 	}
 }

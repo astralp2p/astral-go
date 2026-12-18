@@ -37,7 +37,8 @@ type Authorizable interface {
 	SetActor(*astral.Identity)
 }
 
-// Constrainable is implemented by actions that evaluate clause constraints; an action without it ignores them.
+// Constrainable is implemented by actions that evaluate clause constraints; a clause with constraints never allows
+// an action without it.
 type Constrainable interface {
 	ApplyConstraints(*astral.Bundle) bool
 }

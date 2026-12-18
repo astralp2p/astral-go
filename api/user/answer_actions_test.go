@@ -45,6 +45,14 @@ func TestAnswerActionObjectTypes(t *testing.T) {
 					t.Errorf("a %v permit allows %v: %v", want[i], other.ObjectType(), got)
 				}
 			}
+
+			narrowed := &auth.Clause{
+				Type:        astral.String8(want[i]),
+				Constraints: constrained(astral.NewString8("some later narrowing")),
+			}
+			if narrowed.Allows(action) {
+				t.Fatal("a permit carrying a constraint must be refused")
+			}
 		})
 	}
 }

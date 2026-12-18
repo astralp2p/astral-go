@@ -61,7 +61,7 @@ func (p *Clause) Allows(a Authorizable) bool {
 	if ca, ok := a.(Constrainable); ok {
 		return ca.ApplyConstraints(p.Constraints)
 	}
-	return true
+	return NoConstraints(p.Constraints)
 }
 
 func (c *Contract) HasClause(typ string) []*Clause {

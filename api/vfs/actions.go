@@ -21,8 +21,6 @@ type ReadAction struct {
 
 func (ReadAction) ObjectType() string { return "mod.vfs.read_action" }
 
-func (ReadAction) Grantable() {}
-
 func (a ReadAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
 }
@@ -48,8 +46,6 @@ type WriteAction struct {
 }
 
 func (WriteAction) ObjectType() string { return "mod.vfs.write_action" }
-
-func (WriteAction) Grantable() {}
 
 func (a WriteAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
