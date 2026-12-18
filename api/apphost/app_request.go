@@ -14,7 +14,7 @@ const MaxAppIntent = 64
 
 // AppRequest asks the swarm for a yes or no about Intent, for Subject. A
 // hosted app raises it through its host, which files it as FiledBy, the app,
-// and signs it with the app's key. The user, or a ManageSwarmAction holder,
+// and signs it with the app's key. The user, or a swarm manager,
 // answers it with a user.SignedApproval or user.SignedDecline.
 //
 // Intent is the app's own claim, which no one verifies. Every member keeps it

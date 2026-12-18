@@ -25,10 +25,10 @@ func TestScopedActionConstraints(t *testing.T) {
 
 	for _, kind := range []struct {
 		name string
-		make func(*astral.Identity) auth.ActionObject
+		make func(*astral.Identity) auth.Authorizable
 	}{
-		{"read", func(id *astral.Identity) auth.ActionObject { return &ReadAction{VFSID: id} }},
-		{"write", func(id *astral.Identity) auth.ActionObject { return &WriteAction{VFSID: id} }},
+		{"read", func(id *astral.Identity) auth.Authorizable { return &ReadAction{VFSID: id} }},
+		{"write", func(id *astral.Identity) auth.Authorizable { return &WriteAction{VFSID: id} }},
 	} {
 		action := kind.make(vfsID)
 		c := action.(auth.Constrainable)
@@ -68,57 +68,70 @@ func TestScopedActionConstraints(t *testing.T) {
 	}
 }
 
-// TestPermitWithoutConstraintsIsRefused covers the grant path: ValidatePermit
-// refuses a read or write permit that carries no constraints.
-func TestPermitWithoutConstraintsIsRefused(t *testing.T) {
+// TestClauseWithoutConstraintsIsRefused: a read or write clause names the VFSes it covers; a manage clause takes none.
+func TestClauseWithoutConstraintsIsRefused(t *testing.T) {
 	for _, action := range []astral.Object{&ReadAction{}, &WriteAction{}} {
-		err := auth.ValidatePermit(&auth.Permit{Action: astral.String8(action.ObjectType())})
-		if err == nil {
-			t.Fatalf("%s: unconstrained permit accepted", action.ObjectType())
+		if auth.ValidateClause(&auth.Clause{Type: astral.String8(action.ObjectType())}, false) == nil {
+			t.Fatalf("%s: unconstrained clause accepted", action.ObjectType())
+		}
+		if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: bundleOf(t, astral.GenerateIdentity())}, false); err != nil {
+			t.Fatalf("%s: constrained clause refused: %v", action.ObjectType(), err)
 		}
 	}
 
-	manage := &ManageAction{}
-	if err := auth.ValidatePermit(&auth.Permit{Action: astral.String8(manage.ObjectType())}); err != nil {
-		t.Fatalf("manage: unconstrained permit refused: %v", err)
+	manage := astral.String8(ManageAction{}.ObjectType())
+	if err := auth.ValidateClause(&auth.Clause{Type: manage}, false); err != nil {
+		t.Fatalf("manage: clause refused: %v", err)
+	}
+	if auth.ValidateClause(&auth.Clause{Type: manage, Constraints: bundleOf(t, astral.GenerateIdentity())}, false) == nil {
+		t.Fatal("manage: constrained clause accepted")
 	}
 }
 
-func TestManageActionRefusesAnyConstraints(t *testing.T) {
-	action := &ManageAction{}
+func TestClauseConstraintsMustListNonZeroIdentities(t *testing.T) {
+	id := astral.GenerateIdentity()
 
-	if !action.ApplyConstraints(nil) || !action.ApplyConstraints(astral.NewBundle()) {
-		t.Fatal("no constraints must pass")
-	}
-
-	vfsID := astral.GenerateIdentity()
-	for name, cs := range map[string]*astral.Bundle{
-		"identity":  bundleOf(t, vfsID),
-		"zero":      bundleOf(t, &astral.Identity{}),
-		"non-ident": bundleOf(t, astral.NewError("x")),
+	for _, tc := range []struct {
+		name string
+		cs   *astral.Bundle
+		ok   bool
+	}{
+		{"one identity", bundleOf(t, id), true},
+		{"two identities", bundleOf(t, id, astral.GenerateIdentity()), true},
+		{"nil", nil, false},
+		{"empty", astral.NewBundle(), false},
+		{"zero identity", bundleOf(t, &astral.Identity{}), false},
+		{"zero identity beside listed", bundleOf(t, id, &astral.Identity{}), false},
+		{"non-identity", bundleOf(t, astral.NewError("x")), false},
+		{"non-identity beside listed", bundleOf(t, id, astral.NewError("x")), false},
 	} {
-		if action.ApplyConstraints(cs) {
-			t.Fatalf("%s: constrained manage permit allowed", name)
-		}
-		permit := &auth.Permit{Action: astral.String8(action.ObjectType()), Constraints: cs}
-		if permit.Allows(action) {
-			t.Fatalf("%s: Permit.Allows granted a constrained manage permit", name)
+		for _, action := range []astral.Object{&ReadAction{}, &WriteAction{}} {
+			t.Run(action.ObjectType()+"/"+tc.name, func(t *testing.T) {
+				v := action.(auth.ConstraintValidator)
+				if err := v.ValidateConstraints(tc.cs); (err == nil) != tc.ok {
+					t.Fatalf("ValidateConstraints: got %v, want ok=%v", err, tc.ok)
+				}
+				clause := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: tc.cs}
+				if err := auth.ValidateClause(clause, false); (err == nil) != tc.ok {
+					t.Fatalf("ValidateClause: got %v, want ok=%v", err, tc.ok)
+				}
+			})
 		}
 	}
 }
 
-func TestPermitAllowsListedVFS(t *testing.T) {
+func TestClauseAllowsListedVFS(t *testing.T) {
 	vfsID := astral.GenerateIdentity()
 	action := &ReadAction{VFSID: vfsID}
-	permit := &auth.Permit{Action: astral.String8(action.ObjectType()), Constraints: bundleOf(t, vfsID)}
+	clause := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: bundleOf(t, vfsID)}
 
-	if !permit.Allows(action) {
+	if !clause.Allows(action) {
 		t.Fatal("permit listing the VFS refused")
 	}
-	if permit.Allows(&ReadAction{VFSID: astral.GenerateIdentity()}) {
+	if clause.Allows(&ReadAction{VFSID: astral.GenerateIdentity()}) {
 		t.Fatal("permit allowed an unlisted VFS")
 	}
-	if permit.Allows(&WriteAction{VFSID: vfsID}) {
+	if clause.Allows(&WriteAction{VFSID: vfsID}) {
 		t.Fatal("read permit allowed write")
 	}
 }
@@ -128,7 +141,7 @@ func TestActionsRoundTrip(t *testing.T) {
 	actor := astral.GenerateIdentity()
 
 	var buf bytes.Buffer
-	in := &ReadAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/swarmstate/k/id"}
+	in := &ReadAction{Check: auth.NewCheck(actor), VFSID: vfsID, Path: "/swarmstate/k/id"}
 	if _, err := in.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +154,7 @@ func TestActionsRoundTrip(t *testing.T) {
 	}
 
 	buf.Reset()
-	inW := &WriteAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/a/b"}
+	inW := &WriteAction{Check: auth.NewCheck(actor), VFSID: vfsID, Path: "/a/b"}
 	if _, err := inW.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}

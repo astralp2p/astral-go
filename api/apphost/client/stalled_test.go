@@ -184,7 +184,7 @@ func TestRequestContract_EndsWithCtx(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			client := New(nil, astrald.New(router))
 			endsWithCtx(t, func(ctx *astral.Context) error {
-				_, err := client.RequestContract(ctx, []*auth.Permit{{Action: "mod.auth.see_objects_action"}}, nil)
+				_, err := client.RequestContract(ctx, []*auth.Clause{{Type: "mod.objects.read_object_action"}}, nil)
 				return err
 			})
 		})
@@ -195,14 +195,14 @@ func TestRequestContract_EndsWithCtx(t *testing.T) {
 // a caller that sends this much to a peer that does not read blocks in a write.
 const transportBufferBytes = 16 << 20
 
-// bulkPermits returns permits whose encoding takes at least size bytes.
-func bulkPermits(size int) []*auth.Permit {
+// bulkClauses returns permits whose encoding takes at least size bytes.
+func bulkClauses(size int) []*auth.Clause {
 	action := astral.String8(strings.Repeat("a", 255))
-	permits := make([]*auth.Permit, size/len(action)+1)
-	for i := range permits {
-		permits[i] = &auth.Permit{Action: action}
+	clauses := make([]*auth.Clause, size/len(action)+1)
+	for i := range clauses {
+		clauses[i] = &auth.Clause{Type: action}
 	}
-	return permits
+	return clauses
 }
 
 // A refusing node answers a query with refusal and reads nothing the caller

@@ -30,13 +30,13 @@ func ValidRequestTimeout(filedAt, timeout astral.Time) bool {
 // signableTime is the fixed 19-byte time every signable line ends with.
 func signableTime(t astral.Time) string { return t.Time().Format("2006-01-02 15:04:05") }
 
-// ContractRequest asks for permits for Identity, e.g. an app FiledBy hosts.
-// FiledBy signs it. A ManageSwarmAction holder answers it with an Approval or
+// ContractRequest asks for clauses for Identity, e.g. an app FiledBy hosts.
+// FiledBy signs it. A swarm manager answers it with an Approval or
 // a Decline.
 type ContractRequest struct {
 	FiledBy  *astral.Identity
 	Identity *astral.Identity
-	Permits  []*auth.Permit
+	Permits  []*auth.Clause
 	FiledAt  astral.Time
 	Timeout  astral.Time // at most FiledAt + RequestTimeout
 }
@@ -44,12 +44,12 @@ type ContractRequest struct {
 var _ crypto.SignableTextObject = &ContractRequest{}
 
 // NewContractRequest returns a request filed now, with the default Timeout.
-func NewContractRequest(filedBy, identity *astral.Identity, permits []*auth.Permit) *ContractRequest {
+func NewContractRequest(filedBy, identity *astral.Identity, clauses []*auth.Clause) *ContractRequest {
 	now := astral.Now()
 	return &ContractRequest{
 		FiledBy:  filedBy,
 		Identity: identity,
-		Permits:  permits,
+		Permits:  clauses,
 		FiledAt:  now,
 		Timeout:  RequestDeadline(now),
 	}
@@ -72,9 +72,9 @@ func (r *ContractRequest) SignableText() string {
 	return contractRequestText(r, len(r.Permits))
 }
 
-func contractRequestText(r *ContractRequest, permits int) string {
+func contractRequestText(r *ContractRequest, clauses int) string {
 	return fmt.Sprintf("%s requests permits (%d) for %s until %s",
-		r.FiledBy.String(), permits, r.Identity.String(), signableTime(r.Timeout))
+		r.FiledBy.String(), clauses, r.Identity.String(), signableTime(r.Timeout))
 }
 
 // Signer returns the identity whose signature the request carries.

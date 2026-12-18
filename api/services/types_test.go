@@ -77,7 +77,7 @@ func TestWireTypesRoundTrip(t *testing.T) {
 		{"tagged update", &TaggedUpdate{Open: true, Update: &Update{Available: true, Name: "player", ProviderID: provider, Info: ops}}, &TaggedUpdate{}, &TaggedUpdate{}},
 		{"private entry", &PrivateEntry{Service: "player", ProviderID: provider}, &PrivateEntry{}, &PrivateEntry{}},
 		{"private list", &PrivateList{Entries: []*PrivateEntry{{Service: "bitcoin-wallet"}, {Service: "player", ProviderID: provider}}}, &PrivateList{}, &PrivateList{}},
-		{"action", &ServiceDiscoveryAction{Action: auth.NewAction(caller), Service: "player", NodeID: node}, &ServiceDiscoveryAction{}, &ServiceDiscoveryAction{}},
+		{"action", &DiscoverServiceAction{Check: auth.NewCheck(caller), Service: "player", NodeID: node}, &DiscoverServiceAction{}, &DiscoverServiceAction{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) { roundTrip(t, tc.obj, tc.a, tc.b) })
 	}
@@ -95,7 +95,7 @@ func TestConstraintsBundleJSONRoundTrip(t *testing.T) {
 		t.Fatalf("unmarshal: %v (%s)", err, j)
 	}
 
-	action := ServiceDiscoveryAction{Service: "player", NodeID: astral.GenerateIdentity()}
+	action := DiscoverServiceAction{Service: "player", NodeID: astral.GenerateIdentity()}
 	if !action.ApplyConstraints(got) {
 		t.Fatal("decoded scope does not allow the service it names")
 	}

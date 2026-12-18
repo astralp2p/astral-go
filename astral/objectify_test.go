@@ -256,7 +256,7 @@ func TestObjectify_PrimitiveRoundTrip(t *testing.T) {
 }
 
 // bundleHolder holds a Bundle by value and another by pointer. Linked is the shape
-// auth.Permit has; Inline is the by-value case.
+// auth.Clause has; Inline is the by-value case.
 type bundleHolder struct {
 	Inline Bundle
 	Linked *Bundle

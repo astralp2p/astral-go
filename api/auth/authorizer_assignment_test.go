@@ -12,9 +12,9 @@ func TestAuthorizerAssignmentRoundTrip(t *testing.T) {
 	actor := astral.GenerateIdentity()
 
 	for _, in := range []*AuthorizerAssignment{
-		{Action: "mod.auth.see_objects_action", Endpoint: "astral://telepathy:auth.authorize"},
+		{Action: "mod.objects.read_object_action", Endpoint: "astral://telepathy:auth.authorize"},
 		{
-			Action:     "mod.auth.see_objects_action",
+			Action:     "mod.objects.read_object_action",
 			Actor:      actor,
 			Endpoint:   "https://authz.example/authorize",
 			Timeout:    astral.Duration(500 * time.Millisecond),

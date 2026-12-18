@@ -14,19 +14,19 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// wordAction is an action type that names itself by a PermitWord.
-type wordAction struct{ Action }
+// wordAction is an action type that names itself by a ClauseWord.
+type wordAction struct{ Check }
 
 func (wordAction) ObjectType() string                     { return "mod.authtest.word_action" }
-func (wordAction) PermitWord() string                     { return "tested" }
+func (wordAction) ClauseWord() string                     { return "tested" }
 func (a wordAction) WriteTo(w io.Writer) (int64, error)   { return astral.Objectify(&a).WriteTo(w) }
 func (a *wordAction) ReadFrom(r io.Reader) (int64, error) { return astral.Objectify(a).ReadFrom(r) }
 
-// badWordAction declares a PermitWord the signable text refuses.
-type badWordAction struct{ Action }
+// badWordAction declares a ClauseWord the signable text refuses.
+type badWordAction struct{ Check }
 
 func (badWordAction) ObjectType() string { return "mod.authtest.bad_word_action" }
-func (badWordAction) PermitWord() string { return "Bad Word" }
+func (badWordAction) ClauseWord() string { return "Bad Word" }
 func (a badWordAction) WriteTo(w io.Writer) (int64, error) {
 	return astral.Objectify(&a).WriteTo(w)
 }
@@ -40,11 +40,11 @@ func signableLine(hash []byte, text string) string {
 	return "[" + base64.StdEncoding.EncodeToString(hash[0:15]) + "] " + text
 }
 
-func textContract(permits ...*Permit) *Contract {
+func textContract(clauses ...*Clause) *Contract {
 	return &Contract{
 		Issuer:    astral.GenerateIdentity(),
 		Subject:   astral.GenerateIdentity(),
-		Permits:   permits,
+		Clauses:   clauses,
 		ExpiresAt: astral.Time(time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)),
 	}
 }
@@ -63,35 +63,35 @@ func actionsOf(t *testing.T, c *Contract) string {
 
 func TestContractSignableText_ActionsAndDepth(t *testing.T) {
 	for name, tc := range map[string]struct {
-		permits []*Permit
+		clauses []*Clause
 		want    string
 	}{
 		"no permits": {nil, "none depth 0"},
-		"word":       {[]*Permit{{Action: "mod.authtest.word_action"}}, "tested depth 0"},
-		"shortened": {[]*Permit{
-			{Action: "mod.auth.sudo_action"},
-			{Action: "mod.auth.see_objects_action", Delegation: 2},
-		}, "auth.sudo,auth.see_objects depth 2"},
-		"largest depth": {[]*Permit{
-			{Action: "mod.auth.sudo_action", Delegation: 7},
-			{Action: "mod.auth.see_objects_action", Delegation: 2},
-		}, "auth.sudo,auth.see_objects depth 7"},
-		"distinct actions": {[]*Permit{
-			{Action: "mod.vfs.read_action"},
-			{Action: "mod.vfs.read_action", Delegation: 1},
+		"word":       {[]*Clause{{Type: "mod.authtest.word_action"}}, "tested depth 0"},
+		"shortened": {[]*Clause{
+			{Type: "mod.shell.sudo_action"},
+			{Type: "mod.objects.read_object_action", Delegation: 2},
+		}, "shell.sudo,objects.read_object depth 2"},
+		"largest depth": {[]*Clause{
+			{Type: "mod.shell.sudo_action", Delegation: 7},
+			{Type: "mod.objects.read_object_action", Delegation: 2},
+		}, "shell.sudo,objects.read_object depth 7"},
+		"distinct actions": {[]*Clause{
+			{Type: "mod.vfs.read_action"},
+			{Type: "mod.vfs.read_action", Delegation: 1},
 			nil,
 		}, "vfs.read depth 1"},
-		"unnamed actions are counted": {[]*Permit{
-			{Action: "mod.vfs.read_action"},
-			{Action: "test.action"},
-			{Action: "mod.Auth.sudo_action"},
+		"unnamed actions are counted": {[]*Clause{
+			{Type: "mod.vfs.read_action"},
+			{Type: "test.action"},
+			{Type: "mod.Auth.sudo_action"},
 		}, "vfs.read,+2 depth 0"},
-		"refused word falls back to the type": {[]*Permit{
-			{Action: "mod.authtest.bad_word_action"},
+		"refused word falls back to the type": {[]*Clause{
+			{Type: "mod.authtest.bad_word_action"},
 		}, "authtest.bad_word depth 0"},
-		"only unnamed": {[]*Permit{{Action: "test.action", Delegation: 255}}, "+1 depth 255"},
+		"only unnamed": {[]*Clause{{Type: "test.action", Delegation: 255}}, "+1 depth 255"},
 	} {
-		if got := actionsOf(t, textContract(tc.permits...)); got != tc.want {
+		if got := actionsOf(t, textContract(tc.clauses...)); got != tc.want {
 			t.Errorf("%s: got %q, want %q", name, got, tc.want)
 		}
 	}
@@ -100,8 +100,8 @@ func TestContractSignableText_ActionsAndDepth(t *testing.T) {
 func TestActionWord(t *testing.T) {
 	for action, want := range map[string]string{
 		"mod.authtest.word_action":     "tested",
-		"mod.auth.sudo_action":         "auth.sudo",
-		"mod.user.admin_swarm_action":  "user.admin_swarm",
+		"mod.shell.sudo_action":        "shell.sudo",
+		"mod.user.see_swarm_action":    "user.see_swarm",
 		"mod.x9.y_9_action":            "x9.y_9",
 		"mod.authtest.bad_word_action": "authtest.bad_word",
 		"mod.auth.action":              "",
@@ -125,11 +125,11 @@ func TestActionWord(t *testing.T) {
 // TestContractSignableText_Overflow shows that the actions the line has no
 // room for are counted, never dropped.
 func TestContractSignableText_Overflow(t *testing.T) {
-	var permits []*Permit
+	var clauses []*Clause
 	for i := 0; i < 50; i++ {
-		permits = append(permits, &Permit{Action: astral.String8(fmt.Sprintf("mod.module%02d.long_action_name_action", i))})
+		clauses = append(clauses, &Clause{Type: astral.String8(fmt.Sprintf("mod.module%02d.long_action_name_action", i))})
 	}
-	c := textContract(permits...)
+	c := textContract(clauses...)
 	text := c.SignableText()
 	if len(text) > MaxContractTextLen {
 		t.Fatalf("%d bytes, over %d: %q", len(text), MaxContractTextLen, text)
@@ -142,8 +142,8 @@ func TestContractSignableText_Overflow(t *testing.T) {
 	if _, err := fmt.Sscanf(last, "+%d", &left); err != nil {
 		t.Fatalf("list does not end with a count: %q", list)
 	}
-	if shown := len(items) - 1; shown+left != len(permits) || shown == 0 {
-		t.Fatalf("shown %d + counted %d != %d actions: %q", shown, left, len(permits), list)
+	if shown := len(items) - 1; shown+left != len(clauses) || shown == 0 {
+		t.Fatalf("shown %d + counted %d != %d actions: %q", shown, left, len(clauses), list)
 	}
 }
 
@@ -168,15 +168,15 @@ func listedActions(t *testing.T, c *Contract, text string) (shown int, counted u
 func TestContractSignableText_WorstCase(t *testing.T) {
 	c := sampleContract(&astral.ObjectID{Size: math.MaxUint64})
 	c.ExpiresAt = astral.Time(time.Unix(0, math.MaxInt64))
-	long := strings.Repeat("z", MaxPermitWordLen)
+	long := strings.Repeat("z", MaxClauseWordLen)
 	var words []string
 	for i := 0; i < 100; i++ {
 		words = append(words, long)
 	}
 
-	// why MaxUint32: Permits encode their count as a uint32, so no contract
+	// why MaxUint32: Clauses encode their count as a uint32, so no contract
 	// holds more actions, and the uint64 total of a summary does not wrap.
-	for _, s := range []permitSummary{
+	for _, s := range []clauseSummary{
 		{words: words, hidden: math.MaxUint32, depth: math.MaxUint8},
 		{words: words, depth: math.MaxUint8},
 		{hidden: math.MaxUint32, depth: math.MaxUint8},
@@ -201,7 +201,7 @@ func TestContractSignableText_WorstCase(t *testing.T) {
 	}
 }
 
-func TestValidPermitWord(t *testing.T) {
+func TestValidClauseWord(t *testing.T) {
 	for w, want := range map[string]bool{
 		"privileged":             true,
 		"member":                 true,
@@ -210,8 +210,8 @@ func TestValidPermitWord(t *testing.T) {
 		"privileged_member_plus": false,
 		"tier 1":                 false,
 	} {
-		if got := validPermitWord(w); got != want {
-			t.Errorf("validPermitWord(%q) = %v, want %v", w, got, want)
+		if got := validClauseWord(w); got != want {
+			t.Errorf("validClauseWord(%q) = %v, want %v", w, got, want)
 		}
 	}
 }

@@ -20,7 +20,7 @@ func sampleContract(requestID *astral.ObjectID) *Contract {
 	return &Contract{
 		Issuer:    astral.GenerateIdentity(),
 		Subject:   astral.GenerateIdentity(),
-		Permits:   []*Permit{{Action: "test.action", Delegation: 1}},
+		Clauses:   []*Clause{{Type: "test.action", Delegation: 1}},
 		ExpiresAt: astral.Time(time.Unix(1700000000, 5).UTC()),
 		RequestID: requestID,
 	}
@@ -31,8 +31,8 @@ func assertContractEqual(t *testing.T, want, got *Contract) {
 	if !got.Issuer.IsEqual(want.Issuer) || !got.Subject.IsEqual(want.Subject) {
 		t.Fatalf("identities changed")
 	}
-	if len(got.Permits) != len(want.Permits) || got.Permits[0].Action != want.Permits[0].Action {
-		t.Fatalf("permits changed: %+v", got.Permits)
+	if len(got.Clauses) != len(want.Clauses) || got.Clauses[0].Type != want.Clauses[0].Type {
+		t.Fatalf("permits changed: %+v", got.Clauses)
 	}
 	if !got.ExpiresAt.Time().Equal(want.ExpiresAt.Time()) {
 		t.Fatalf("expiresAt changed")
@@ -123,7 +123,7 @@ func TestContractRequestIDChangesObjectID(t *testing.T) {
 type legacyContract struct {
 	Issuer    *astral.Identity
 	Subject   *astral.Identity
-	Permits   []*Permit
+	Clauses   []*Clause
 	ExpiresAt astral.Time
 }
 
@@ -138,7 +138,7 @@ func (c *legacyContract) ReadFrom(r io.Reader) (int64, error) { return astral.Ob
 // same content hashes to a different ObjectID. New swarms only (D11).
 func TestContractLegacyEncodingBreaks(t *testing.T) {
 	c := sampleContract(nil)
-	legacy := legacyContract{c.Issuer, c.Subject, c.Permits, c.ExpiresAt}
+	legacy := legacyContract{c.Issuer, c.Subject, c.Clauses, c.ExpiresAt}
 
 	var buf bytes.Buffer
 	if _, err := legacy.WriteTo(&buf); err != nil {

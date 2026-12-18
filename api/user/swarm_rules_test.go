@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 )
 
@@ -47,23 +46,5 @@ func TestEntryID_IsTheSignedForm(t *testing.T) {
 		if err != nil || *bodyID == *id {
 			t.Errorf("%s: entry ID must differ from the body's ID", e.ObjectType())
 		}
-	}
-}
-
-func TestExpelAction(t *testing.T) {
-	sent := &ExpelAction{Action: auth.NewAction(astral.GenerateIdentity()), Subject: astral.GenerateIdentity()}
-	var buf bytes.Buffer
-	if _, err := sent.WriteTo(&buf); err != nil {
-		t.Fatal(err)
-	}
-	var got ExpelAction
-	if _, err := got.ReadFrom(&buf); err != nil {
-		t.Fatal(err)
-	}
-	if !got.Subject.IsEqual(sent.Subject) || got.Nonce != sent.Nonce {
-		t.Error("ExpelAction changed across a round trip")
-	}
-	if !got.ApplyConstraints(nil) || got.ApplyConstraints(constrained(astral.NewString8("x"))) {
-		t.Error("ExpelAction refuses constraints")
 	}
 }

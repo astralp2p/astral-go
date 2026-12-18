@@ -1,15 +1,18 @@
 package vfs
 
 import (
+	"errors"
 	"io"
 
 	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 )
 
+var errListsNoVFS = errors.New("constraints must list at least one non-zero identity, and nothing else")
+
 // ReadAction requests permission for Actor to read the VFS named by VFSID.
 type ReadAction struct {
-	auth.Action
+	auth.Check
 	VFSID *astral.Identity
 	// Path is the path the op names in VFSID, as sent. It is empty for an
 	// action on the whole VFS: vfs.statfs, and a read by ObjectID.
@@ -30,10 +33,12 @@ func (a *ReadAction) ReadFrom(r io.Reader) (n int64, err error) {
 // read Path.
 func (a ReadAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, a.VFSID) }
 
+func (ReadAction) ValidateConstraints(cs *astral.Bundle) error { return validateVFSList(cs) }
+
 // WriteAction requests permission for Actor to change the VFS named by VFSID.
 // It does not imply ReadAction.
 type WriteAction struct {
-	auth.Action
+	auth.Check
 	VFSID *astral.Identity
 	// Path is the path the op names in VFSID, as sent. vfs.move asks one
 	// action for each of its two paths.
@@ -54,9 +59,12 @@ func (a *WriteAction) ReadFrom(r io.Reader) (n int64, err error) {
 // read Path.
 func (a WriteAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, a.VFSID) }
 
-// ManageAction requests permission for Actor to administer VFSes.
+func (WriteAction) ValidateConstraints(cs *astral.Bundle) error { return validateVFSList(cs) }
+
+// VFSID is nil for an op over the whole set of VFSes.
 type ManageAction struct {
-	auth.Action
+	auth.Check
+	VFSID *astral.Identity
 }
 
 func (ManageAction) ObjectType() string { return "mod.vfs.manage_action" }
@@ -67,12 +75,6 @@ func (a ManageAction) WriteTo(w io.Writer) (n int64, err error) {
 
 func (a *ManageAction) ReadFrom(r io.Reader) (n int64, err error) {
 	return astral.Objectify(a).ReadFrom(r)
-}
-
-// ApplyConstraints refuses a permit that carries any constraint. A manage
-// permit has no constraints, and a constrained one grants nothing.
-func (a ManageAction) ApplyConstraints(cs *astral.Bundle) bool {
-	return cs == nil || len(cs.Objects()) == 0
 }
 
 // lists reports whether the bundle covers the VFS. The bundle covers exactly
@@ -94,6 +96,18 @@ func lists(cs *astral.Bundle, vfs *astral.Identity) bool {
 	}
 
 	return listed
+}
+
+func validateVFSList(cs *astral.Bundle) error {
+	if cs == nil || len(cs.Objects()) == 0 {
+		return errListsNoVFS
+	}
+	for _, o := range cs.Objects() {
+		if id, ok := o.(*astral.Identity); !ok || id.IsZero() {
+			return errListsNoVFS
+		}
+	}
+	return nil
 }
 
 func init() {

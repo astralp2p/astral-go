@@ -9,16 +9,14 @@ A node hosts a mailbox under a contract it issues to the mailbox identity:
 
 * Issuer: the hosting node.
 * Subject: the mailbox identity.
-* Permit: `mod.messaging.host_mailbox_action`, Delegation 0, no constraints.
+* Clause: `mod.messaging.hosted_mailbox_role`, Delegation 0, no constraints.
 
-The mailbox's host is that contract's Issuer. No handler answers the action; a
-node reads the contract to find the host. `messaging.create_mailbox` provisions the hosting contract beside the
-identity's hosted_app contract (`mod.apphost.hosted_app_action`).
-`messaging.delete_mailbox` removes the mailbox on the node alone; the contract
-stays valid until it expires.
+The mailbox's host is that contract's Issuer. `messaging.delete_mailbox`
+removes the mailbox on the node alone; the contract stays valid until it
+expires.
 
-Hosting is separate from mail admission (`mod.messaging.send_action`,
-`mod.messaging.receive_action`). Neither grants the other.
+Hosting is separate from mail admission (`mod.messaging.send_message_action`,
+`mod.messaging.receive_message_action`). Neither grants the other.
 
 Every operation is local-only: a query arriving over the network, or carrying
 the MCP origin, is refused whatever identity it holds. The mail operations act
@@ -35,8 +33,8 @@ naming the caller, they act on the caller's own mailbox. For any other mailbox:
   mailbox. The authority decides: no root rule answers the action, so a
   handler registered for it or the external authority the node names for it
   grants the read. A node with neither refuses every delegated read.
-* No permit carries `mod.messaging.read_mailbox_action`: the action refuses
-  every permit, constrained or not. No contract carries a delegated read, and
+* No clause carries `mod.messaging.read_mailbox_action`: the action refuses
+  every clause, constrained or not. No contract carries a delegated read, and
   the authority is asked about the reader alone.
 * A delegated read never stamps. No message it answers, a reply under
   `full` included, is marked read, and no sender is told a body was collected.

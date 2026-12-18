@@ -6,7 +6,6 @@ import (
 	"log"
 	"sync"
 
-	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/api/objects"
 	objectsClient "github.com/astralp2p/astral-go/api/objects/client"
 	"github.com/astralp2p/astral-go/astral"
@@ -77,12 +76,12 @@ func nameRefusal(err error) error {
 		return err
 	}
 	return fmt.Errorf("blueprint sync: %s refused; the app needs %s: %w",
-		objects.MethodBlueprints, auth.UseBlueprintsAction{}.ObjectType(), err)
+		objects.MethodBlueprints, objects.ReadBlueprintAction{}.ObjectType(), err)
 }
 
 // WithBlueprintSync installs SyncBlueprints as a registration hook so the
 // app's local Blueprints are pushed on every (re)connect. The app needs
-// mod.auth.use_blueprints_action; without it the first registration fails with
+// mod.objects.read_blueprint_action; without it the first registration fails with
 // an error naming objects.blueprints and the action.
 func WithBlueprintSync() ServeOption {
 	return WithRegistrationHook(SyncBlueprints)

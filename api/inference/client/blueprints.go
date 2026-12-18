@@ -24,7 +24,7 @@ func (e *StaleBlueprintError) Error() string {
 // PushBlueprints registers every inference blueprint on the target node,
 // dependencies first, with objects.register_blueprint. A type the node already
 // holds counts as registered, whatever its shape there; CheckBlueprints tells.
-// It needs mod.auth.store_objects_action.
+// It needs mod.objects.register_blueprint_action.
 //
 // why: a node that hosts no inference app cannot decode an offering or an
 // answer that crosses it until some app pushes the types.
@@ -46,7 +46,7 @@ func (client *Client) PushBlueprints(ctx *astral.Context) error {
 // CheckBlueprints compares every inference blueprint the target node holds
 // with this module's, by Object ID, through objects.get_blueprint. A node that
 // holds another shape fails with *StaleBlueprintError. It needs
-// mod.auth.see_objects_action.
+// mod.objects.read_blueprint_action.
 //
 // why: objects.register_blueprint answers "already registered" whether the
 // shapes match or not, and a node holding an older shape decodes every

@@ -8,18 +8,16 @@ an account owner are both participants, and what makes them either is the
 product holding their credentials.
 
 A node hosts a mailbox under a contract it issues to the mailbox identity:
-Issuer the node, Subject the mailbox identity, and one permit for
-mod.messaging.host_mailbox_action (HostMailboxAction) with Delegation 0 and no
-constraints. The mailbox's host is that contract's Issuer. MethodCreateMailbox
-signs it, beside the identity's hosted_app contract
-(apphost.HostedAppAction), and neither contract grants what the other does.
-MethodDeleteMailbox removes the mailbox on the node alone: it revokes no
-contract, and the hosting contract stays valid until it expires.
+Issuer the node, Subject the mailbox identity, and one mod.messaging.hosted_mailbox_role
+(HostedMailboxRole) clause with Delegation 0 and no constraints. The mailbox's
+host is that contract's Issuer. MethodDeleteMailbox removes the mailbox on the
+node alone: it revokes no contract, and the hosting contract stays valid until
+it expires.
 
-Two participants exchange mail across mod.messaging.send_action, asked of the
-sender, and mod.messaging.receive_action, asked of the recipient; the auth
-module answers both. Hosting is a separate question: a hosting grant admits no
-message, and neither mail action grants hosting.
+Two participants exchange mail across mod.messaging.send_message_action, asked
+of the sender, and mod.messaging.receive_message_action, asked of the
+recipient. Hosting a mailbox admits no message, and neither mail action grants
+hosting.
 
 Every operation is local-only. A query arriving over a link is rejected, and so
 is a query carrying the mcp origin, so an agent reaches none of these
@@ -33,7 +31,7 @@ mod.messaging.read_mailbox_action (ReadMailboxAction) for it; the caller's own
 mailbox need not be hosted there. The authority decides: no root rule answers
 the action, so a handler registered for it or the external authority the node
 names for it grants the read, and a node with neither refuses every delegated
-read. No permit carries the action: ReadMailboxAction refuses every permit, so
+read. No clause carries the action: ReadMailboxAction refuses every clause, so
 no contract carries a delegated read and the authority is asked about the
 reader alone. A delegated read never stamps: no message it answers, reply
 included, is marked read, and no sender is told a body was collected.

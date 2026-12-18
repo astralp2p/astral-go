@@ -23,7 +23,7 @@ type Listener struct {
 // server-side terminator; it runs until Close, until ctx is done, or until the
 // node disconnects a stalled caller.
 //
-// The target rejects a caller that does not hold mod.auth.see_node_state_action.
+// The target rejects a caller that does not hold mod.log.listen_action.
 func (c *Client) Listen(ctx *astral.Context) (*Listener, error) {
 	// why: an Entry whose objects include a type without a blueprint in this
 	// process decodes as an UnparsedObject instead of ending the stream.
