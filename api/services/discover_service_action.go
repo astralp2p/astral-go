@@ -17,6 +17,8 @@ var _ auth.ConstraintValidator = DiscoverServiceAction{}
 
 func (DiscoverServiceAction) ObjectType() string { return "mod.services.discover_service_action" }
 
+func (DiscoverServiceAction) Grantable() {}
+
 func (a DiscoverServiceAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
 }

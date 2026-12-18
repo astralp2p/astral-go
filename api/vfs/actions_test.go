@@ -68,19 +68,20 @@ func TestScopedActionConstraints(t *testing.T) {
 	}
 }
 
-// TestClauseWithoutConstraintsIsRefused covers the grant path: ValidateClause
-// refuses a read or write clause that carries no constraints.
+// TestClauseWithoutConstraintsIsRefused: a read or write clause names the VFSes it covers; manage is never a clause.
 func TestClauseWithoutConstraintsIsRefused(t *testing.T) {
 	for _, action := range []astral.Object{&ReadAction{}, &WriteAction{}} {
-		err := auth.ValidateClause(&auth.Clause{Type: astral.String8(action.ObjectType())})
-		if err == nil {
-			t.Fatalf("%s: unconstrained permit accepted", action.ObjectType())
+		if auth.ValidateClause(&auth.Clause{Type: astral.String8(action.ObjectType())}, false) == nil {
+			t.Fatalf("%s: unconstrained clause accepted", action.ObjectType())
+		}
+		if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: bundleOf(t, astral.GenerateIdentity())}, false); err != nil {
+			t.Fatalf("%s: constrained clause refused: %v", action.ObjectType(), err)
 		}
 	}
 
 	manage := &ManageAction{}
-	if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(manage.ObjectType())}); err != nil {
-		t.Fatalf("manage: unconstrained permit refused: %v", err)
+	if auth.ValidateClause(&auth.Clause{Type: astral.String8(manage.ObjectType())}, false) == nil {
+		t.Fatal("manage: clause accepted")
 	}
 }
 

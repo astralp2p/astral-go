@@ -134,9 +134,9 @@ func TestValidateClauseDiscovery(t *testing.T) {
 		{"two scopes", constraints(one, scope(rule([]astral.String8{"player"}))), errOneDiscoveryScope.Error()},
 		{"one valid scope", constraints(one), ""},
 	} {
-		for _, action := range []string{"mod.services.discover_service_action", "mod.services.service_discovery_action"} {
+		for _, action := range []string{"mod.services.discover_service_action"} {
 			t.Run(action+"/"+tc.name, func(t *testing.T) {
-				err := auth.ValidateClause(&auth.Clause{Type: astral.String8(action), Constraints: tc.cs})
+				err := auth.ValidateClause(&auth.Clause{Type: astral.String8(action), Constraints: tc.cs}, false)
 				if tc.refused == "" {
 					if err != nil {
 						t.Fatalf("ValidateClause: %v, want nil", err)
@@ -151,5 +151,12 @@ func TestValidateClauseDiscovery(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestValidateClauseRefusesServiceDiscoveryAction(t *testing.T) {
+	c := &auth.Clause{Type: "mod.services.service_discovery_action", Constraints: constraints(scope(rule([]astral.String8{"inference"})))}
+	if err := auth.ValidateClause(c, false); !errors.Is(err, auth.ErrInvalidClause) {
+		t.Fatalf("ValidateClause: %v, want ErrInvalidClause", err)
 	}
 }

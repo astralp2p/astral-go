@@ -238,7 +238,7 @@ func TestNewMembership(t *testing.T) {
 			}
 			var got []string
 			for i, p := range c.Clauses {
-				if err := auth.ValidateClause(p); err != nil {
+				if err := auth.ValidateClause(p, false); err != nil {
 					t.Fatalf("clause %d invalid: %v", i, err)
 				}
 				if p.Delegation != 0 || p.Constraints != nil {

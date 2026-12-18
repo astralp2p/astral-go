@@ -134,10 +134,10 @@ func TestRoleClauseWithConstraintsIsRefused(t *testing.T) {
 	}
 	role := user.SwarmMemberRole{}.ObjectType()
 
-	if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(role)}); err != nil {
+	if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(role)}, false); err != nil {
 		t.Errorf("a role clause without constraints: %v", err)
 	}
-	if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(role), Constraints: constraints}); err == nil {
+	if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(role), Constraints: constraints}, false); err == nil {
 		t.Error("a role clause with constraints passed ValidateClause")
 	}
 }

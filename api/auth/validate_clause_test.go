@@ -3,19 +3,19 @@ package auth
 import (
 	"errors"
 	"io"
-	"strings"
 	"testing"
 
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// needsConstraintsAction is a test-local action that requires constraints and
-// validates them: it accepts exactly one String8 "good".
+// needsConstraintsAction is a grantable action that accepts exactly one String8 "good".
 type needsConstraintsAction struct {
 	Check
 }
 
 func (needsConstraintsAction) ObjectType() string { return "test.auth.needs_constraints_action" }
+
+func (needsConstraintsAction) Grantable() {}
 
 func (a needsConstraintsAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
@@ -39,7 +39,33 @@ func (needsConstraintsAction) ValidateConstraints(cs *astral.Bundle) error {
 	return nil
 }
 
-func init() { astral.MustAdd(&needsConstraintsAction{}) }
+type plainAction struct{ Check }
+
+func (plainAction) ObjectType() string { return "test.auth.plain_action" }
+
+func (a plainAction) WriteTo(w io.Writer) (n int64, err error) {
+	return astral.Objectify(&a).WriteTo(w)
+}
+
+func (a *plainAction) ReadFrom(r io.Reader) (n int64, err error) {
+	return astral.Objectify(a).ReadFrom(r)
+}
+
+type testRole struct{ RoleCheck }
+
+func (testRole) ObjectType() string { return "test.auth.test_role" }
+
+func (r testRole) WriteTo(w io.Writer) (n int64, err error) { return astral.Objectify(&r).WriteTo(w) }
+
+func (r *testRole) ReadFrom(rd io.Reader) (n int64, err error) {
+	return astral.Objectify(r).ReadFrom(rd)
+}
+
+func init() {
+	astral.MustAdd(&needsConstraintsAction{})
+	astral.MustAdd(&plainAction{})
+	astral.MustAdd(&testRole{})
+}
 
 func bundleOf(objects ...astral.Object) *astral.Bundle {
 	b := astral.NewBundle()
@@ -51,43 +77,43 @@ func bundleOf(objects ...astral.Object) *astral.Bundle {
 
 func TestValidateClause(t *testing.T) {
 	const needs = "test.auth.needs_constraints_action"
+	const plain = "test.auth.plain_action"
+	const role = "test.auth.test_role"
 
 	for _, tc := range []struct {
-		name    string
-		permit  *Clause
-		refused string // empty: passes; otherwise a substring of the refusal
+		name      string
+		clause    *Clause
+		requested bool
+		refused   string // empty: passes; otherwise the refusal after "invalid clause: "
 	}{
-		{"nil clause", nil, "missing type"},
-		{"empty type", &Clause{}, "missing type"},
-		{"unknown action", &Clause{Type: "mod.nope.action"}, "mod.nope.action: unknown type"},
-		{"unconstrained node action", &Clause{Type: "mod.auth.see_node_state_action"}, ""},
-		{"node action with constraints is written as sent", &Clause{Type: "mod.auth.see_node_state_action", Constraints: bundleOf(astral.NewString8("x"))}, ""},
-		{"serve objects with constraints", &Clause{Type: "mod.auth.serve_objects_action", Constraints: bundleOf(astral.NewString8("describer"))}, ""},
-		{"non-constrainable action with constraints", &Clause{Type: "mod.auth.sudo_action", Constraints: bundleOf(astral.NewString8("x"))}, ""},
-		{"required constraints missing", &Clause{Type: needs}, needs + ": requires constraints"},
-		{"required constraints empty", &Clause{Type: needs, Constraints: astral.NewBundle()}, needs + ": requires constraints"},
-		{"validator refuses", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("bad"))}, needs + ": want good"},
-		{"validator accepts", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("good"))}, ""},
+		{"nil clause", nil, false, "missing type"},
+		{"empty type", &Clause{}, false, "missing type"},
+		{"unknown type", &Clause{Type: "mod.nope.action"}, false, "mod.nope.action: unknown type"},
+		{"action without the marker", &Clause{Type: plain}, false, plain + ": not grantable"},
+		{"requested action without the marker", &Clause{Type: plain}, true, plain + ": not grantable"},
+		{"role at delegation 0", &Clause{Type: role}, false, ""},
+		{"role at delegation 1", &Clause{Type: role, Delegation: 1}, false, role + ": a role is not delegable"},
+		{"requested role", &Clause{Type: role}, true, role + ": a role is not requestable"},
+		{"role with constraints", &Clause{Type: role, Constraints: bundleOf(astral.NewString8("x"))}, false, role + ": a role clause cannot carry constraints"},
+		{"grantable action delegated", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("good")), Delegation: 2}, false, ""},
+		{"grantable action requested", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("good"))}, true, ""},
+		{"required constraints missing", &Clause{Type: needs}, false, needs + ": requires constraints"},
+		{"required constraints empty", &Clause{Type: needs, Constraints: astral.NewBundle()}, false, needs + ": requires constraints"},
+		{"validator refuses", &Clause{Type: needs, Constraints: bundleOf(astral.NewString8("bad"))}, false, needs + ": want good"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := ValidateClause(tc.permit)
+			err := ValidateClause(tc.clause, tc.requested)
 			if tc.refused == "" {
 				if err != nil {
 					t.Fatalf("ValidateClause: %v, want nil", err)
 				}
 				return
 			}
-			if err == nil {
-				t.Fatalf("ValidateClause: nil, want refusal %q", tc.refused)
-			}
 			if !errors.Is(err, ErrInvalidClause) {
-				t.Errorf("errors.Is(%v, ErrInvalidClause) = false", err)
+				t.Fatalf("ValidateClause: %v, want ErrInvalidClause", err)
 			}
 			if want := "invalid clause: " + tc.refused; err.Error() != want {
 				t.Errorf("error = %q, want %q", err.Error(), want)
-			}
-			if !strings.HasPrefix(err.Error(), ErrInvalidClause.Error()) {
-				t.Errorf("error %q lacks prefix %q", err, ErrInvalidClause)
 			}
 		})
 	}

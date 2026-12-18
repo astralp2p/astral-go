@@ -16,6 +16,8 @@ type ReadObjectAction struct {
 
 func (ReadObjectAction) ObjectType() string { return "mod.objects.read_object_action" }
 
+func (ReadObjectAction) Grantable() {}
+
 func (a ReadObjectAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
 }
@@ -34,6 +36,8 @@ type SearchObjectAction struct {
 }
 
 func (SearchObjectAction) ObjectType() string { return "mod.objects.search_object_action" }
+
+func (SearchObjectAction) Grantable() {}
 
 func (a SearchObjectAction) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&a).WriteTo(w)
