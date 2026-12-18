@@ -13,6 +13,7 @@ var errRequiresConstraints = errors.New("requires constraints")
 var errDelegableRole = errors.New("a role is not delegable")
 var errRequestedRole = errors.New("a role is not requestable")
 var errNotGrantable = errors.New("not grantable")
+var errBareRoleCheck = errors.New("a bare role check is not a role")
 
 type grantable interface{ Grantable() }
 
@@ -26,6 +27,10 @@ func ValidateClause(p *Clause, requested bool) error {
 	prototype := astral.New(typ)
 	if prototype == nil {
 		return fmt.Errorf("%w: %s: %v", ErrInvalidClause, typ, errUnknownType)
+	}
+
+	if _, bare := prototype.(*RoleCheck); bare {
+		return fmt.Errorf("%w: %s: %v", ErrInvalidClause, typ, errBareRoleCheck)
 	}
 
 	_, role := prototype.(Role)

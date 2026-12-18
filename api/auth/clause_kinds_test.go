@@ -31,6 +31,7 @@ func TestGrantableActionsPass(t *testing.T) {
 		constrained(vfs.WriteAction{}.ObjectType(), astral.GenerateIdentity()),
 		{Type: astral.String8(objects.ReadObjectAction{}.ObjectType())},
 		{Type: astral.String8(objects.SearchObjectAction{}.ObjectType())},
+		{Type: astral.String8(auth.RegisterSignerAction{}.ObjectType())},
 		constrained(services.DiscoverServiceAction{}.ObjectType(), scope),
 	} {
 		for _, d := range []astral.Uint8{0, 3} {
