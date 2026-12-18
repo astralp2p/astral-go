@@ -1,11 +1,14 @@
 package vfs
 
 import (
+	"errors"
 	"io"
 
 	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 )
+
+var errListsNoVFS = errors.New("constraints must list at least one non-zero identity, and nothing else")
 
 // ReadAction requests permission for Actor to read the VFS named by VFSID.
 type ReadAction struct {
@@ -32,6 +35,8 @@ func (a *ReadAction) ReadFrom(r io.Reader) (n int64, err error) {
 // read Path.
 func (a ReadAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, a.VFSID) }
 
+func (ReadAction) ValidateConstraints(cs *astral.Bundle) error { return validateVFSList(cs) }
+
 // WriteAction requests permission for Actor to change the VFS named by VFSID.
 // It does not imply ReadAction.
 type WriteAction struct {
@@ -57,6 +62,8 @@ func (a *WriteAction) ReadFrom(r io.Reader) (n int64, err error) {
 // ApplyConstraints allows the action when the bundle lists VFSID. It does not
 // read Path.
 func (a WriteAction) ApplyConstraints(cs *astral.Bundle) bool { return lists(cs, a.VFSID) }
+
+func (WriteAction) ValidateConstraints(cs *astral.Bundle) error { return validateVFSList(cs) }
 
 // VFSID is nil for an op over the whole set of VFSes.
 type ManageAction struct {
@@ -93,6 +100,18 @@ func lists(cs *astral.Bundle, vfs *astral.Identity) bool {
 	}
 
 	return listed
+}
+
+func validateVFSList(cs *astral.Bundle) error {
+	if cs == nil || len(cs.Objects()) == 0 {
+		return errListsNoVFS
+	}
+	for _, o := range cs.Objects() {
+		if id, ok := o.(*astral.Identity); !ok || id.IsZero() {
+			return errListsNoVFS
+		}
+	}
+	return nil
 }
 
 func init() {

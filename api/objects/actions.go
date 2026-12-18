@@ -1,11 +1,14 @@
 package objects
 
 import (
+	"errors"
 	"io"
 
 	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 )
+
+var errTakesNoConstraints = errors.New("takes no constraints")
 
 // ReadObjectAction allows the identity to read, load and probe an object.
 type ReadObjectAction struct {
@@ -28,6 +31,13 @@ func (a *ReadObjectAction) ReadFrom(r io.Reader) (n int64, err error) {
 
 func (ReadObjectAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
 
+func (ReadObjectAction) ValidateConstraints(cs *astral.Bundle) error {
+	if !auth.NoConstraints(cs) {
+		return errTakesNoConstraints
+	}
+	return nil
+}
+
 // SearchObjectAction allows the identity to learn where objects are: contains, find, describe, search, scan.
 type SearchObjectAction struct {
 	auth.Check
@@ -48,6 +58,13 @@ func (a *SearchObjectAction) ReadFrom(r io.Reader) (n int64, err error) {
 }
 
 func (SearchObjectAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
+
+func (SearchObjectAction) ValidateConstraints(cs *astral.Bundle) error {
+	if !auth.NoConstraints(cs) {
+		return errTakesNoConstraints
+	}
+	return nil
+}
 
 // ListRepositoriesAction allows the identity to list repositories.
 type ListRepositoriesAction struct {

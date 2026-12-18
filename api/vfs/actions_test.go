@@ -85,6 +85,38 @@ func TestClauseWithoutConstraintsIsRefused(t *testing.T) {
 	}
 }
 
+func TestClauseConstraintsMustListNonZeroIdentities(t *testing.T) {
+	id := astral.GenerateIdentity()
+
+	for _, tc := range []struct {
+		name string
+		cs   *astral.Bundle
+		ok   bool
+	}{
+		{"one identity", bundleOf(t, id), true},
+		{"two identities", bundleOf(t, id, astral.GenerateIdentity()), true},
+		{"nil", nil, false},
+		{"empty", astral.NewBundle(), false},
+		{"zero identity", bundleOf(t, &astral.Identity{}), false},
+		{"zero identity beside listed", bundleOf(t, id, &astral.Identity{}), false},
+		{"non-identity", bundleOf(t, astral.NewError("x")), false},
+		{"non-identity beside listed", bundleOf(t, id, astral.NewError("x")), false},
+	} {
+		for _, action := range []astral.Object{&ReadAction{}, &WriteAction{}} {
+			t.Run(action.ObjectType()+"/"+tc.name, func(t *testing.T) {
+				v := action.(auth.ConstraintValidator)
+				if err := v.ValidateConstraints(tc.cs); (err == nil) != tc.ok {
+					t.Fatalf("ValidateConstraints: got %v, want ok=%v", err, tc.ok)
+				}
+				clause := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: tc.cs}
+				if err := auth.ValidateClause(clause, false); (err == nil) != tc.ok {
+					t.Fatalf("ValidateClause: got %v, want ok=%v", err, tc.ok)
+				}
+			})
+		}
+	}
+}
+
 func TestClauseAllowsListedVFS(t *testing.T) {
 	vfsID := astral.GenerateIdentity()
 	action := &ReadAction{VFSID: vfsID}
