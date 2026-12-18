@@ -25,25 +25,9 @@ func constraints(objects ...astral.Object) *astral.Bundle {
 	return b
 }
 
-type discoveryAction interface {
-	auth.Constrainable
-	auth.ConstraintValidator
-}
-
-// discoveryActions holds the grantable discovery action and the type it replaces:
-// both follow the same rules.
-var discoveryActions = map[string]func(astral.String8, *astral.Identity) discoveryAction{
-	"discover_service": func(s astral.String8, n *astral.Identity) discoveryAction {
-		return DiscoverServiceAction{Service: s, NodeID: n}
-	},
-	"service_discovery": func(s astral.String8, n *astral.Identity) discoveryAction {
-		return ServiceDiscoveryAction{Service: s, NodeID: n}
-	},
-}
-
-// TestDiscoveryPermitNarrowsByServiceAndNode is what the scope is for: player
+// TestDiscoveryClauseNarrowsByServiceAndNode is what the scope is for: player
 // anywhere, the wallet on one node only, and nothing unconstrained.
-func TestDiscoveryPermitNarrowsByServiceAndNode(t *testing.T) {
+func TestDiscoveryClauseNarrowsByServiceAndNode(t *testing.T) {
 	phone := astral.GenerateIdentity()
 	laptop := astral.GenerateIdentity()
 
@@ -74,17 +58,16 @@ func TestDiscoveryPermitNarrowsByServiceAndNode(t *testing.T) {
 		{"service not named", constraints(paired), "storage", phone, false},
 		{"node rule, nil node", constraints(paired), "bitcoin-wallet", nil, false},
 	} {
-		for kind, make := range discoveryActions {
-			t.Run(kind+"/"+tc.name, func(t *testing.T) {
-				if got := make(tc.service, tc.node).ApplyConstraints(tc.cs); got != tc.want {
-					t.Fatalf("ApplyConstraints: got %v, want %v", got, tc.want)
-				}
-			})
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			a := DiscoverServiceAction{Service: tc.service, NodeID: tc.node}
+			if got := a.ApplyConstraints(tc.cs); got != tc.want {
+				t.Fatalf("ApplyConstraints: got %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 
-func TestServiceDiscoveryActionValidateConstraints(t *testing.T) {
+func TestDiscoverServiceActionValidateConstraints(t *testing.T) {
 	node := astral.GenerateIdentity()
 
 	for _, tc := range []struct {
@@ -105,20 +88,18 @@ func TestServiceDiscoveryActionValidateConstraints(t *testing.T) {
 		{"one scope naming inference", constraints(scope(rule([]astral.String8{"inference"}))), nil, "inference"},
 		{"empty rule beside a rule naming player", constraints(scope(rule(nil), rule([]astral.String8{"player"}))), nil, "player"},
 	} {
-		for kind, make := range discoveryActions {
-			t.Run(kind+"/"+tc.name, func(t *testing.T) {
-				err := make("", nil).ValidateConstraints(tc.cs)
-				if !errors.Is(err, tc.wantErr) {
-					t.Fatalf("ValidateConstraints: got %v, want %v", err, tc.wantErr)
-				}
-				if tc.wantErr != nil {
-					return
-				}
-				if !make(tc.allows, node).ApplyConstraints(tc.cs) {
-					t.Fatalf("accepted bundle does not allow %v", tc.allows)
-				}
-			})
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			err := DiscoverServiceAction{}.ValidateConstraints(tc.cs)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("ValidateConstraints: got %v, want %v", err, tc.wantErr)
+			}
+			if tc.wantErr != nil {
+				return
+			}
+			if !(DiscoverServiceAction{Service: tc.allows, NodeID: node}).ApplyConstraints(tc.cs) {
+				t.Fatalf("accepted bundle does not allow %v", tc.allows)
+			}
+		})
 	}
 }
 
@@ -151,12 +132,5 @@ func TestValidateClauseDiscovery(t *testing.T) {
 				}
 			})
 		}
-	}
-}
-
-func TestValidateClauseRefusesServiceDiscoveryAction(t *testing.T) {
-	c := &auth.Clause{Type: "mod.services.service_discovery_action", Constraints: constraints(scope(rule([]astral.String8{"inference"})))}
-	if err := auth.ValidateClause(c, false); !errors.Is(err, auth.ErrInvalidClause) {
-		t.Fatalf("ValidateClause: %v, want ErrInvalidClause", err)
 	}
 }

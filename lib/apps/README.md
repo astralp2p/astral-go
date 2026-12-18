@@ -107,28 +107,27 @@ reg := apps.NewAppRegistrar(ctx, apps.WithRetry())
 err := apps.ServeWith(ctx, routing.NewApp(api), reg)
 ```
 
-## Node permits
+## Node actions
 
 Each piece of a served app calls node ops that check an action. Every app
-its host registered holds `mod.auth.serve_apps_action` and
-`mod.auth.use_blueprints_action` on that host. The
-`mod.apphost.register_request` asks for no permit; the app asks for any other
-action, such as `mod.auth.serve_objects_action`, with
-`apphost.request_contract`, which answers with a signed contract.
+its host registered holds `mod.apphost.hosted_identity_role` on that host,
+which backs the actions below. The app asks for a grantable action, such as
+`mod.crypto.register_signer_action`, with `apphost.request_contract`, which
+answers with a signed contract.
 
 | Option | Node op | Action |
 |---|---|---|
-| `Serve`, `ServeWith` | `apphost.register_handler` | `mod.auth.serve_apps_action` |
-| `WithServices` | `services.advertise` | `mod.auth.serve_apps_action` |
-| `WithObjectFinder` | `objects.register_finder` | `mod.auth.serve_objects_action` |
-| `WithObjectSearcher` | `objects.register_searcher` | `mod.auth.serve_objects_action` |
-| `WithObjectDescriber` | `objects.register_describer` | `mod.auth.serve_objects_action` |
-| `WithBlueprintSync` | `objects.blueprints`, `objects.register_blueprint` | `mod.auth.use_blueprints_action` |
+| `Serve`, `ServeWith` | `apphost.register_handler` | `mod.apphost.register_handler_action` |
+| `WithServices` | `services.advertise` | `mod.services.advertise_service_action` |
+| `WithObjectFinder` | `objects.register_finder` | `mod.objects.register_finder_action` |
+| `WithObjectSearcher` | `objects.register_searcher` | `mod.objects.register_searcher_action` |
+| `WithObjectDescriber` | `objects.register_describer` | `mod.objects.register_describer_action` |
+| `WithBlueprintSync` | `objects.blueprints`, `objects.register_blueprint` | `mod.objects.read_blueprint_action`, `mod.objects.register_blueprint_action` |
 | `crypto` client `RegisterSigner` | `crypto.register_signer` | `mod.crypto.register_signer_action` |
 
 A refused `objects.blueprints` fails the first registration with
 `blueprint sync: objects.blueprints refused; the app needs
-mod.auth.use_blueprints_action`. A refused `objects.register_blueprint` is
+mod.objects.read_blueprint_action`. A refused `objects.register_blueprint` is
 logged per type and does not fail the registration.
 
 ## Generated objects.find route

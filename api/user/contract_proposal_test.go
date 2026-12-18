@@ -15,7 +15,7 @@ import (
 )
 
 // vectorProposal is the proposal of the vectors: the key of seed 3 proposes
-// that the key of seed 1 grants the key of seed 2 a member permit until
+// that the key of seed 1 grants the key of seed 2 the member role until
 // timeWithNanos, answering vectorRequestID.
 func vectorProposal() *ContractProposal {
 	_, issuer := vectorKey(1)
@@ -25,7 +25,7 @@ func vectorProposal() *ContractProposal {
 		Contract: &auth.Contract{
 			Issuer:    issuer,
 			Subject:   subject,
-			Clauses:   []*auth.Clause{{Type: astral.String8(MemberAction{}.ObjectType())}},
+			Clauses:   []*auth.Clause{{Type: astral.String8(SwarmMemberRole{}.ObjectType())}},
 			ExpiresAt: astral.Time(timeWithNanos()),
 			RequestID: vectorRequestID(),
 		},

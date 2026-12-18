@@ -10,7 +10,7 @@ import (
 
 // RegisterSignerAction grants no signature and no right to act as Key's identity.
 type RegisterSignerAction struct {
-	Action
+	Check
 	Key *crypto.PublicKey
 }
 

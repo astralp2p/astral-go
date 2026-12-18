@@ -184,7 +184,7 @@ func TestRequestContract_EndsWithCtx(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			client := New(nil, astrald.New(router))
 			endsWithCtx(t, func(ctx *astral.Context) error {
-				_, err := client.RequestContract(ctx, []*auth.Clause{{Type: "mod.auth.see_objects_action"}}, nil)
+				_, err := client.RequestContract(ctx, []*auth.Clause{{Type: "mod.objects.read_object_action"}}, nil)
 				return err
 			})
 		})

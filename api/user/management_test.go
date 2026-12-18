@@ -5,37 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/astralp2p/astral-go/api/auth"
 	"github.com/astralp2p/astral-go/astral"
 )
-
-func TestManagementActions_RefuseConstraints(t *testing.T) {
-	cs := astral.NewBundle()
-	if err := cs.Append(astral.NewString8("x")); err != nil {
-		t.Fatal(err)
-	}
-	for _, a := range []auth.Constrainable{ManageSwarmAction{}, ManageUserDataAction{}} {
-		if !a.ApplyConstraints(nil) || a.ApplyConstraints(cs) {
-			t.Errorf("%T: constraints are refused, none are allowed", a)
-		}
-	}
-}
-
-func TestPowerAction(t *testing.T) {
-	for word, want := range map[string]string{
-		"manage_swarm":     ManageSwarmAction{}.ObjectType(),
-		"manage_user_data": ManageUserDataAction{}.ObjectType(),
-	} {
-		if got, ok := PowerAction(word); !ok || got != want {
-			t.Errorf("PowerAction(%q) = %q, %v; want %q", word, got, ok, want)
-		}
-	}
-	for _, word := range []string{"", "member", "trusted", "privileged", "Manage_swarm", "mod.user.manage_swarm_action"} {
-		if got, ok := PowerAction(word); ok {
-			t.Errorf("PowerAction(%q) = %q", word, got)
-		}
-	}
-}
 
 func TestPowerRole(t *testing.T) {
 	for word, want := range map[string]string{
@@ -93,7 +64,7 @@ func TestJoinRequest_Powers(t *testing.T) {
 		{"twice", "manage_swarm,manage_swarm", false, " to join with invalid powers until "},
 		{"a tier", "trusted", false, " to join with invalid powers until "},
 		{"the member word", "member", false, " to join with invalid powers until "},
-		{"an action type", ManageSwarmAction{}.ObjectType(), false, " to join with invalid powers until "},
+		{"a role type", SwarmManagerRole{}.ObjectType(), false, " to join with invalid powers until "},
 		{"empty word", "manage_swarm,", false, " to join with invalid powers until "},
 		{"a space", "manage_swarm, manage_user_data", false, " to join with invalid powers until "},
 	} {

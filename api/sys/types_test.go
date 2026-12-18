@@ -109,7 +109,7 @@ func TestGoldenRegisterManagerRequestWithoutGrantPermits(t *testing.T) {
 			req: &RegisterManagerRequest{
 				Name: "manager",
 				ContractPermits: []*auth.Clause{
-					{Type: astral.String8(services.ServiceDiscoveryAction{}.ObjectType()), Constraints: scope},
+					{Type: "mod.services.service_discovery_action", Constraints: scope},
 					{Type: "mod.auth.see_objects_action", Delegation: 1},
 				},
 				Policies: []*PolicyBinding{

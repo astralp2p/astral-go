@@ -11,14 +11,12 @@ import (
 
 // answerActions returns one of each answer action, for the key of seed 1 and
 // sampleRequestID.
-func answerActions() []auth.ActionObject {
+func answerActions() []auth.Authorizable {
 	_, actor := vectorKey(1)
 	req := sampleRequestID()
-	return []auth.ActionObject{
-		&ApproveContractRequestAction{Action: auth.NewAction(actor), RequestID: req},
-		&ApproveJoinAction{Action: auth.NewAction(actor), RequestID: req},
-		&ApproveExpelAction{Action: auth.NewAction(actor), RequestID: req},
-		&AnswerRequestAction{Action: auth.NewAction(actor)},
+	return []auth.Authorizable{
+		&ApproveContractRequestAction{Check: auth.NewCheck(actor), RequestID: req},
+		&AnswerRequestAction{Check: auth.NewCheck(actor)},
 	}
 }
 
@@ -28,8 +26,6 @@ func answerActions() []auth.ActionObject {
 func TestAnswerActionObjectTypes(t *testing.T) {
 	want := []string{
 		"mod.user.approve_contract_request_action",
-		"mod.user.approve_join_action",
-		"mod.user.approve_expel_action",
 		"mod.user.answer_request_action",
 	}
 	actions := answerActions()
@@ -75,7 +71,7 @@ func TestAnswerActionsDecodeByTypeName(t *testing.T) {
 			if !reflect.DeepEqual(obj, sent) {
 				t.Fatalf("decoded %#v, want %#v", obj, sent)
 			}
-			got := obj.(auth.ActionObject)
+			got := obj.(auth.Authorizable)
 			if got.Id() != sent.Id() || !got.Actor().IsEqual(sent.Actor()) {
 				t.Fatalf("nonce or actor changed: %v %v", got.Id(), got.Actor())
 			}

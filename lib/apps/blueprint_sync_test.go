@@ -13,7 +13,7 @@ import (
 // other error passes unchanged.
 func TestNameRefusal(t *testing.T) {
 	err := nameRefusal(astral.NewErrRejected(0))
-	want := "blueprint sync: objects.blueprints refused; the app needs mod.auth.use_blueprints_action"
+	want := "blueprint sync: objects.blueprints refused; the app needs mod.objects.read_blueprint_action"
 	if !strings.HasPrefix(err.Error(), want) {
 		t.Fatalf("nameRefusal = %q; want prefix %q", err, want)
 	}

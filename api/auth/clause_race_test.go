@@ -16,7 +16,7 @@ import (
 // which go test -race reports.
 func TestClauseWriteToDoesNotCopyConstraints(t *testing.T) {
 	const rounds, encoders = 32, 2
-	p := &Clause{Type: "mod.auth.see_objects_action", Constraints: astral.NewBundle()}
+	p := &Clause{Type: "mod.objects.read_object_action", Constraints: astral.NewBundle()}
 
 	var wg sync.WaitGroup
 	wg.Add(1 + encoders)

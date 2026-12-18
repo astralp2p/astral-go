@@ -54,7 +54,7 @@ func (p *Clause) ReadFrom(r io.Reader) (int64, error) { return astral.Objectify(
 func (p Clause) MarshalJSON() ([]byte, error)  { return astral.Objectify(&p).MarshalJSON() }
 func (p *Clause) UnmarshalJSON(b []byte) error { return astral.Objectify(p).UnmarshalJSON(b) }
 
-func (p *Clause) Allows(a ActionObject) bool {
+func (p *Clause) Allows(a Authorizable) bool {
 	if string(p.Type) != a.ObjectType() {
 		return false
 	}
@@ -103,43 +103,37 @@ const MaxContractTextLen = 240 - 23
 //
 //	<issuer> grants <subject> <actions> depth <d> until <YYYY-MM-DD hh:mm:ss>
 //
-// <actions> lists the distinct permit actions in permit order, comma
+// <actions> lists the distinct clause types in clause order, comma
 // separated, each by its actionWord. When the line has no room for every
-// action, or an action has no actionWord, the list ends with "+<n>", the
-// number of actions not shown; a contract without permits shows "none".
-// <d> is the largest Delegation among the permits. Constraints are not shown;
-// they only narrow a permit. So the text never shows a grant narrower than the
+// type, or a type has no actionWord, the list ends with "+<n>", the
+// number of types not shown; a contract without clauses shows "none".
+// <d> is the largest Delegation among the clauses. Constraints are not shown;
+// they only narrow a clause. So the text never shows a grant narrower than the
 // one signed. The commitment the signer prefixes binds everything else,
 // RequestID included.
 //
-// why not every permit as "<action type>:<depth>": with two 66-byte identities
-// and the commitment prefix, that list left a membership with the one permit
-// "mod.user.privileged_member_action:0" (a former permit name) at 255 bytes,
-// so a Coldcard could not sign the one contract the user key must sign in a
-// ceremony. A single depth never understates a permit's Delegation, and
-// "+<n>" keeps every action counted.
+// why one depth for all clauses: a Coldcard must fit a membership signed by the user key.
 func (c *Contract) SignableText() string {
 	return contractText(c, c.summarize())
 }
 
-// PermitWorder is implemented by an action type whose permit names itself by
-// a short word in a contract's signable text, e.g. "member" for the permit of
-// a Membership.
+// ClauseWorder is implemented by a role or action type whose clause names itself by
+// a short word in a contract's signable text, e.g. "member" for swarm_member_role.
 //
-// A word longer than MaxPermitWordLen or outside [a-z_] is ignored.
-type PermitWorder interface {
-	PermitWord() string
+// A word longer than MaxClauseWordLen or outside [a-z_] is ignored.
+type ClauseWorder interface {
+	ClauseWord() string
 }
 
-// MaxPermitWordLen is the longest PermitWord a contract's signable text carries.
+// MaxClauseWordLen is the longest ClauseWord a contract's signable text carries.
 //
 // why 17: the signable text's worst case, sized for a 17-byte word, fits a
 // Coldcard, and manage_user_data (16) is the longest declared word; a smaller
 // cap would only narrow which words an action may declare.
-const MaxPermitWordLen = 17
+const MaxClauseWordLen = 17
 
 // actionWord returns how a contract's signable text names action: its
-// PermitWord when its registered type declares a valid one, else
+// ClauseWord when its registered type declares a valid one, else
 // "<module>.<name>" for an action type "mod.<module>.<name>_action" whose
 // parts are in [a-z0-9_]. It returns false for any other action, which the
 // text counts but does not name.
@@ -148,8 +142,8 @@ const MaxPermitWordLen = 17
 // so a shortened type renders like no word and no other type; both use only
 // [a-z0-9_.], so no action forges the line's separators.
 func actionWord(action string) (string, bool) {
-	if w, ok := astral.New(action).(PermitWorder); ok {
-		if word := w.PermitWord(); validPermitWord(word) {
+	if w, ok := astral.New(action).(ClauseWorder); ok {
+		if word := w.ClauseWord(); validClauseWord(word) {
 			return word, true
 		}
 	}
@@ -168,8 +162,8 @@ func actionWord(action string) (string, bool) {
 	return module + "." + name, true
 }
 
-func validPermitWord(w string) bool {
-	if w == "" || len(w) > MaxPermitWordLen {
+func validClauseWord(w string) bool {
+	if w == "" || len(w) > MaxClauseWordLen {
 		return false
 	}
 	for i := 0; i < len(w); i++ {
@@ -192,15 +186,15 @@ func actionPart(s string) bool {
 	return true
 }
 
-// permitSummary is what a contract's signable text shows of its permits.
-type permitSummary struct {
-	words  []string // the actionWord of each distinct action that has one, in permit order
+// clauseSummary is what a contract's signable text shows of its clauses.
+type clauseSummary struct {
+	words  []string // the actionWord of each distinct action that has one, in clause order
 	hidden uint64   // distinct actions without an actionWord
 	depth  uint8    // the largest Delegation
 }
 
-func (c *Contract) summarize() permitSummary {
-	var s permitSummary
+func (c *Contract) summarize() clauseSummary {
+	var s clauseSummary
 	seen := make(map[string]bool, len(c.Clauses))
 	for _, p := range c.Clauses {
 		if p == nil {
@@ -222,7 +216,7 @@ func (c *Contract) summarize() permitSummary {
 
 // contractText takes the summary apart from c so a test can render the worst
 // case, e.g. math.MaxUint32 hidden actions, without building that many permits.
-func contractText(c *Contract, s permitSummary) string {
+func contractText(c *Contract, s clauseSummary) string {
 	head := c.Issuer.String() + " grants " + c.Subject.String() + " "
 	tail := fmt.Sprintf(" depth %d until %s", s.depth, c.ExpiresAt.Time().Format("2006-01-02 15:04:05"))
 	return head + actionList(s, MaxContractTextLen-len(head)-len(tail)) + tail
@@ -230,7 +224,7 @@ func contractText(c *Contract, s permitSummary) string {
 
 // actionList renders the longest prefix of s.words that fits in budget bytes
 // together with the "+<n>" count of the actions left out.
-func actionList(s permitSummary, budget int) string {
+func actionList(s clauseSummary, budget int) string {
 	if len(s.words) == 0 && s.hidden == 0 {
 		return "none"
 	}

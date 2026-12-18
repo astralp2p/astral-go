@@ -15,7 +15,7 @@ type SwarmManagerRole struct {
 func (SwarmManagerRole) ObjectType() string { return "mod.user.swarm_manager_role" }
 
 // note: a role's word is its power word (PowerRole), so a signer sees the power the join asked for.
-func (SwarmManagerRole) PermitWord() string { return "manage_swarm" }
+func (SwarmManagerRole) ClauseWord() string { return "manage_swarm" }
 
 func (r SwarmManagerRole) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&r).WriteTo(w)
@@ -32,7 +32,7 @@ type SwarmTrustedMemberRole struct {
 
 func (SwarmTrustedMemberRole) ObjectType() string { return "mod.user.swarm_trusted_member_role" }
 
-func (SwarmTrustedMemberRole) PermitWord() string { return "manage_user_data" }
+func (SwarmTrustedMemberRole) ClauseWord() string { return "manage_user_data" }
 
 func (r SwarmTrustedMemberRole) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&r).WriteTo(w)
@@ -49,7 +49,7 @@ type SwarmMemberRole struct {
 
 func (SwarmMemberRole) ObjectType() string { return "mod.user.swarm_member_role" }
 
-func (SwarmMemberRole) PermitWord() string { return "member" }
+func (SwarmMemberRole) ClauseWord() string { return "member" }
 
 func (r SwarmMemberRole) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&r).WriteTo(w)
@@ -66,9 +66,9 @@ var powerRoles = []string{SwarmManagerRole{}.ObjectType(), SwarmTrustedMemberRol
 // swarm_trusted_member_role.
 func PowerRole(word string) (role string, ok bool) {
 	switch word {
-	case SwarmManagerRole{}.PermitWord():
+	case SwarmManagerRole{}.ClauseWord():
 		return SwarmManagerRole{}.ObjectType(), true
-	case SwarmTrustedMemberRole{}.PermitWord():
+	case SwarmTrustedMemberRole{}.ClauseWord():
 		return SwarmTrustedMemberRole{}.ObjectType(), true
 	}
 	return "", false

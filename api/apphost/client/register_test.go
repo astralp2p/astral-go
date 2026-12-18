@@ -46,7 +46,7 @@ func discoveryPermit(t *testing.T, service astral.String8) *auth.Clause {
 	if err := scope.Append(&services.DiscoveryScope{Rules: []*services.DiscoveryRule{{Services: []astral.String8{service}}}}); err != nil {
 		t.Fatal(err)
 	}
-	return &auth.Clause{Type: astral.String8(services.ServiceDiscoveryAction{}.ObjectType()), Constraints: scope}
+	return &auth.Clause{Type: astral.String8(services.DiscoverServiceAction{}.ObjectType()), Constraints: scope}
 }
 
 // noArguments requires the routed query to be method with no arguments. The

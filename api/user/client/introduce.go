@@ -26,7 +26,7 @@ import (
 // dir.ErrUnknownIdentity, the zero identity with astral.ErrZeroIdentity, node
 // naming the target or its user with user.ErrIntroduceSelf, and an expelled
 // node with user.ErrExpelled. It refuses a banned caller, and a caller without
-// user.AdminSwarmAction over node, with auth.ErrNotPermitted.
+// user.IntroduceNodeAction over node, with auth.ErrNotPermitted.
 func (client *Client) Introduce(ctx *astral.Context, node *astral.Identity) (err error) {
 	ch, err := client.queryCh(ctx, user.OpIntroduce, query.Args{"identity": node})
 	if err != nil {

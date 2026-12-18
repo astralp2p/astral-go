@@ -18,13 +18,12 @@ func sampleRequestID() *astral.ObjectID {
 }
 
 func sampleApproveAppRegistration(actor *astral.Identity) *ApproveAppRegistrationAction {
-	return &ApproveAppRegistrationAction{Action: auth.NewAction(actor), RequestID: sampleRequestID()}
+	return &ApproveAppRegistrationAction{Check: auth.NewCheck(actor), RequestID: sampleRequestID()}
 }
 
-// TestApproveAppRegistrationActionObjectType pins the type name, which
-// permits name, and shows that a permit for the registration kind approves no
-// other kind, that a permit for another kind does not approve it, and that a
-// constrained permit is refused.
+// TestApproveAppRegistrationActionObjectType pins the type name, and shows that a
+// clause for the registration kind approves no other answer action, that a clause
+// for another does not approve it, and that a constrained clause is refused.
 func TestApproveAppRegistrationActionObjectType(t *testing.T) {
 	const want = "mod.apphost.approve_app_registration_action"
 	_, actor := vectorKey(1)
@@ -37,11 +36,10 @@ func TestApproveAppRegistrationActionObjectType(t *testing.T) {
 	}
 
 	req := sampleRequestID()
-	actions := []auth.ActionObject{
+	actions := []auth.Authorizable{
 		action,
-		&user.ApproveContractRequestAction{Action: auth.NewAction(actor), RequestID: req},
-		&user.ApproveJoinAction{Action: auth.NewAction(actor), RequestID: req},
-		&user.ApproveExpelAction{Action: auth.NewAction(actor), RequestID: req},
+		&user.ApproveContractRequestAction{Check: auth.NewCheck(actor), RequestID: req},
+		&user.AnswerRequestAction{Check: auth.NewCheck(actor), RequestID: req},
 	}
 	for _, kind := range actions {
 		permit := &auth.Clause{Type: astral.String8(kind.ObjectType())}
@@ -76,7 +74,7 @@ func TestApproveAppRegistrationActionDecodesByTypeName(t *testing.T) {
 	if !reflect.DeepEqual(obj, sent) {
 		t.Fatalf("decoded %#v, want %#v", obj, sent)
 	}
-	got := obj.(auth.ActionObject)
+	got := obj.(auth.Authorizable)
 	if got.Id() != sent.Id() || !got.Actor().IsEqual(sent.Actor()) {
 		t.Fatalf("nonce or actor changed: %v %v", got.Id(), got.Actor())
 	}

@@ -76,13 +76,6 @@ func TestOtherActionsAreRefused(t *testing.T) {
 		&objects.ListRepositoriesAction{},
 		&vfs.ManageAction{},
 		&shell.SudoAction{},
-		&auth.SudoAction{},
-		&auth.StoreObjectsAction{},
-		&auth.ServeObjectsAction{},
-		&auth.AdminNetworkAction{},
-		&apphost.HostedAppAction{},
-		&user.MemberAction{},
-		&nodes.ConnectAction{},
 	} {
 		if err := auth.ValidateClause(&auth.Clause{Type: astral.String8(a.ObjectType())}, false); !errors.Is(err, auth.ErrInvalidClause) {
 			t.Errorf("%s: %v, want ErrInvalidClause", a.ObjectType(), err)

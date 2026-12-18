@@ -220,7 +220,6 @@ func TestNewMembership(t *testing.T) {
 		{"manager", nil, []string{manager}, []string{member, manager}, " member,manage_swarm depth 0 until "},
 		{"trusted member", sampleRequestID(), []string{trusted}, []string{member, trusted}, " member,manage_user_data depth 0 until "},
 		{"both: the highest only", sampleRequestID(), []string{trusted, manager}, []string{member, manager}, " member,manage_swarm depth 0 until "},
-		{"a management action", nil, []string{ManageSwarmAction{}.ObjectType()}, []string{member, manager}, " member,manage_swarm depth 0 until "},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, err := NewMembership(issuer, subject, tc.request, at, tc.roles...)
@@ -280,7 +279,6 @@ func TestNewMembership(t *testing.T) {
 		"no subject":       {issuer, nil, at, nil},
 		"no expiry":        {issuer, subject, astral.Time{}, nil},
 		"the member role":  {issuer, subject, at, []string{member}},
-		"the member":       {issuer, subject, at, []string{MemberAction{}.ObjectType()}},
 		"another action":   {issuer, subject, at, []string{"mod.test.other_action"}},
 		"no role":          {issuer, subject, at, []string{""}},
 		"a role twice":     {issuer, subject, at, []string{manager, manager}},
@@ -328,20 +326,6 @@ func TestJoinMembershipExpiry(t *testing.T) {
 	}
 	if _, err := NewMembership(req.Carrier, req.Joiner, sampleRequestID(), JoinMembershipExpiry(nil, validity, astral.Time{})); err == nil {
 		t.Error("NewMembership accepted the zero expiry of a nil request")
-	}
-}
-
-func TestMemberAction_RefusesConstraints(t *testing.T) {
-	cs := astral.NewBundle()
-	if err := cs.Append(astral.NewString8("x")); err != nil {
-		t.Fatal(err)
-	}
-	a := MemberAction{}
-	if !a.ApplyConstraints(nil) || a.ApplyConstraints(cs) {
-		t.Errorf("%T: constraints are refused, none are allowed", a)
-	}
-	if a.PermitWord() != "member" {
-		t.Errorf("PermitWord = %q; want member", a.PermitWord())
 	}
 }
 
@@ -447,12 +431,11 @@ func TestIsMembership(t *testing.T) {
 		}
 	}
 	for name, c := range map[string]*auth.Contract{
-		"nil":               nil,
-		"no clause":         {},
-		"other clause":      {Clauses: []*auth.Clause{{Type: other}}},
-		"manager only":      {Clauses: []*auth.Clause{{Type: manager}}},
-		"the former permit": {Clauses: []*auth.Clause{{Type: astral.String8(MemberAction{}.ObjectType())}}},
-		"nil clause":        {Clauses: []*auth.Clause{nil}},
+		"nil":          nil,
+		"no clause":    {},
+		"other clause": {Clauses: []*auth.Clause{{Type: other}}},
+		"manager only": {Clauses: []*auth.Clause{{Type: manager}}},
+		"nil clause":   {Clauses: []*auth.Clause{nil}},
 	} {
 		if IsMembership(c) {
 			t.Errorf("IsMembership accepted %v", name)

@@ -37,6 +37,17 @@ type Authorizable interface {
 	SetActor(*astral.Identity)
 }
 
+// Constrainable is implemented by actions that evaluate clause constraints; an action without it ignores them.
+type Constrainable interface {
+	ApplyConstraints(*astral.Bundle) bool
+}
+
+// ConstraintValidator is implemented by Constrainable actions that refuse a malformed constraints bundle before a
+// clause carrying it is written.
+type ConstraintValidator interface {
+	ValidateConstraints(*astral.Bundle) error
+}
+
 func NoConstraints(cs *astral.Bundle) bool { return cs == nil || len(cs.Objects()) == 0 }
 
 func init() { astral.MustAdd(&Check{}) }

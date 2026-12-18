@@ -10,7 +10,7 @@ import (
 // nodes answer with their status. The node acks without sending when its mode
 // is silent.
 //
-// The target rejects a caller that does not hold mod.auth.admin_network_action.
+// The target rejects a caller that does not hold mod.nearby.broadcast_action.
 func (client *Client) Scan(ctx *astral.Context) error {
 	ch, err := client.queryCh(ctx, nearby.MethodScan, nil)
 	if err != nil {

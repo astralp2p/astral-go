@@ -14,19 +14,19 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// wordAction is an action type that names itself by a PermitWord.
-type wordAction struct{ Action }
+// wordAction is an action type that names itself by a ClauseWord.
+type wordAction struct{ Check }
 
 func (wordAction) ObjectType() string                     { return "mod.authtest.word_action" }
-func (wordAction) PermitWord() string                     { return "tested" }
+func (wordAction) ClauseWord() string                     { return "tested" }
 func (a wordAction) WriteTo(w io.Writer) (int64, error)   { return astral.Objectify(&a).WriteTo(w) }
 func (a *wordAction) ReadFrom(r io.Reader) (int64, error) { return astral.Objectify(a).ReadFrom(r) }
 
-// badWordAction declares a PermitWord the signable text refuses.
-type badWordAction struct{ Action }
+// badWordAction declares a ClauseWord the signable text refuses.
+type badWordAction struct{ Check }
 
 func (badWordAction) ObjectType() string { return "mod.authtest.bad_word_action" }
-func (badWordAction) PermitWord() string { return "Bad Word" }
+func (badWordAction) ClauseWord() string { return "Bad Word" }
 func (a badWordAction) WriteTo(w io.Writer) (int64, error) {
 	return astral.Objectify(&a).WriteTo(w)
 }
@@ -69,13 +69,13 @@ func TestContractSignableText_ActionsAndDepth(t *testing.T) {
 		"no permits": {nil, "none depth 0"},
 		"word":       {[]*Clause{{Type: "mod.authtest.word_action"}}, "tested depth 0"},
 		"shortened": {[]*Clause{
-			{Type: "mod.auth.sudo_action"},
-			{Type: "mod.auth.see_objects_action", Delegation: 2},
-		}, "auth.sudo,auth.see_objects depth 2"},
+			{Type: "mod.shell.sudo_action"},
+			{Type: "mod.objects.read_object_action", Delegation: 2},
+		}, "shell.sudo,objects.read_object depth 2"},
 		"largest depth": {[]*Clause{
-			{Type: "mod.auth.sudo_action", Delegation: 7},
-			{Type: "mod.auth.see_objects_action", Delegation: 2},
-		}, "auth.sudo,auth.see_objects depth 7"},
+			{Type: "mod.shell.sudo_action", Delegation: 7},
+			{Type: "mod.objects.read_object_action", Delegation: 2},
+		}, "shell.sudo,objects.read_object depth 7"},
 		"distinct actions": {[]*Clause{
 			{Type: "mod.vfs.read_action"},
 			{Type: "mod.vfs.read_action", Delegation: 1},
@@ -100,8 +100,8 @@ func TestContractSignableText_ActionsAndDepth(t *testing.T) {
 func TestActionWord(t *testing.T) {
 	for action, want := range map[string]string{
 		"mod.authtest.word_action":     "tested",
-		"mod.auth.sudo_action":         "auth.sudo",
-		"mod.user.admin_swarm_action":  "user.admin_swarm",
+		"mod.shell.sudo_action":        "shell.sudo",
+		"mod.user.see_swarm_action":    "user.see_swarm",
 		"mod.x9.y_9_action":            "x9.y_9",
 		"mod.authtest.bad_word_action": "authtest.bad_word",
 		"mod.auth.action":              "",
@@ -168,7 +168,7 @@ func listedActions(t *testing.T, c *Contract, text string) (shown int, counted u
 func TestContractSignableText_WorstCase(t *testing.T) {
 	c := sampleContract(&astral.ObjectID{Size: math.MaxUint64})
 	c.ExpiresAt = astral.Time(time.Unix(0, math.MaxInt64))
-	long := strings.Repeat("z", MaxPermitWordLen)
+	long := strings.Repeat("z", MaxClauseWordLen)
 	var words []string
 	for i := 0; i < 100; i++ {
 		words = append(words, long)
@@ -176,7 +176,7 @@ func TestContractSignableText_WorstCase(t *testing.T) {
 
 	// why MaxUint32: Clauses encode their count as a uint32, so no contract
 	// holds more actions, and the uint64 total of a summary does not wrap.
-	for _, s := range []permitSummary{
+	for _, s := range []clauseSummary{
 		{words: words, hidden: math.MaxUint32, depth: math.MaxUint8},
 		{words: words, depth: math.MaxUint8},
 		{hidden: math.MaxUint32, depth: math.MaxUint8},
@@ -201,7 +201,7 @@ func TestContractSignableText_WorstCase(t *testing.T) {
 	}
 }
 
-func TestValidPermitWord(t *testing.T) {
+func TestValidClauseWord(t *testing.T) {
 	for w, want := range map[string]bool{
 		"privileged":             true,
 		"member":                 true,
@@ -210,8 +210,8 @@ func TestValidPermitWord(t *testing.T) {
 		"privileged_member_plus": false,
 		"tier 1":                 false,
 	} {
-		if got := validPermitWord(w); got != want {
-			t.Errorf("validPermitWord(%q) = %v, want %v", w, got, want)
+		if got := validClauseWord(w); got != want {
+			t.Errorf("validClauseWord(%q) = %v, want %v", w, got, want)
 		}
 	}
 }

@@ -7,28 +7,10 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// ReadMailboxAction requests permission for Actor to read the mailbox of
-// MailboxID. The actor is the reading identity. MailboxID is the identity the
-// mailbox belongs to. The node hosting that mailbox asks it before it answers a
-// MethodListMessages or MethodReadMessages that names a mailbox other than the
-// caller's own.
-//
-// No root rule answers the action, and no permit carries a delegated read:
-// ApplyConstraints refuses every permit. Only a handler registered for the
-// action, or the external authority the node names for it, asked about the
-// reader itself, grants the read. A node with neither refuses every request.
-// A contract naming the action carries no read, whoever its issuer is: a node
-// holds the key of every identity it minted and signs a contract with any key
-// it holds, so no contract signed with such a key is evidence of its signer's
-// consent.
-//
-// The action grants reading only. A delegated read never stamps: the messages
-// it answers, and their replies under ChildrenFull, are not marked read, and no
-// sender is told a body was collected, by receipt or by a stamp on its outbox.
-// The action grants no sending, archiving or waiting, and no hosting: that is
-// HostMailboxAction, and neither grants the other.
+// ReadMailboxAction allows the identity to list and read the mailbox of MailboxID. It grants no stamp, send, archive
+// or wait. No contract carries it: a node signs with the key of every identity it minted, so no contract proves consent.
 type ReadMailboxAction struct {
-	auth.Action
+	auth.Check
 	MailboxID *astral.Identity
 }
 

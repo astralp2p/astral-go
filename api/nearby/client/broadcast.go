@@ -10,7 +10,7 @@ import (
 // The node acks without pushing when its mode is silent, or when it is
 // stealth and holds no active contract.
 //
-// The target rejects a caller that does not hold mod.auth.admin_network_action.
+// The target rejects a caller that does not hold mod.nearby.broadcast_action.
 func (client *Client) Broadcast(ctx *astral.Context) error {
 	ch, err := client.queryCh(ctx, nearby.MethodBroadcast, nil)
 	if err != nil {

@@ -3,7 +3,6 @@ package user
 import (
 	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"time"
 
@@ -13,23 +12,6 @@ import (
 
 // A Membership is an auth.Contract that carries the swarm_member_role clause (see IsMembership), and the highest
 // role its powers grant (see NewMembership). SwarmState stores it as an auth.SignedContract.
-
-// MemberAction is the former membership permit. A Membership no longer carries it.
-type MemberAction struct{ auth.Action }
-
-func (MemberAction) ObjectType() string { return "mod.user.member_action" }
-
-func (MemberAction) PermitWord() string { return "member" }
-
-func (a MemberAction) WriteTo(w io.Writer) (int64, error)      { return astral.Objectify(&a).WriteTo(w) }
-func (a *MemberAction) ReadFrom(r io.Reader) (int64, error)    { return astral.Objectify(a).ReadFrom(r) }
-func (a MemberAction) ApplyConstraints(cs *astral.Bundle) bool { return auth.NoConstraints(cs) }
-
-// todo: drop the management action types once no astrald branch passes them.
-var managementRoles = map[string]string{
-	ManageSwarmAction{}.ObjectType():    SwarmManagerRole{}.ObjectType(),
-	ManageUserDataAction{}.ObjectType(): SwarmTrustedMemberRole{}.ObjectType(),
-}
 
 // NewMembership builds the Membership by which issuer admits subject until expiresAt, which must be set. requestID
 // is the entry ID of the stored request it answers, nil for none. roles are the power roles granted
@@ -45,19 +27,14 @@ func NewMembership(issuer, subject *astral.Identity, requestID *astral.ObjectID,
 		return nil, errors.New("membership: expiry is required")
 	}
 
-	granted := make([]string, len(roles))
 	for i, role := range roles {
-		if r, ok := managementRoles[role]; ok {
-			role = r
+		if !slices.Contains(powerRoles, role) || slices.Contains(roles[:i], role) {
+			return nil, fmt.Errorf("membership: %q is not a power role, or is named twice", role)
 		}
-		if !slices.Contains(powerRoles, role) || slices.Contains(granted[:i], role) {
-			return nil, fmt.Errorf("membership: %q is not a power role, or is named twice", roles[i])
-		}
-		granted[i] = role
 	}
 
 	clauses := []*auth.Clause{{Type: astral.String8(SwarmMemberRole{}.ObjectType())}}
-	if i := slices.IndexFunc(powerRoles, func(r string) bool { return slices.Contains(granted, r) }); i >= 0 {
+	if i := slices.IndexFunc(powerRoles, func(r string) bool { return slices.Contains(roles, r) }); i >= 0 {
 		clauses = append(clauses, &auth.Clause{Type: astral.String8(powerRoles[i])})
 	}
 
@@ -102,5 +79,3 @@ func IsMembership(c *auth.Contract) bool {
 		return p != nil && string(p.Type) == SwarmMemberRole{}.ObjectType()
 	})
 }
-
-func init() { astral.MustAdd(&MemberAction{}) }

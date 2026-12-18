@@ -25,10 +25,10 @@ func TestScopedActionConstraints(t *testing.T) {
 
 	for _, kind := range []struct {
 		name string
-		make func(*astral.Identity) auth.ActionObject
+		make func(*astral.Identity) auth.Authorizable
 	}{
-		{"read", func(id *astral.Identity) auth.ActionObject { return &ReadAction{VFSID: id} }},
-		{"write", func(id *astral.Identity) auth.ActionObject { return &WriteAction{VFSID: id} }},
+		{"read", func(id *astral.Identity) auth.Authorizable { return &ReadAction{VFSID: id} }},
+		{"write", func(id *astral.Identity) auth.Authorizable { return &WriteAction{VFSID: id} }},
 	} {
 		action := kind.make(vfsID)
 		c := action.(auth.Constrainable)
@@ -129,7 +129,7 @@ func TestActionsRoundTrip(t *testing.T) {
 	actor := astral.GenerateIdentity()
 
 	var buf bytes.Buffer
-	in := &ReadAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/swarmstate/k/id"}
+	in := &ReadAction{Check: auth.NewCheck(actor), VFSID: vfsID, Path: "/swarmstate/k/id"}
 	if _, err := in.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestActionsRoundTrip(t *testing.T) {
 	}
 
 	buf.Reset()
-	inW := &WriteAction{Action: auth.NewAction(actor), VFSID: vfsID, Path: "/a/b"}
+	inW := &WriteAction{Check: auth.NewCheck(actor), VFSID: vfsID, Path: "/a/b"}
 	if _, err := inW.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}

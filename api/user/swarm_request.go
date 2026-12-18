@@ -30,8 +30,8 @@ func ValidRequestTimeout(filedAt, timeout astral.Time) bool {
 // signableTime is the fixed 19-byte time every signable line ends with.
 func signableTime(t astral.Time) string { return t.Time().Format("2006-01-02 15:04:05") }
 
-// ContractRequest asks for permits for Identity, e.g. an app FiledBy hosts.
-// FiledBy signs it. A ManageSwarmAction holder answers it with an Approval or
+// ContractRequest asks for clauses for Identity, e.g. an app FiledBy hosts.
+// FiledBy signs it. A swarm manager answers it with an Approval or
 // a Decline.
 type ContractRequest struct {
 	FiledBy  *astral.Identity

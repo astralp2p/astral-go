@@ -14,7 +14,7 @@ import (
 // List lists the nearby nodes the target node holds a status of, one Status
 // each. A status expires five minutes after the node received it.
 //
-// The target rejects a caller that does not hold mod.auth.admin_network_action.
+// The target rejects a caller that does not hold mod.nearby.see_nearby_action.
 func (client *Client) List(ctx *astral.Context) ([]*nearby.Status, error) {
 	ch, err := client.queryCh(ctx, nearby.MethodList, nil)
 	if err != nil {
