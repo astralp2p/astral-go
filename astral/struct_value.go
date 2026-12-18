@@ -3,6 +3,7 @@ package astral
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"reflect"
 	"strings"
@@ -134,6 +135,25 @@ func (s structValue) ReadFrom(r io.Reader) (n int64, err error) {
 	return
 }
 
+var (
+	jsonMarshalerReflectType   = reflect.TypeFor[json.Marshaler]()
+	jsonUnmarshalerReflectType = reflect.TypeFor[json.Unmarshaler]()
+)
+
+// flattenedEmbedded reports whether field i is an embedded struct whose fields JSON writes beside the outer struct's
+// own, as encoding/json does, so the same object has one JSON shape wherever it is written. An embedded type with its
+// own JSON codec stays a named field: encoding/json would promote that codec to the outer struct instead.
+func (s structValue) flattenedEmbedded(i int) bool {
+	f := s.Type().Field(i)
+	if !f.Anonymous || f.Type.Kind() != reflect.Struct || !f.IsExported() {
+		return false
+	}
+
+	p := reflect.PointerTo(f.Type)
+
+	return !p.Implements(jsonMarshalerReflectType) && !p.Implements(jsonUnmarshalerReflectType)
+}
+
 func (s structValue) MarshalJSON() ([]byte, error) {
 	// if the struct is non-root try to cast it to a json.Marshaler
 	if !s.root {
@@ -144,6 +164,14 @@ func (s structValue) MarshalJSON() ([]byte, error) {
 
 	var v = map[string]json.RawMessage{}
 
+	if err := s.marshalFields(v); err != nil {
+		return nil, err
+	}
+
+	return json.Marshal(v)
+}
+
+func (s structValue) marshalFields(v map[string]json.RawMessage) error {
 	for i := range s.NumField() {
 		f := s.Field(i)
 
@@ -155,20 +183,31 @@ func (s structValue) MarshalJSON() ([]byte, error) {
 			continue
 		}
 
+		if s.flattenedEmbedded(i) {
+			if err := (structValue{Value: f}).marshalFields(v); err != nil {
+				return err
+			}
+			continue
+		}
+
 		fobject, err := objectify(f)
 		if err != nil {
-			return nil, err
+			return err
 		}
 
 		fname := s.Type().Field(i).Name
 
+		if _, dup := v[fname]; dup {
+			return fmt.Errorf("json field %s is written twice", fname)
+		}
+
 		v[fname], err = fobject.MarshalJSON()
 		if err != nil {
-			return nil, err
+			return err
 		}
 	}
 
-	return json.Marshal(v)
+	return nil
 }
 
 func (s structValue) UnmarshalJSON(data []byte) error {
@@ -199,6 +238,19 @@ func (s structValue) UnmarshalJSON(data []byte) error {
 		delete(fields, k)
 	}
 
+	if err := s.unmarshalFields(fields); err != nil {
+		return err
+	}
+
+	if len(fields) > 0 {
+		return errors.New("excess fields in json object")
+	}
+
+	return nil
+}
+
+// unmarshalFields reads the struct's fields out of the lowercased keys and removes the keys it reads.
+func (s structValue) unmarshalFields(fields map[string]json.RawMessage) error {
 	for i := range s.NumField() {
 		f := s.Field(i)
 
@@ -207,6 +259,13 @@ func (s structValue) UnmarshalJSON(data []byte) error {
 			continue
 		}
 		if s.Type().Field(i).Type == emptyObjectReflectType {
+			continue
+		}
+
+		if s.flattenedEmbedded(i) {
+			if err := (structValue{Value: f}).unmarshalFields(fields); err != nil {
+				return err
+			}
 			continue
 		}
 
@@ -228,10 +287,6 @@ func (s structValue) UnmarshalJSON(data []byte) error {
 		}
 
 		delete(fields, fname)
-	}
-
-	if len(fields) > 0 {
-		return errors.New("excess fields in json object")
 	}
 
 	return nil
