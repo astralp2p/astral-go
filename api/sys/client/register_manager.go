@@ -15,8 +15,8 @@ func RegisterManager(ctx *astral.Context, req *sys.RegisterManagerRequest) (*app
 }
 
 // RegisterManager provisions a fresh App identity as apphost.register does and
-// appoints it the node's manager: the node records the appointment, and
-// refuses a req that names any Policies. Only a fresh node appoints a
+// appoints it the node's manager: the node records the appointment and
+// ignores the req's Policies. Only a fresh node appoints a
 // manager. The node's gate may deny the query before the op runs (the default
 // gate denies it on an unclaimed node); a node the gate admits that is not fresh answers
 // sys.ErrNotFresh. Either surfaces here as an error. The query carries no

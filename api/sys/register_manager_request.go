@@ -11,7 +11,7 @@ import (
 // sys.register_manager to become the node's manager. Name means what it means
 // in apphost.RegisterRequest. ContractPermits are the permits the manager asks
 // to hold in a signed node→manager contract, each with its constraints.
-// Policies stays on the wire only: the node refuses a request that names any.
+// Policies stays on the wire only: the node ignores it, and a manager sends none.
 //
 // note: the manager keeps ContractPermits as its one permit list, although an
 // apphost.RegisterRequest asks for none; whether it keeps them is still open.
@@ -40,7 +40,7 @@ func (r *RegisterManagerRequest) UnmarshalJSON(b []byte) error {
 }
 
 // PolicyBinding is the wire form of one entry of
-// RegisterManagerRequest.Policies. The node refuses every binding.
+// RegisterManagerRequest.Policies. The node ignores every binding.
 type PolicyBinding struct {
 	Policy    astral.String8
 	Operation astral.String8
