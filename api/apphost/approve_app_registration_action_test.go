@@ -42,9 +42,9 @@ func TestApproveAppRegistrationActionObjectType(t *testing.T) {
 		&user.AnswerRequestAction{Check: auth.NewCheck(actor), RequestID: req},
 	}
 	for _, kind := range actions {
-		permit := &auth.Clause{Type: astral.String8(kind.ObjectType())}
+		clause := &auth.Clause{Type: astral.String8(kind.ObjectType())}
 		for _, other := range actions {
-			if got := permit.Allows(other); got != (other == kind) {
+			if got := clause.Allows(other); got != (other == kind) {
 				t.Errorf("a %v permit allows %v: %v", kind.ObjectType(), other.ObjectType(), got)
 			}
 		}

@@ -55,11 +55,11 @@ func TestSeeSwarmActionRoundTrip(t *testing.T) {
 	}
 }
 
-// TestSwarmActionsRefuseConstrainedPermits is the deferral bar: neither action
+// TestSwarmActionsRefuseConstrainedClauses is the deferral bar: neither action
 // evaluates a constraint, and an action that does not evaluate one is permitted
 // regardless of it — so a permit its issuer narrowed must be refused outright
 // rather than honoured in full.
-func TestSwarmActionsRefuseConstrainedPermits(t *testing.T) {
+func TestSwarmActionsRefuseConstrainedClauses(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		action auth.Authorizable

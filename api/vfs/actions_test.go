@@ -101,25 +101,25 @@ func TestManageActionRefusesAnyConstraints(t *testing.T) {
 		if action.ApplyConstraints(cs) {
 			t.Fatalf("%s: constrained manage permit allowed", name)
 		}
-		permit := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: cs}
-		if permit.Allows(action) {
+		clause := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: cs}
+		if clause.Allows(action) {
 			t.Fatalf("%s: Clause.Allows granted a constrained manage permit", name)
 		}
 	}
 }
 
-func TestPermitAllowsListedVFS(t *testing.T) {
+func TestClauseAllowsListedVFS(t *testing.T) {
 	vfsID := astral.GenerateIdentity()
 	action := &ReadAction{VFSID: vfsID}
-	permit := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: bundleOf(t, vfsID)}
+	clause := &auth.Clause{Type: astral.String8(action.ObjectType()), Constraints: bundleOf(t, vfsID)}
 
-	if !permit.Allows(action) {
+	if !clause.Allows(action) {
 		t.Fatal("permit listing the VFS refused")
 	}
-	if permit.Allows(&ReadAction{VFSID: astral.GenerateIdentity()}) {
+	if clause.Allows(&ReadAction{VFSID: astral.GenerateIdentity()}) {
 		t.Fatal("permit allowed an unlisted VFS")
 	}
-	if permit.Allows(&WriteAction{VFSID: vfsID}) {
+	if clause.Allows(&WriteAction{VFSID: vfsID}) {
 		t.Fatal("read permit allowed write")
 	}
 }

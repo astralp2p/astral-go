@@ -24,7 +24,7 @@ func appContract() *auth.SignedContract {
 // their constraints, ended by eos. What the host sends before the contract
 // reaches progress in order, an answer of a type this process does not know
 // among it, and the call returns the contract.
-func TestRequestContract_SendsPermitsThenEOSAndReturnsTheContract(t *testing.T) {
+func TestRequestContract_SendsClausesThenEOSAndReturnsTheContract(t *testing.T) {
 	requestID, err := astral.ResolveObjectID(astral.NewString8("request"))
 	if err != nil {
 		t.Fatal(err)
@@ -34,8 +34,8 @@ func TestRequestContract_SendsPermitsThenEOSAndReturnsTheContract(t *testing.T) 
 	client, router := recordingClient(t, requestID, answer, want)
 
 	var progress []astral.Object
-	permits := []*auth.Clause{discoveryPermit(t, "inference"), {Type: "mod.objects.read_object_action"}}
-	got, err := client.RequestContract(astral.NewContext(nil), permits, func(o astral.Object) { progress = append(progress, o) })
+	clauses := []*auth.Clause{discoveryClause(t, "inference"), {Type: "mod.objects.read_object_action"}}
+	got, err := client.RequestContract(astral.NewContext(nil), clauses, func(o astral.Object) { progress = append(progress, o) })
 	if err != nil {
 		t.Fatalf("RequestContract: %v", err)
 	}
@@ -48,8 +48,8 @@ func TestRequestContract_SendsPermitsThenEOSAndReturnsTheContract(t *testing.T) 
 	if p, ok := sent[0].(*auth.Clause); !ok || scopeServices(t, p)[0] != "inference" {
 		t.Fatalf("object 0 is %#v; want the discovery permit with its scope", sent[0])
 	}
-	if p, ok := sent[1].(*auth.Clause); !ok || p.Type != permits[1].Type {
-		t.Fatalf("object 1 is %#v; want %v", sent[1], permits[1].Type)
+	if p, ok := sent[1].(*auth.Clause); !ok || p.Type != clauses[1].Type {
+		t.Fatalf("object 1 is %#v; want %v", sent[1], clauses[1].Type)
 	}
 	if _, ok := sent[2].(*astral.EOS); !ok {
 		t.Fatalf("object 2 is %s; want eos", sent[2].ObjectType())
@@ -78,16 +78,16 @@ func TestRequestContract_NoContractIsAnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	expired := astral.NewError("contract request expired")
-	permits := []*auth.Clause{{Type: "mod.objects.read_object_action"}}
+	clauses := []*auth.Clause{{Type: "mod.objects.read_object_action"}}
 
 	client, _ := recordingClient(t, requestID, expired)
-	got, err := client.RequestContract(astral.NewContext(nil), permits, nil)
+	got, err := client.RequestContract(astral.NewContext(nil), clauses, nil)
 	if got != nil || err == nil || err.Error() != expired.Error() {
 		t.Fatalf("got %v, %v; want nil, %q", got, err, expired)
 	}
 
 	client, _ = recordingClient(t, requestID)
-	got, err = client.RequestContract(astral.NewContext(nil), permits, nil)
+	got, err = client.RequestContract(astral.NewContext(nil), clauses, nil)
 	if got != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("got %v, %v; want nil, %v", got, err, io.ErrUnexpectedEOF)
 	}
@@ -95,10 +95,10 @@ func TestRequestContract_NoContractIsAnError(t *testing.T) {
 
 // A nil permit is refused before the query is routed, so nothing reaches the
 // host and no send fails on it.
-func TestRequestContract_RefusesANilPermit(t *testing.T) {
+func TestRequestContract_RefusesANilClause(t *testing.T) {
 	client, router := recordingClient(t, appContract())
-	permits := []*auth.Clause{{Type: "mod.objects.read_object_action"}, nil}
-	got, err := client.RequestContract(astral.NewContext(nil), permits, nil)
+	clauses := []*auth.Clause{{Type: "mod.objects.read_object_action"}, nil}
+	got, err := client.RequestContract(astral.NewContext(nil), clauses, nil)
 	if got != nil || !errors.Is(err, apphost.ErrProtocolError) {
 		t.Fatalf("got %v, %v; want nil, %v", got, err, apphost.ErrProtocolError)
 	}
@@ -110,14 +110,14 @@ func TestRequestContract_RefusesANilPermit(t *testing.T) {
 // A host refuses a caller it does not authorize before it reads the permits.
 // The caller gets the refusal whatever it has left to send, over each
 // transport, and the call returns without waiting on ctx.
-func TestRequestContract_ReturnsARefusalSentBeforeThePermitsAreRead(t *testing.T) {
-	permits := bulkPermits(transportBufferBytes)
+func TestRequestContract_ReturnsARefusalSentBeforeTheClausesAreRead(t *testing.T) {
+	clauses := bulkClauses(transportBufferBytes)
 	for name, router := range refusingHosts(t, apphost.MethodRequestContract, auth.ErrNotPermitted) {
 		t.Run(name, func(t *testing.T) {
 			client := New(nil, astrald.New(router))
 			done := make(chan error, 1)
 			go func() {
-				_, err := client.RequestContract(astral.NewContext(nil), permits, nil)
+				_, err := client.RequestContract(astral.NewContext(nil), clauses, nil)
 				done <- err
 			}()
 

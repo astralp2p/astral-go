@@ -32,7 +32,7 @@ import (
 // crypto.register_signer_action is auth.RegisterSignerAction: api/auth imports
 // api/crypto, so the action cannot live in api/crypto.
 
-func TestPermitListRoles(t *testing.T) {
+func TestClauseListRoles(t *testing.T) {
 	for _, tc := range []struct {
 		objectType string
 		role       auth.Role
@@ -48,7 +48,7 @@ func TestPermitListRoles(t *testing.T) {
 	}
 }
 
-func TestPermitListActions(t *testing.T) {
+func TestClauseListActions(t *testing.T) {
 	for _, tc := range []struct {
 		objectType string
 		action     auth.Authorizable

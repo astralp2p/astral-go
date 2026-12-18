@@ -135,12 +135,12 @@ func TestMessagingActionsAreDistinctTypes(t *testing.T) {
 	}
 }
 
-// TestMessagingActionsRefuseConstrainedPermits is the safety bar: constraints
+// TestMessagingActionsRefuseConstrainedClauses is the safety bar: constraints
 // are not evaluated, so a permit that carries one must be refused rather than
 // honoured in full. An unconstrained permit allows each action but
 // ReadMailboxAction, which refuses every permit
-// (TestReadMailboxActionRefusesAnUnconstrainedPermit).
-func TestMessagingActionsRefuseConstrainedPermits(t *testing.T) {
+// (TestReadMailboxActionRefusesAnUnconstrainedClause).
+func TestMessagingActionsRefuseConstrainedClauses(t *testing.T) {
 	for _, tc := range []struct {
 		action auth.Authorizable
 		plain  bool
@@ -171,11 +171,11 @@ func TestMessagingActionsRefuseConstrainedPermits(t *testing.T) {
 	}
 }
 
-// TestReadMailboxActionRefusesAnUnconstrainedPermit: no permit carries a
+// TestReadMailboxActionRefusesAnUnconstrainedClause: no permit carries a
 // delegated read. A permit naming the action with no constraint is refused
 // whatever its Delegation, and whether its bundle is absent or empty, so no
 // contract link passes the read to a reader.
-func TestReadMailboxActionRefusesAnUnconstrainedPermit(t *testing.T) {
+func TestReadMailboxActionRefusesAnUnconstrainedClause(t *testing.T) {
 	read := &ReadMailboxAction{Check: auth.NewCheck(astral.GenerateIdentity()), MailboxID: astral.GenerateIdentity()}
 	action := astral.String8(read.ObjectType())
 

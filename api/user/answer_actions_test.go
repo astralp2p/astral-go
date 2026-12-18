@@ -39,9 +39,9 @@ func TestAnswerActionObjectTypes(t *testing.T) {
 				t.Fatalf("%v makes a %T, want %T", want[i], made, action)
 			}
 
-			permit := &auth.Clause{Type: astral.String8(want[i])}
+			clause := &auth.Clause{Type: astral.String8(want[i])}
 			for _, other := range actions {
-				if got := permit.Allows(other); got != (other == action) {
+				if got := clause.Allows(other); got != (other == action) {
 					t.Errorf("a %v permit allows %v: %v", want[i], other.ObjectType(), got)
 				}
 			}

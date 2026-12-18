@@ -40,11 +40,11 @@ func signableLine(hash []byte, text string) string {
 	return "[" + base64.StdEncoding.EncodeToString(hash[0:15]) + "] " + text
 }
 
-func textContract(permits ...*Clause) *Contract {
+func textContract(clauses ...*Clause) *Contract {
 	return &Contract{
 		Issuer:    astral.GenerateIdentity(),
 		Subject:   astral.GenerateIdentity(),
-		Clauses:   permits,
+		Clauses:   clauses,
 		ExpiresAt: astral.Time(time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)),
 	}
 }
@@ -63,7 +63,7 @@ func actionsOf(t *testing.T, c *Contract) string {
 
 func TestContractSignableText_ActionsAndDepth(t *testing.T) {
 	for name, tc := range map[string]struct {
-		permits []*Clause
+		clauses []*Clause
 		want    string
 	}{
 		"no permits": {nil, "none depth 0"},
@@ -91,7 +91,7 @@ func TestContractSignableText_ActionsAndDepth(t *testing.T) {
 		}, "authtest.bad_word depth 0"},
 		"only unnamed": {[]*Clause{{Type: "test.action", Delegation: 255}}, "+1 depth 255"},
 	} {
-		if got := actionsOf(t, textContract(tc.permits...)); got != tc.want {
+		if got := actionsOf(t, textContract(tc.clauses...)); got != tc.want {
 			t.Errorf("%s: got %q, want %q", name, got, tc.want)
 		}
 	}
@@ -125,11 +125,11 @@ func TestActionWord(t *testing.T) {
 // TestContractSignableText_Overflow shows that the actions the line has no
 // room for are counted, never dropped.
 func TestContractSignableText_Overflow(t *testing.T) {
-	var permits []*Clause
+	var clauses []*Clause
 	for i := 0; i < 50; i++ {
-		permits = append(permits, &Clause{Type: astral.String8(fmt.Sprintf("mod.module%02d.long_action_name_action", i))})
+		clauses = append(clauses, &Clause{Type: astral.String8(fmt.Sprintf("mod.module%02d.long_action_name_action", i))})
 	}
-	c := textContract(permits...)
+	c := textContract(clauses...)
 	text := c.SignableText()
 	if len(text) > MaxContractTextLen {
 		t.Fatalf("%d bytes, over %d: %q", len(text), MaxContractTextLen, text)
@@ -142,8 +142,8 @@ func TestContractSignableText_Overflow(t *testing.T) {
 	if _, err := fmt.Sscanf(last, "+%d", &left); err != nil {
 		t.Fatalf("list does not end with a count: %q", list)
 	}
-	if shown := len(items) - 1; shown+left != len(permits) || shown == 0 {
-		t.Fatalf("shown %d + counted %d != %d actions: %q", shown, left, len(permits), list)
+	if shown := len(items) - 1; shown+left != len(clauses) || shown == 0 {
+		t.Fatalf("shown %d + counted %d != %d actions: %q", shown, left, len(clauses), list)
 	}
 }
 

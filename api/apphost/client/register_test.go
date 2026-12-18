@@ -40,7 +40,7 @@ func answer(t *testing.T, objects ...astral.Object) *channel.Channel {
 	return channel.New(channel.Join(&in, &out))
 }
 
-func discoveryPermit(t *testing.T, service astral.String8) *auth.Clause {
+func discoveryClause(t *testing.T, service astral.String8) *auth.Clause {
 	t.Helper()
 	scope := astral.NewBundle()
 	if err := scope.Append(&services.DiscoveryScope{Rules: []*services.DiscoveryRule{{Services: []astral.String8{service}}}}); err != nil {

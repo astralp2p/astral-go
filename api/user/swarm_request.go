@@ -44,12 +44,12 @@ type ContractRequest struct {
 var _ crypto.SignableTextObject = &ContractRequest{}
 
 // NewContractRequest returns a request filed now, with the default Timeout.
-func NewContractRequest(filedBy, identity *astral.Identity, permits []*auth.Clause) *ContractRequest {
+func NewContractRequest(filedBy, identity *astral.Identity, clauses []*auth.Clause) *ContractRequest {
 	now := astral.Now()
 	return &ContractRequest{
 		FiledBy:  filedBy,
 		Identity: identity,
-		Permits:  permits,
+		Permits:  clauses,
 		FiledAt:  now,
 		Timeout:  RequestDeadline(now),
 	}
@@ -72,9 +72,9 @@ func (r *ContractRequest) SignableText() string {
 	return contractRequestText(r, len(r.Permits))
 }
 
-func contractRequestText(r *ContractRequest, permits int) string {
+func contractRequestText(r *ContractRequest, clauses int) string {
 	return fmt.Sprintf("%s requests permits (%d) for %s until %s",
-		r.FiledBy.String(), permits, r.Identity.String(), signableTime(r.Timeout))
+		r.FiledBy.String(), clauses, r.Identity.String(), signableTime(r.Timeout))
 }
 
 // Signer returns the identity whose signature the request carries.

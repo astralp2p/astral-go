@@ -27,8 +27,8 @@ import (
 // host sends it before it reads the permits; an answer that ends without a
 // contract returns io.ErrUnexpectedEOF. A nil permit is refused with
 // apphost.ErrProtocolError before anything is sent.
-func (client *Client) RequestContract(ctx *astral.Context, permits []*auth.Clause, progress func(astral.Object)) (contract *auth.SignedContract, err error) {
-	for _, p := range permits {
+func (client *Client) RequestContract(ctx *astral.Context, clauses []*auth.Clause, progress func(astral.Object)) (contract *auth.SignedContract, err error) {
+	for _, p := range clauses {
 		if p == nil {
 			return nil, fmt.Errorf("%w: nil permit", apphost.ErrProtocolError)
 		}
@@ -44,7 +44,7 @@ func (client *Client) RequestContract(ctx *astral.Context, permits []*auth.Claus
 	// would stall on an unbuffered transport, such as an in-process pipe, or
 	// lose the refusal to a failed write.
 	sent := make(chan struct{})
-	go sendClauses(ch, permits, sent)
+	go sendClauses(ch, clauses, sent)
 	defer func() {
 		// note: closing the channel fails a send in progress, so the sender
 		// ends.
@@ -73,15 +73,15 @@ func (client *Client) RequestContract(ctx *astral.Context, permits []*auth.Claus
 }
 
 // RequestContract calls the operation on the default client.
-func RequestContract(ctx *astral.Context, permits []*auth.Clause, progress func(astral.Object)) (*auth.SignedContract, error) {
-	return Default().RequestContract(ctx, permits, progress)
+func RequestContract(ctx *astral.Context, clauses []*auth.Clause, progress func(astral.Object)) (*auth.SignedContract, error) {
+	return Default().RequestContract(ctx, clauses, progress)
 }
 
 // sendClauses sends permits, then the eos that ends them, and closes done. It
 // stops at the first failed send: the channel is closed.
-func sendClauses(ch *channel.Channel, permits []*auth.Clause, done chan<- struct{}) {
+func sendClauses(ch *channel.Channel, clauses []*auth.Clause, done chan<- struct{}) {
 	defer close(done)
-	for _, p := range permits {
+	for _, p := range clauses {
 		if ch.Send(p) != nil {
 			return
 		}
