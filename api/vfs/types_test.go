@@ -66,7 +66,7 @@ func TestInfoRoundTrip(t *testing.T) {
 func TestTypesRegistered(t *testing.T) {
 	for _, name := range []string{
 		"mod.vfs.entry", "mod.vfs.info",
-		"mod.vfs.read_action", "mod.vfs.write_action", "mod.vfs.manage_action",
+		"mod.vfs.read_action", "mod.vfs.write_action", "mod.vfs.manage_action", "mod.vfs.owner_role",
 	} {
 		if astral.New(name) == nil {
 			t.Errorf("%s is not registered", name)

@@ -34,6 +34,8 @@ func (SwarmTrustedMemberRole) ObjectType() string { return "mod.user.swarm_trust
 
 func (SwarmTrustedMemberRole) ClauseWord() string { return "manage_user_data" }
 
+func (SwarmTrustedMemberRole) ChainRoot() {}
+
 func (r SwarmTrustedMemberRole) WriteTo(w io.Writer) (n int64, err error) {
 	return astral.Objectify(&r).WriteTo(w)
 }
