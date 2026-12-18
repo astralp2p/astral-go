@@ -9,9 +9,8 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// startingContractHex is a Contract encoded by astral-go 0244df59, where Contract
-// held Permits and Permit held Action. Its field order is the one Contract and
-// Clause keep.
+// startingContractHex is a Contract encoded by astral-go 0244df59, before the
+// clause rename. Its field order is the one Contract and Clause keep.
 const startingContractHex = "010279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817980102c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee50000000301166d6f642e757365722e6d656d6265725f616374696f6e000001136d6f642e7666732e726561645f616374696f6e01000000010000002a086964656e7469747902f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f902011b6d6f642e617574682e7365655f6f626a656374735f616374696f6e000118fae27693b400000100000000000000070102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"
 
 func TestContractDecodesFromTheStartingLayout(t *testing.T) {
