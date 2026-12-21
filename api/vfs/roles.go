@@ -7,7 +7,8 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// OwnerRole is held by an identity that has a VFS on the node.
+// OwnerRole is held by an identity that has at least one VFS on the node. An
+// identity owns every VFS it holds, whatever its name.
 type OwnerRole struct {
 	auth.RoleCheck
 }

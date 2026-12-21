@@ -32,8 +32,9 @@ func TestEntryRoundTrip(t *testing.T) {
 
 func TestInfoRoundTrip(t *testing.T) {
 	in := Info{
-		VFS: astral.GenerateIdentity(), Root: fileID("r"), Usage: 1, Quota: 2, Inodes: 3, InodeLimit: 4,
-		Evaluator: "astral://app:vfs.authorize",
+		VFS: astral.GenerateIdentity(), Name: "docs", Root: fileID("r"), Usage: 1, Quota: 2, Inodes: 3, InodeLimit: 4,
+		Evaluator:     "astral://app:vfs.authorize",
+		IdentityUsage: 5, IdentityQuota: 6, IdentityInodes: 7, IdentityInodeLimit: 8,
 	}
 
 	var buf bytes.Buffer
@@ -44,10 +45,21 @@ func TestInfoRoundTrip(t *testing.T) {
 	if _, err := out.ReadFrom(&buf); err != nil {
 		t.Fatal(err)
 	}
-	if !out.VFS.IsEqual(in.VFS) || !out.Root.IsEqual(&in.Root) ||
+	if !out.VFS.IsEqual(in.VFS) || out.Name != in.Name || !out.Root.IsEqual(&in.Root) ||
 		out.Usage != 1 || out.Quota != 2 || out.Inodes != 3 || out.InodeLimit != 4 ||
-		out.Evaluator != in.Evaluator {
+		out.Evaluator != in.Evaluator || out.IdentityUsage != 5 || out.IdentityQuota != 6 ||
+		out.IdentityInodes != 7 || out.IdentityInodeLimit != 8 {
 		t.Fatalf("round trip changed the info: %+v", out)
+	}
+
+	// note: the identity fields follow Evaluator, so the encoding ends with them.
+	buf.Reset()
+	if _, err := in.WriteTo(&buf); err != nil {
+		t.Fatal(err)
+	}
+	tail := []byte{0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 8}
+	if !bytes.HasSuffix(buf.Bytes(), append([]byte(in.Evaluator), tail...)) {
+		t.Fatalf("identity fields do not follow the evaluator: %x", buf.Bytes())
 	}
 
 	j, err := json.Marshal(in)
@@ -58,14 +70,66 @@ func TestInfoRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(j, &fromJSON); err != nil {
 		t.Fatal(err)
 	}
-	if fromJSON.Evaluator != in.Evaluator {
-		t.Fatalf("json round trip changed the evaluator: %q", fromJSON.Evaluator)
+	if fromJSON.Evaluator != in.Evaluator || fromJSON.Name != in.Name || fromJSON.IdentityInodeLimit != 8 {
+		t.Fatalf("json round trip changed the info: %+v", fromJSON)
+	}
+}
+
+func TestRefRoundTrip(t *testing.T) {
+	in := Ref{VFS: astral.GenerateIdentity(), Name: "docs"}
+
+	var buf bytes.Buffer
+	if _, err := in.WriteTo(&buf); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasSuffix(buf.Bytes(), []byte{4, 'd', 'o', 'c', 's'}) {
+		t.Fatalf("name is not a string8 after the identity: %x", buf.Bytes())
+	}
+	var out Ref
+	if _, err := out.ReadFrom(&buf); err != nil {
+		t.Fatal(err)
+	}
+	if !out.VFS.IsEqual(in.VFS) || out.Name != in.Name {
+		t.Fatalf("round trip changed the ref: %+v", out)
+	}
+
+	j, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fromJSON Ref
+	if err := json.Unmarshal(j, &fromJSON); err != nil {
+		t.Fatal(err)
+	}
+	if !fromJSON.VFS.IsEqual(in.VFS) || fromJSON.Name != in.Name {
+		t.Fatalf("json round trip changed the ref: %+v", fromJSON)
+	}
+}
+
+func TestRefIsValid(t *testing.T) {
+	id := astral.GenerateIdentity()
+	for _, tc := range []struct {
+		name string
+		ref  *Ref
+		want bool
+	}{
+		{"valid", &Ref{VFS: id, Name: "docs"}, true},
+		{"default", &Ref{VFS: id, Name: DefaultName}, true},
+		{"nil ref", nil, false},
+		{"nil identity", &Ref{Name: "docs"}, false},
+		{"zero identity", &Ref{VFS: &astral.Identity{}, Name: "docs"}, false},
+		{"empty name", &Ref{VFS: id}, false},
+		{"invalid name", &Ref{VFS: id, Name: "a/b"}, false},
+	} {
+		if got := tc.ref.IsValid(); got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }
 
 func TestTypesRegistered(t *testing.T) {
 	for _, name := range []string{
-		"mod.vfs.entry", "mod.vfs.info",
+		"mod.vfs.entry", "mod.vfs.info", "mod.vfs.ref",
 		"mod.vfs.read_action", "mod.vfs.write_action", "mod.vfs.manage_action", "mod.vfs.owner_role",
 	} {
 		if astral.New(name) == nil {
@@ -78,12 +142,12 @@ func TestMethodNames(t *testing.T) {
 	want := []string{
 		"vfs.ls", "vfs.stat", "vfs.statfs", "vfs.read", "vfs.write", "vfs.mkdir",
 		"vfs.move", "vfs.remove", "vfs.touch", "vfs.volumes", "vfs.create", "vfs.set_quota",
-		"vfs.set_evaluator", "vfs.authorize",
+		"vfs.set_evaluator", "vfs.authorize", "vfs.set_identity_quota",
 	}
 	got := []string{
 		MethodLs, MethodStat, MethodStatfs, MethodRead, MethodWrite, MethodMkdir,
 		MethodMove, MethodRemove, MethodTouch, MethodVolumes, MethodCreate, MethodSetQuota,
-		MethodSetEvaluator, MethodAuthorize,
+		MethodSetEvaluator, MethodAuthorize, MethodSetIdentityQuota,
 	}
 	for i := range want {
 		if got[i] != want[i] {
