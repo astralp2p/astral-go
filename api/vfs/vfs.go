@@ -20,7 +20,8 @@ type VFS interface {
 	Mkdir(ctx *astral.Context, path string) error
 	Move(ctx *astral.Context, from, to string) (*Entry, error)
 	Remove(ctx *astral.Context, path string, recursive bool) error
-	Touch(ctx *astral.Context, path string, modTime time.Time) (*Entry, error)
+	// Chtimes sets the ModTime of the entry at path to modTime; vfs.touch passes the node's time, vfs.chtimes its time argument.
+	Chtimes(ctx *astral.Context, path string, modTime time.Time) (*Entry, error)
 }
 
 // FileWriter takes the content of one file. Commit records the file and returns its entry. Discard drops the

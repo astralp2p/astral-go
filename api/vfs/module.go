@@ -19,6 +19,7 @@ const (
 	MethodMove     = "vfs.move"
 	MethodRemove   = "vfs.remove"
 	MethodTouch    = "vfs.touch"
+	MethodChtimes  = "vfs.chtimes"
 	MethodVolumes  = "vfs.volumes"
 	MethodCreate   = "vfs.create"
 	MethodSetQuota = "vfs.set_quota"

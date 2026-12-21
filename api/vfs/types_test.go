@@ -142,12 +142,12 @@ func TestMethodNames(t *testing.T) {
 	want := []string{
 		"vfs.ls", "vfs.stat", "vfs.statfs", "vfs.read", "vfs.write", "vfs.mkdir",
 		"vfs.move", "vfs.remove", "vfs.touch", "vfs.volumes", "vfs.create", "vfs.set_quota",
-		"vfs.set_evaluator", "vfs.authorize", "vfs.set_identity_quota",
+		"vfs.set_evaluator", "vfs.authorize", "vfs.chtimes", "vfs.set_identity_quota",
 	}
 	got := []string{
 		MethodLs, MethodStat, MethodStatfs, MethodRead, MethodWrite, MethodMkdir,
 		MethodMove, MethodRemove, MethodTouch, MethodVolumes, MethodCreate, MethodSetQuota,
-		MethodSetEvaluator, MethodAuthorize, MethodSetIdentityQuota,
+		MethodSetEvaluator, MethodAuthorize, MethodChtimes, MethodSetIdentityQuota,
 	}
 	for i := range want {
 		if got[i] != want[i] {
