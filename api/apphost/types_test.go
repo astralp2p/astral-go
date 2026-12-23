@@ -56,6 +56,11 @@ func TestApphostWireTypesRoundTrip(t *testing.T) {
 			fresh: &RegisterRequest{}, json: &RegisterRequest{},
 		},
 		{
+			name:  "register request with an icon",
+			obj:   &RegisterRequest{Name: "smithd", Icon: astral.Bytes16("icon")},
+			fresh: &RegisterRequest{}, json: &RegisterRequest{},
+		},
+		{
 			name: "register request with both switches off",
 			obj: &RegisterRequest{
 				Name:      "smithd",

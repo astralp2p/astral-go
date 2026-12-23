@@ -27,7 +27,7 @@ func RegisterWith(ctx *astral.Context, req *apphost.RegisterRequest) (*apphost.A
 // the one the caller does not have yet.
 //
 // Register asks for no permits; an app asks for them with RequestContract.
-// RegisterWith also names the app and sets its VFS switches.
+// RegisterWith also names the app, sends its icon and sets its VFS switches.
 //
 // Every call of one client presents the client's registrant nonce as the
 // nonce argument. A call that ends without a token, dropped or refused, keeps
@@ -49,10 +49,10 @@ func (client *Client) Register(ctx *astral.Context) (*apphost.AccessToken, error
 	return client.RegisterWith(ctx, &apphost.RegisterRequest{})
 }
 
-// RegisterWith is Register with the whole registration: the app's name and its
-// VFS switches. The query carries the nonce argument alone; req travels on the
-// channel as one object, even when it is empty. A nil req is refused with
-// apphost.ErrProtocolError before anything is sent.
+// RegisterWith is Register with the whole registration: the app's name, its
+// icon and its VFS switches. The query carries the nonce argument alone; req
+// travels on the channel as one object, even when it is empty. A nil req is
+// refused with apphost.ErrProtocolError before anything is sent.
 func (client *Client) RegisterWith(ctx *astral.Context, req *apphost.RegisterRequest) (*apphost.AccessToken, error) {
 	if req == nil {
 		return nil, fmt.Errorf("%w: nil register request", apphost.ErrProtocolError)

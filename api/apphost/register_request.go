@@ -15,6 +15,9 @@ import (
 // contract from its host alone, and the app asks for other permits with
 // apphost.request_contract (decided 2026-12-08).
 //
+// Icon is the bytes of the app's icon, an image file, and empty for none. The
+// node stores them as one object and neither reads nor verifies them.
+//
 // Vfs asks the node to create a VFS for the app. Evaluator asks the node to
 // name the app its own evaluator, which answers for every VFS of the app, at
 // the endpoint astral://<app identity>:vfs.authorize. A nil field means true,
@@ -22,6 +25,7 @@ import (
 // has no effect when Vfs is false.
 type RegisterRequest struct {
 	Name      astral.String8
+	Icon      astral.Bytes16
 	Vfs       *astral.Bool
 	Evaluator *astral.Bool
 }
