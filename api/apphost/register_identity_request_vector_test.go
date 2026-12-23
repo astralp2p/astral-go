@@ -23,22 +23,20 @@ type registerIdentityRequestVectors struct {
 }
 
 type registerIdentityRequestVector struct {
-	FiledBy           string    `json:"filed_by"`
-	Name              string    `json:"name"`
-	Icon              string    `json:"icon"` // object ID
-	Origin            string    `json:"origin"`
-	RegistrantNonce   string    `json:"registrant_nonce"`
-	RegistrantHash    string    `json:"registrant_hash"` // SHA-256 of registrant_nonce
-	RequestsVFS       bool      `json:"requests_vfs"`
-	RequestsEvaluator bool      `json:"requests_evaluator"`
-	FiledAt           time.Time `json:"filed_at"`
-	Timeout           time.Time `json:"timeout"`
-	Payload           string    `json:"payload"` // RegisterIdentityRequest.WriteTo, hex
-	SignableHash      string    `json:"signable_hash"`
-	SignableText      string    `json:"signable_text"`
-	FiledBySig        string    `json:"filed_by_sig"` // DER by the filer's key over signable_hash
-	Signed            string    `json:"signed"`       // astral.EncodeBytes of the signed request, hex
-	SignedID          string    `json:"signed_id"`    // the entry ID, which the host's hosted_app contract names
+	FiledBy         string    `json:"filed_by"`
+	Name            string    `json:"name"`
+	Icon            string    `json:"icon"` // object ID
+	Origin          string    `json:"origin"`
+	RegistrantNonce string    `json:"registrant_nonce"`
+	RegistrantHash  string    `json:"registrant_hash"` // SHA-256 of registrant_nonce
+	FiledAt         time.Time `json:"filed_at"`
+	Timeout         time.Time `json:"timeout"`
+	Payload         string    `json:"payload"` // RegisterIdentityRequest.WriteTo, hex
+	SignableHash    string    `json:"signable_hash"`
+	SignableText    string    `json:"signable_text"`
+	FiledBySig      string    `json:"filed_by_sig"` // DER by the filer's key over signable_hash
+	Signed          string    `json:"signed"`       // astral.EncodeBytes of the signed request, hex
+	SignedID        string    `json:"signed_id"`    // the entry ID, which the host's hosted_app contract names
 }
 
 func loadRegisterIdentityRequestVector(t *testing.T) registerIdentityRequestVector {
@@ -143,7 +141,7 @@ func checkEncoding(t *testing.T, obj astral.Object, encoded, id string) astral.O
 //
 // The payload is the fields in order: FiledBy behind a presence byte (01) as
 // a compressed key, Name as string8, Icon behind a presence byte (01) as an
-// object ID, Origin as string8, RegistrantHash as bytes8, RequestsVFS and RequestsEvaluator as one byte each, FiledAt and Timeout as
+// object ID, Origin as string8, RegistrantHash as bytes8, FiledAt and Timeout as
 // big-endian Unix nanoseconds. SignableHash is SHA-256 over the stamp
 // 41444330, the type name as a string8 and the payload.
 func TestGoldenRegisterIdentityRequest(t *testing.T) {
@@ -157,15 +155,13 @@ func TestGoldenRegisterIdentityRequest(t *testing.T) {
 		t.Fatalf("icon %v: %v", v.Icon, err)
 	}
 	r := &RegisterIdentityRequest{
-		FiledBy:           vectorIdentity(t, v.FiledBy),
-		Name:              astral.String8(v.Name),
-		Icon:              icon,
-		Origin:            astral.String8(v.Origin),
-		RegistrantHash:    vectorHex(t, v.RegistrantHash),
-		RequestsVFS:       astral.Bool(v.RequestsVFS),
-		RequestsEvaluator: astral.Bool(v.RequestsEvaluator),
-		FiledAt:           astral.Time(v.FiledAt),
-		Timeout:           astral.Time(v.Timeout),
+		FiledBy:        vectorIdentity(t, v.FiledBy),
+		Name:           astral.String8(v.Name),
+		Icon:           icon,
+		Origin:         astral.String8(v.Origin),
+		RegistrantHash: vectorHex(t, v.RegistrantHash),
+		FiledAt:        astral.Time(v.FiledAt),
+		Timeout:        astral.Time(v.Timeout),
 	}
 	checkSignable(t, r, v.Payload, v.SignableHash, v.SignableText)
 

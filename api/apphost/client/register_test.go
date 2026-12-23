@@ -122,17 +122,17 @@ func TestRegister_SendsOneEmptyRequestAndTheNonce(t *testing.T) {
 
 	registrantNonce(t, router)
 	req := onlyObject[*apphost.RegisterRequest](t, router)
-	if req.Name != "" || req.Vfs != nil || req.Evaluator != nil {
+	if req.Name != "" || len(req.Icon) != 0 {
 		t.Fatalf("Register sent %+v", req)
 	}
 }
 
-func TestRegisterWith_SendsNameAndSwitches(t *testing.T) {
+func TestRegisterWith_SendsNameAndIcon(t *testing.T) {
 	client, router := recordingClient(t, sampleToken())
 
 	_, err := client.RegisterWith(astral.NewContext(nil), &apphost.RegisterRequest{
 		Name: "smithd@dell /home/robzon/.smith/daemon",
-		Vfs:  astral.NewBool(false),
+		Icon: astral.Bytes16("icon"),
 	})
 	if err != nil {
 		t.Fatalf("RegisterWith: %v", err)
@@ -143,8 +143,8 @@ func TestRegisterWith_SendsNameAndSwitches(t *testing.T) {
 	if req.Name != "smithd@dell /home/robzon/.smith/daemon" {
 		t.Fatalf("name: got %q", req.Name)
 	}
-	if req.Vfs == nil || bool(*req.Vfs) || req.Evaluator != nil {
-		t.Fatalf("switches arrived as vfs %v, evaluator %v", req.Vfs, req.Evaluator)
+	if string(req.Icon) != "icon" {
+		t.Fatalf("icon: got %q", req.Icon)
 	}
 }
 
