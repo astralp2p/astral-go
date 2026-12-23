@@ -42,12 +42,6 @@ type RegisterIdentityRequest struct {
 	// the app's token, so the request holds only the hash.
 	RegistrantHash astral.Bytes8
 
-	// RequestsVFS and RequestsEvaluator are the asks of the call's
-	// RegisterRequest, with its defaults resolved by its RequestsVFS and
-	// RequestsEvaluator methods.
-	RequestsVFS       astral.Bool
-	RequestsEvaluator astral.Bool
-
 	FiledAt astral.Time
 	Timeout astral.Time // answerable until then, at most an hour after FiledAt
 }

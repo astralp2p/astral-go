@@ -48,21 +48,19 @@ func signHash(t *testing.T, priv *secp256k1.PrivateKey, obj crypto.SignableObjec
 
 // vectorRegisterIdentityRequest is the request of the vector: the key of seed
 // 1 hosts the web app "notes", whose registrant passed the nonce
-// "registrant nonce", sent an icon with the bytes "icon" and asked for a VFS but
-// not to evaluate it, filed at timeWithNanos and answerable for an hour.
+// "registrant nonce" and sent an icon with the bytes "icon", filed at
+// timeWithNanos and answerable for an hour.
 func vectorRegisterIdentityRequest() *RegisterIdentityRequest {
 	_, host := vectorKey(1)
 	hash := sha256.Sum256([]byte("registrant nonce"))
 	return &RegisterIdentityRequest{
-		FiledBy:           host,
-		Name:              "notes",
-		Icon:              vectorIcon(),
-		Origin:            "https://notes.example",
-		RegistrantHash:    hash[:],
-		RequestsVFS:       true,
-		RequestsEvaluator: false,
-		FiledAt:           astral.Time(timeWithNanos()),
-		Timeout:           astral.Time(timeWithNanos().Add(time.Hour)),
+		FiledBy:        host,
+		Name:           "notes",
+		Icon:           vectorIcon(),
+		Origin:         "https://notes.example",
+		RegistrantHash: hash[:],
+		FiledAt:        astral.Time(timeWithNanos()),
+		Timeout:        astral.Time(timeWithNanos().Add(time.Hour)),
 	}
 }
 
@@ -122,8 +120,6 @@ func TestSignedRegisterIdentityRequestVerifiesFiledBy(t *testing.T) {
 		{"Icon", func(r *RegisterIdentityRequest) { r.Icon = nil }},
 		{"Origin", func(r *RegisterIdentityRequest) { r.Origin = "https://other.example" }},
 		{"RegistrantHash", func(r *RegisterIdentityRequest) { r.RegistrantHash = otherHash[:] }},
-		{"RequestsVFS", func(r *RegisterIdentityRequest) { r.RequestsVFS = !r.RequestsVFS }},
-		{"RequestsEvaluator", func(r *RegisterIdentityRequest) { r.RequestsEvaluator = !r.RequestsEvaluator }},
 		{"FiledAt", func(r *RegisterIdentityRequest) { r.FiledAt = astral.Time(r.FiledAt.Time().Add(time.Second)) }},
 		{"Timeout", func(r *RegisterIdentityRequest) { r.Timeout = astral.Time(r.Timeout.Time().Add(-time.Second)) }},
 	} {
