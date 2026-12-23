@@ -16,29 +16,21 @@ import (
 // apphost.request_contract (decided 2026-12-08).
 //
 // Vfs asks the node to create a VFS for the app. Evaluator asks the node to
-// name the app the evaluator of that VFS, at the endpoint
-// astral://<app identity>:vfs.authorize. A nil field means true, so a request
-// that omits both gets a VFS that the app evaluates. Evaluator has no effect
-// when Vfs is false.
-//
-// Attachments is an astral.Bundle of objects the app presents itself with, such
-// as its icon, in its canonical encoding, and empty for none. The node stores
-// the bytes as one object and does not interpret them.
-//
-// why bytes and not a Bundle: a Bundle that holds a type the node does not know
-// fails to decode, and the registration with it.
+// name the app its own evaluator, which answers for every VFS of the app, at
+// the endpoint astral://<app identity>:vfs.authorize. A nil field means true,
+// so a request that omits both gets a VFS that the app evaluates. Evaluator
+// has no effect when Vfs is false.
 type RegisterRequest struct {
-	Name        astral.String8
-	Vfs         *astral.Bool
-	Evaluator   *astral.Bool
-	Attachments astral.Bytes16
+	Name      astral.String8
+	Vfs       *astral.Bool
+	Evaluator *astral.Bool
 }
 
 // RequestsVFS reports whether the request asks for a VFS. A nil Vfs asks.
 func (r *RegisterRequest) RequestsVFS() bool { return r.Vfs == nil || bool(*r.Vfs) }
 
-// RequestsEvaluator reports whether the request asks for the app to be the
-// evaluator of its VFS. A nil Evaluator asks. A request without a VFS asks
+// RequestsEvaluator reports whether the request asks for the app to be its
+// own evaluator. A nil Evaluator asks. A request without a VFS asks
 // for no evaluator.
 func (r *RegisterRequest) RequestsEvaluator() bool {
 	return r.RequestsVFS() && (r.Evaluator == nil || bool(*r.Evaluator))

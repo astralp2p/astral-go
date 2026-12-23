@@ -65,11 +65,6 @@ func TestApphostWireTypesRoundTrip(t *testing.T) {
 			fresh: &RegisterRequest{}, json: &RegisterRequest{},
 		},
 		{
-			name:  "register request with attachments",
-			obj:   &RegisterRequest{Name: "smithd", Attachments: astral.Bytes16("a bundle")},
-			fresh: &RegisterRequest{}, json: &RegisterRequest{},
-		},
-		{
 			name:  "app request",
 			obj:   vectorAppRequest(),
 			fresh: &AppRequest{}, json: &AppRequest{},

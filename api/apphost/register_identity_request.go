@@ -46,11 +46,6 @@ type RegisterIdentityRequest struct {
 	RequestsVFS       astral.Bool
 	RequestsEvaluator astral.Bool
 
-	// Attachments is the ID of the object that holds the Attachments bytes of
-	// the call's RegisterRequest, and nil when it sent none. FiledBy stores the
-	// object. The bytes are the app's own claim, as Name is.
-	Attachments *astral.ObjectID
-
 	FiledAt astral.Time
 	Timeout astral.Time // answerable until then, at most an hour after FiledAt
 }

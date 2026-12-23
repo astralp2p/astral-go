@@ -30,7 +30,6 @@ type registerIdentityRequestVector struct {
 	RegistrantHash    string    `json:"registrant_hash"` // SHA-256 of registrant_nonce
 	RequestsVFS       bool      `json:"requests_vfs"`
 	RequestsEvaluator bool      `json:"requests_evaluator"`
-	Attachments       string    `json:"attachments"` // object ID
 	FiledAt           time.Time `json:"filed_at"`
 	Timeout           time.Time `json:"timeout"`
 	Payload           string    `json:"payload"` // RegisterIdentityRequest.WriteTo, hex
@@ -143,8 +142,7 @@ func checkEncoding(t *testing.T, obj astral.Object, encoded, id string) astral.O
 //
 // The payload is the fields in order: FiledBy behind a presence byte (01) as
 // a compressed key, Name and Origin as string8, RegistrantHash as bytes8,
-// RequestsVFS and RequestsEvaluator as one byte each, Attachments behind a
-// presence byte (01) as an object ID, FiledAt and Timeout as
+// RequestsVFS and RequestsEvaluator as one byte each, FiledAt and Timeout as
 // big-endian Unix nanoseconds. SignableHash is SHA-256 over the stamp
 // 41444330, the type name as a string8 and the payload.
 func TestGoldenRegisterIdentityRequest(t *testing.T) {
@@ -153,10 +151,6 @@ func TestGoldenRegisterIdentityRequest(t *testing.T) {
 	if got := hex.EncodeToString(nonceHash[:]); got != v.RegistrantHash {
 		t.Fatalf("SHA-256 of the nonce = %v; want %v", got, v.RegistrantHash)
 	}
-	attachments, err := astral.ParseID(v.Attachments)
-	if err != nil {
-		t.Fatalf("attachments %v: %v", v.Attachments, err)
-	}
 	r := &RegisterIdentityRequest{
 		FiledBy:           vectorIdentity(t, v.FiledBy),
 		Name:              astral.String8(v.Name),
@@ -164,7 +158,6 @@ func TestGoldenRegisterIdentityRequest(t *testing.T) {
 		RegistrantHash:    vectorHex(t, v.RegistrantHash),
 		RequestsVFS:       astral.Bool(v.RequestsVFS),
 		RequestsEvaluator: astral.Bool(v.RequestsEvaluator),
-		Attachments:       attachments,
 		FiledAt:           astral.Time(v.FiledAt),
 		Timeout:           astral.Time(v.Timeout),
 	}

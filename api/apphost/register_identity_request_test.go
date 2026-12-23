@@ -48,9 +48,8 @@ func signHash(t *testing.T, priv *secp256k1.PrivateKey, obj crypto.SignableObjec
 
 // vectorRegisterIdentityRequest is the request of the vector: the key of seed
 // 1 hosts the web app "notes", whose registrant passed the nonce
-// "registrant nonce", asked for a VFS but not to evaluate it and attached the
-// object with the bytes "attachments", filed at timeWithNanos and answerable for
-// an hour.
+// "registrant nonce" and asked for a VFS but not to evaluate it, filed at
+// timeWithNanos and answerable for an hour.
 func vectorRegisterIdentityRequest() *RegisterIdentityRequest {
 	_, host := vectorKey(1)
 	hash := sha256.Sum256([]byte("registrant nonce"))
@@ -61,16 +60,9 @@ func vectorRegisterIdentityRequest() *RegisterIdentityRequest {
 		RegistrantHash:    hash[:],
 		RequestsVFS:       true,
 		RequestsEvaluator: false,
-		Attachments:       vectorAttachments(),
 		FiledAt:           astral.Time(timeWithNanos()),
 		Timeout:           astral.Time(timeWithNanos().Add(time.Hour)),
 	}
-}
-
-// vectorAttachments is the ID of the object with the bytes "attachments".
-func vectorAttachments() *astral.ObjectID {
-	data := []byte("attachments")
-	return &astral.ObjectID{Size: uint64(len(data)), Hash: sha256.Sum256(data)}
 }
 
 // signedRegisterIdentityRequest signs r with the key of seed 1, the key of its
@@ -124,7 +116,6 @@ func TestSignedRegisterIdentityRequestVerifiesFiledBy(t *testing.T) {
 		{"RegistrantHash", func(r *RegisterIdentityRequest) { r.RegistrantHash = otherHash[:] }},
 		{"RequestsVFS", func(r *RegisterIdentityRequest) { r.RequestsVFS = !r.RequestsVFS }},
 		{"RequestsEvaluator", func(r *RegisterIdentityRequest) { r.RequestsEvaluator = !r.RequestsEvaluator }},
-		{"Attachments", func(r *RegisterIdentityRequest) { r.Attachments = nil }},
 		{"FiledAt", func(r *RegisterIdentityRequest) { r.FiledAt = astral.Time(r.FiledAt.Time().Add(time.Second)) }},
 		{"Timeout", func(r *RegisterIdentityRequest) { r.Timeout = astral.Time(r.Timeout.Time().Add(-time.Second)) }},
 	} {
@@ -218,12 +209,12 @@ func TestSignedRegisterIdentityRequestIsNil(t *testing.T) {
 	}
 }
 
-// The approver judges Name, Origin and Attachments, and the host binds a
-// re-attach to RegistrantHash, so all four reach a reader in both encodings: a web app's,
-// and a local IPC app's with no origin, no nonce and no attachments.
+// The approver judges Name and Origin, and the host binds a re-attach to
+// RegistrantHash, so all three reach a reader in both encodings: a web app's,
+// and a local IPC app's with no origin and no nonce.
 func TestRegisterIdentityRequestCarriesOriginNameAndRegistrantHash(t *testing.T) {
 	local := vectorRegisterIdentityRequest()
-	local.Name, local.Origin, local.RegistrantHash, local.Attachments = "cli", "", nil, nil
+	local.Name, local.Origin, local.RegistrantHash = "cli", "", nil
 
 	for name, want := range map[string]*RegisterIdentityRequest{
 		"web":   vectorRegisterIdentityRequest(),
@@ -253,9 +244,6 @@ func TestRegisterIdentityRequestCarriesOriginNameAndRegistrantHash(t *testing.T)
 			}
 			if !bytes.Equal(got.RegistrantHash, want.RegistrantHash) {
 				t.Errorf("%v %v: RegistrantHash = %x; want %x", name, codec, got.RegistrantHash, want.RegistrantHash)
-			}
-			if !reflect.DeepEqual(got.Attachments, want.Attachments) {
-				t.Errorf("%v %v: Attachments = %v; want %v", name, codec, got.Attachments, want.Attachments)
 			}
 		}
 	}

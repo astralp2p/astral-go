@@ -20,3 +20,8 @@ var ErrNoInodesLeft = astral.NewError("no inodes left")
 var ErrInvalidTime = astral.NewError("invalid time")
 var ErrNoStorage = astral.NewError("no storage")
 var ErrInvalidEndpoint = astral.NewError("invalid endpoint")
+var ErrInvalidName = astral.NewError("invalid name")
+
+// ErrNoVFSesLeft answers a creation of a VFS when the identity already holds
+// as many VFSes as its VFS limit.
+var ErrNoVFSesLeft = astral.NewError("no vfses left")
