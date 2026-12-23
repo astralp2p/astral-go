@@ -28,7 +28,7 @@ func (client *Client) Ls(ctx *astral.Context, vfsID *astral.Identity, path strin
 		channel.WithContext(ctx),
 	)
 	if err != nil {
-		return nil, err
+		return nil, ctxErr(ctx, err)
 	}
 	return entries, nil
 }

@@ -20,5 +20,5 @@ func (client *Client) Stat(ctx *astral.Context, vfsID *astral.Identity, path str
 
 	var entry *vfs.Entry
 	err = ch.Switch(channel.Expect(&entry), channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx))
-	return entry, err
+	return entry, ctxErr(ctx, err)
 }

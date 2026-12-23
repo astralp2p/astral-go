@@ -19,5 +19,6 @@ func (client *Client) SetEvaluator(ctx *astral.Context, vfsID *astral.Identity, 
 	}
 	defer ch.Close()
 
-	return ch.Switch(channel.ExpectAck, channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx))
+	err = ch.Switch(channel.ExpectAck, channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx))
+	return ctxErr(ctx, err)
 }

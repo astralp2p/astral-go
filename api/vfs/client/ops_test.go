@@ -1,6 +1,7 @@
 package vfs
 
 import (
+	"context"
 	"errors"
 	"io"
 	"testing"
@@ -97,10 +98,18 @@ var opCases = []struct {
 			return c.Remove(ctx, vfsID, "/a", true)
 		},
 	},
+	{
+		method: "vfs.remove",
+		want:   opArgs{Name: ptr("docs"), Path: ptr("/a"), Recursive: ptr(false)},
+		answer: []astral.Object{&astral.Ack{}},
+		call: func(c *Client, ctx *astral.Context, vfsID *astral.Identity) error {
+			return c.Remove(ctx, vfsID, "/a", false)
+		},
+	},
 }
 
-// Each method sends the arguments its op takes and no other, and the VFS name
-// only where the op takes one.
+// Each method sends the arguments its op takes, and the VFS name only where the
+// op takes one.
 func TestOpsSendTheirArgs(t *testing.T) {
 	for _, tc := range opCases {
 		t.Run(tc.method, func(t *testing.T) {
@@ -150,6 +159,37 @@ func TestOpsReturnTheNodesError(t *testing.T) {
 			err = tc.call(c, astral.NewContext(nil), astral.GenerateIdentity())
 			if !errors.Is(err, io.ErrUnexpectedEOF) {
 				t.Fatalf("unanswered call = %v; want %v", err, io.ErrUnexpectedEOF)
+			}
+		})
+	}
+}
+
+// endingRouter ends the caller's context as soon as the query is accepted.
+type endingRouter struct {
+	*localRouter
+	end context.CancelFunc
+}
+
+func (r *endingRouter) RouteQuery(ctx *astral.Context, q *astral.InFlightQuery) (astral.Conn, error) {
+	defer r.end()
+	return r.localRouter.RouteQuery(ctx, q)
+}
+
+// A call that its context ends returns the error of the context.
+func TestOpsEndWithTheirContext(t *testing.T) {
+	for _, tc := range opCases {
+		t.Run(tc.method, func(t *testing.T) {
+			std, cancel := context.WithCancel(context.Background())
+			c := clientForOp(t, tc.method, func(q *routing.IncomingQuery, _ opArgs) error {
+				ch := q.Accept()
+				defer ch.Close()
+				_, err := ch.Receive() // blocks until the client closes its side
+				return err
+			})
+			c.astral = astrald.New(&endingRouter{c.astral.Router.(*localRouter), cancel})
+
+			if err := tc.call(c, astral.NewContext(std), astral.GenerateIdentity()); !errors.Is(err, context.Canceled) {
+				t.Fatalf("cancelled call = %v; want %v", err, context.Canceled)
 			}
 		})
 	}

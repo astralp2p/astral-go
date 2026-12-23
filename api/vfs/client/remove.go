@@ -18,5 +18,6 @@ func (client *Client) Remove(ctx *astral.Context, vfsID *astral.Identity, path s
 	}
 	defer ch.Close()
 
-	return ch.Switch(channel.ExpectAck, channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx))
+	err = ch.Switch(channel.ExpectAck, channel.PassErrors, channel.FailOnEOF(), channel.WithContext(ctx))
+	return ctxErr(ctx, err)
 }
