@@ -10,25 +10,26 @@ package vfs
 const (
 	ModuleName = "vfs"
 
-	MethodLs       = "vfs.ls"
-	MethodStat     = "vfs.stat"
-	MethodStatfs   = "vfs.statfs"
-	MethodRead     = "vfs.read"
-	MethodWrite    = "vfs.write"
-	MethodMkdir    = "vfs.mkdir"
-	MethodMove     = "vfs.move"
-	MethodRemove   = "vfs.remove"
-	MethodTouch    = "vfs.touch"
-	MethodChtimes  = "vfs.chtimes"
-	MethodVolumes  = "vfs.volumes"
-	MethodCreate   = "vfs.create"
+	MethodLs      = "vfs.ls"
+	MethodStat    = "vfs.stat"
+	MethodStatfs  = "vfs.statfs"
+	MethodRead    = "vfs.read"
+	MethodWrite   = "vfs.write"
+	MethodMkdir   = "vfs.mkdir"
+	MethodMove    = "vfs.move"
+	MethodRemove  = "vfs.remove"
+	MethodTouch   = "vfs.touch"
+	MethodChtimes = "vfs.chtimes"
+	MethodVolumes = "vfs.volumes"
+	MethodCreate  = "vfs.create"
+
+	// MethodSetQuota sets the limits of one identity, which cover all its
+	// VFSes together: bytes, inodes and the number of VFSes. It takes vfs
+	// and the optional bytes, inodes and vfses, and no name. An omitted
+	// limit stays as it is, and 0 means no limit.
 	MethodSetQuota = "vfs.set_quota"
 
 	MethodSetEvaluator = "vfs.set_evaluator"
-
-	// MethodSetIdentityQuota sets the caps of one identity over all its
-	// VFSes. It takes no name.
-	MethodSetIdentityQuota = "vfs.set_identity_quota"
 
 	// MethodAuthorize is the default op of a VFS evaluator, which an app
 	// serves for its own VFS and the node for the node's VFS. Each named VFS

@@ -267,9 +267,10 @@ func TestErrorsText(t *testing.T) {
 		"no storage":       ErrNoStorage,
 		"invalid endpoint": ErrInvalidEndpoint,
 		"invalid name":     ErrInvalidName,
+		"no vfses left":    ErrNoVFSesLeft,
 	}
-	if len(want) != 14 {
-		t.Fatalf("%d error values, want 14", len(want))
+	if len(want) != 15 {
+		t.Fatalf("%d error values, want 15", len(want))
 	}
 	for text, err := range want {
 		if err.Error() != text {
