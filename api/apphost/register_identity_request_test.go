@@ -48,14 +48,15 @@ func signHash(t *testing.T, priv *secp256k1.PrivateKey, obj crypto.SignableObjec
 
 // vectorRegisterIdentityRequest is the request of the vector: the key of seed
 // 1 hosts the web app "notes", whose registrant passed the nonce
-// "registrant nonce" and asked for a VFS but not to evaluate it, filed at
-// timeWithNanos and answerable for an hour.
+// "registrant nonce", sent an icon with the bytes "icon" and asked for a VFS but
+// not to evaluate it, filed at timeWithNanos and answerable for an hour.
 func vectorRegisterIdentityRequest() *RegisterIdentityRequest {
 	_, host := vectorKey(1)
 	hash := sha256.Sum256([]byte("registrant nonce"))
 	return &RegisterIdentityRequest{
 		FiledBy:           host,
 		Name:              "notes",
+		Icon:              vectorIcon(),
 		Origin:            "https://notes.example",
 		RegistrantHash:    hash[:],
 		RequestsVFS:       true,
@@ -63,6 +64,12 @@ func vectorRegisterIdentityRequest() *RegisterIdentityRequest {
 		FiledAt:           astral.Time(timeWithNanos()),
 		Timeout:           astral.Time(timeWithNanos().Add(time.Hour)),
 	}
+}
+
+// vectorIcon is the ID of the object with the bytes "icon".
+func vectorIcon() *astral.ObjectID {
+	data := []byte("icon")
+	return &astral.ObjectID{Size: uint64(len(data)), Hash: sha256.Sum256(data)}
 }
 
 // signedRegisterIdentityRequest signs r with the key of seed 1, the key of its
@@ -112,6 +119,7 @@ func TestSignedRegisterIdentityRequestVerifiesFiledBy(t *testing.T) {
 	}{
 		{"FiledBy", func(r *RegisterIdentityRequest) { _, r.FiledBy = vectorKey(2) }},
 		{"Name", func(r *RegisterIdentityRequest) { r.Name = "other" }},
+		{"Icon", func(r *RegisterIdentityRequest) { r.Icon = nil }},
 		{"Origin", func(r *RegisterIdentityRequest) { r.Origin = "https://other.example" }},
 		{"RegistrantHash", func(r *RegisterIdentityRequest) { r.RegistrantHash = otherHash[:] }},
 		{"RequestsVFS", func(r *RegisterIdentityRequest) { r.RequestsVFS = !r.RequestsVFS }},

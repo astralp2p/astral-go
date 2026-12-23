@@ -17,15 +17,17 @@ import (
 // hosting contract to the app names the entry ID of the
 // SignedRegisterIdentityRequest as RequestID.
 //
-// Name and Origin are display fields for the approver. The host copies them
-// from the call and verifies neither: Name is the app's own claim, and Origin
-// is the caller's web origin, empty for local IPC.
+// Name, Icon and Origin are display fields for the approver, and the host
+// verifies none of them. Name and Icon are the app's own claims. Icon is the ID
+// of the object that holds the icon's bytes, which FiledBy stores, and nil when
+// the app sent none. Origin is the caller's web origin, empty for local IPC.
 //
 // note: the fields are proposed defaults; the design names the request, not
 // its fields.
 type RegisterIdentityRequest struct {
 	FiledBy *astral.Identity
 	Name    astral.String8
+	Icon    *astral.ObjectID
 	Origin  astral.String8
 
 	// RegistrantHash is the SHA-256 of the nonce the registrant passed to
