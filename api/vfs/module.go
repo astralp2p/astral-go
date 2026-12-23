@@ -22,6 +22,8 @@ const (
 
 	MethodSetEvaluator = "vfs.set_evaluator"
 
+	MethodWatch = "vfs.watch"
+
 	// MethodAuthorize is the default op of a VFS evaluator, which an app
 	// serves for its own VFS and the node for the node's VFS. An evaluator
 	// endpoint is astral://<identity-or-alias>:<op>. Every vfs op asks it

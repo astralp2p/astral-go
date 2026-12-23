@@ -67,6 +67,7 @@ func TestTypesRegistered(t *testing.T) {
 	for _, name := range []string{
 		"mod.vfs.entry", "mod.vfs.info",
 		"mod.vfs.read_action", "mod.vfs.write_action", "mod.vfs.manage_action", "mod.vfs.owner_role",
+		"mod.vfs.watch_event", "mod.vfs.add_watch", "mod.vfs.watch_descriptor", "mod.vfs.rm_watch",
 	} {
 		if astral.New(name) == nil {
 			t.Errorf("%s is not registered", name)
@@ -78,12 +79,12 @@ func TestMethodNames(t *testing.T) {
 	want := []string{
 		"vfs.ls", "vfs.stat", "vfs.statfs", "vfs.read", "vfs.write", "vfs.mkdir",
 		"vfs.move", "vfs.remove", "vfs.touch", "vfs.volumes", "vfs.create", "vfs.set_quota",
-		"vfs.set_evaluator", "vfs.authorize", "vfs.chtimes",
+		"vfs.set_evaluator", "vfs.authorize", "vfs.chtimes", "vfs.watch",
 	}
 	got := []string{
 		MethodLs, MethodStat, MethodStatfs, MethodRead, MethodWrite, MethodMkdir,
 		MethodMove, MethodRemove, MethodTouch, MethodVolumes, MethodCreate, MethodSetQuota,
-		MethodSetEvaluator, MethodAuthorize, MethodChtimes,
+		MethodSetEvaluator, MethodAuthorize, MethodChtimes, MethodWatch,
 	}
 	for i := range want {
 		if got[i] != want[i] {
