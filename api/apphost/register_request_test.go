@@ -11,10 +11,10 @@ import (
 )
 
 // TestRegisterRequestHasNoPermitFields: registration asks for no permits
-// (decided 2026-12-08), so the request holds the app's name and its VFS
-// switches alone, and a JSON request names no permit list.
+// (decided 2026-12-08), so the request holds the app's name, its VFS
+// switches and its attachments alone, and a JSON request names no permit list.
 func TestRegisterRequestHasNoPermitFields(t *testing.T) {
-	want := []string{"Name", "Vfs", "Evaluator"}
+	want := []string{"Name", "Vfs", "Evaluator", "Attachments"}
 	typ := reflect.TypeOf(RegisterRequest{})
 	var got []string
 	for i := range typ.NumField() {
@@ -49,10 +49,9 @@ func TestRegisterRequestJSONWithPermitListsIsRefused(t *testing.T) {
 }
 
 // TestGoldenRegisterRequestWithoutPermitFields pins the payload of a register
-// request, the bytes WriteTo writes, which astral-py's RegisterRequest encodes
-// too: Name as a string8, then Vfs and Evaluator, each a presence byte (00 for
-// nil) and, when present, the bool byte. The interim line pins the same hex in
-// TestRegisterRequestEncodingGolden.
+// request, the bytes WriteTo writes: Name as a string8, then Vfs and Evaluator,
+// each a presence byte (00 for nil) and, when present, the bool byte, then
+// Attachments as a bytes16.
 func TestGoldenRegisterRequestWithoutPermitFields(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -62,12 +61,17 @@ func TestGoldenRegisterRequestWithoutPermitFields(t *testing.T) {
 		{
 			name: "empty",
 			req:  &RegisterRequest{},
-			hex:  "00" + "00" + "00",
+			hex:  "00" + "00" + "00" + "0000",
 		},
 		{
 			name: "named, with a VFS the app does not evaluate",
 			req:  &RegisterRequest{Name: "notes", Vfs: astral.NewBool(true), Evaluator: astral.NewBool(false)},
-			hex:  "05" + "6e6f746573" + "0101" + "0100",
+			hex:  "05" + "6e6f746573" + "0101" + "0100" + "0000",
+		},
+		{
+			name: "with attachments",
+			req:  &RegisterRequest{Name: "notes", Attachments: astral.Bytes16{0xca, 0xfe}},
+			hex:  "05" + "6e6f746573" + "00" + "00" + "0002" + "cafe",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

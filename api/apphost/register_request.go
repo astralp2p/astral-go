@@ -20,10 +20,18 @@ import (
 // astral://<app identity>:vfs.authorize. A nil field means true, so a request
 // that omits both gets a VFS that the app evaluates. Evaluator has no effect
 // when Vfs is false.
+//
+// Attachments is an astral.Bundle of objects the app presents itself with, such
+// as its icon, in its canonical encoding, and empty for none. The node stores
+// the bytes as one object and does not interpret them.
+//
+// why bytes and not a Bundle: a Bundle that holds a type the node does not know
+// fails to decode, and the registration with it.
 type RegisterRequest struct {
-	Name      astral.String8
-	Vfs       *astral.Bool
-	Evaluator *astral.Bool
+	Name        astral.String8
+	Vfs         *astral.Bool
+	Evaluator   *astral.Bool
+	Attachments astral.Bytes16
 }
 
 // RequestsVFS reports whether the request asks for a VFS. A nil Vfs asks.
