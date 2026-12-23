@@ -24,6 +24,7 @@ func (r *localRouter) HostID() *astral.Identity  { return r.id }
 
 type readArgs struct {
 	VFS   *astral.Identity
+	Name  *string
 	Path  string
 	Limit uint64
 }
@@ -50,7 +51,7 @@ func TestReadSendsArgsAndReturnsContent(t *testing.T) {
 	vfsID := astral.GenerateIdentity()
 	content := []byte("entry bytes")
 	c := clientForRead(t, func(q *routing.IncomingQuery, args readArgs) error {
-		if !args.VFS.IsEqual(vfsID) || args.Path != "/swarmstate/k/x" || args.Limit != 7 {
+		if !args.VFS.IsEqual(vfsID) || args.Name != nil || args.Path != "/swarmstate/k/x" || args.Limit != 7 {
 			return q.Reject()
 		}
 		conn := q.AcceptRaw()
@@ -75,5 +76,27 @@ func TestReadReturnsRejection(t *testing.T) {
 	got, err := c.Read(astral.NewContext(nil), astral.GenerateIdentity(), "/a", 0)
 	if err == nil {
 		t.Fatalf("Read = %q, nil; want the rejection", got)
+	}
+}
+
+// A client with a name sends it; the client it was copied from still sends
+// none.
+func TestReadSendsName(t *testing.T) {
+	var names []*string
+	c := clientForRead(t, func(q *routing.IncomingQuery, args readArgs) error {
+		names = append(names, args.Name)
+		conn := q.AcceptRaw()
+		return conn.Close()
+	})
+
+	ctx := astral.NewContext(nil)
+	if _, err := c.WithName("docs").Read(ctx, astral.GenerateIdentity(), "/a", 0); err != nil {
+		t.Fatalf("Read with name: %v", err)
+	}
+	if _, err := c.Read(ctx, astral.GenerateIdentity(), "/a", 0); err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	if len(names) != 2 || names[0] == nil || *names[0] != "docs" || names[1] != nil {
+		t.Fatalf("sent names %v; want docs, then none", names)
 	}
 }

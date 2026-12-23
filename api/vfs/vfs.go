@@ -25,7 +25,7 @@ type VFS interface {
 }
 
 // FileWriter takes the content of one file. Commit records the file and returns its entry. Discard drops the
-// content; after Commit it does nothing. A write past the VFS's limits fails with ErrQuotaExceeded.
+// content; after Commit it does nothing. A write past the byte limit of the VFS's identity fails with ErrQuotaExceeded.
 type FileWriter interface {
 	io.Writer
 	Commit() (*Entry, error)
