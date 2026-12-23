@@ -24,3 +24,8 @@ var ErrInvalidMask = astral.NewError("invalid mask")
 var ErrInvalidWatch = astral.NewError("invalid watch")
 var ErrTooManyWatches = astral.NewError("too many watches")
 var ErrTooManyInstances = astral.NewError("too many instances")
+var ErrInvalidName = astral.NewError("invalid name")
+
+// ErrNoVFSesLeft answers a creation of a VFS when the identity already holds
+// as many VFSes as its VFS limit.
+var ErrNoVFSesLeft = astral.NewError("no vfses left")
