@@ -8,6 +8,7 @@ import (
 	"github.com/astralp2p/astral-go/api/vfs"
 	"github.com/astralp2p/astral-go/astral"
 	"github.com/astralp2p/astral-go/astral/channel"
+	"github.com/astralp2p/astral-go/sig"
 )
 
 // writeBlobSize is the most content one blob of Write carries.
@@ -44,25 +45,11 @@ func (client *Client) Write(ctx *astral.Context, vfsID *astral.Identity, path st
 		answered <- ch.Switch(channel.Expect(&entry), channel.PassErrors, channel.FailOnEOF())
 	}()
 
-	buf := make([]byte, writeBlobSize)
-	for {
-		n, readErr := r.Read(buf)
-		if n > 0 {
-			blob := astral.Blob(buf[:n])
-			if ch.Send(&blob) != nil {
-				break // the target stopped reading; its answer says why
-			}
-		}
-		if readErr == io.EOF {
-			_ = ch.Send(&objects.CommitMsg{})
-			break
-		}
-		if readErr != nil {
-			return nil, readErr
-		}
+	if err = sendContent(ch, r); err != nil {
+		return nil, err
 	}
 
-	err = <-answered
+	err = sig.RecvErr(ctx, answered)
 	switch {
 	case err == nil:
 		return entry, nil
@@ -70,4 +57,27 @@ func (client *Client) Write(ctx *astral.Context, vfsID *astral.Identity, path st
 		return nil, ctx.Err()
 	}
 	return nil, err
+}
+
+// sendContent sends the content of r as blobs, then the commit message. It
+// returns an error of r only: when a send fails, the target stopped reading
+// and its answer says why.
+func sendContent(ch *channel.Channel, r io.Reader) error {
+	buf := make([]byte, writeBlobSize)
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			blob := astral.Blob(buf[:n])
+			if ch.Send(&blob) != nil {
+				return nil
+			}
+		}
+		if err == io.EOF {
+			_ = ch.Send(&objects.CommitMsg{})
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
 }

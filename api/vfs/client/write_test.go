@@ -77,7 +77,9 @@ func TestWriteSendsContentAndReturnsEntry(t *testing.T) {
 			return ch.Send(&vfs.Entry{Name: "x", ID: astral.ObjectID{Size: uint64(len(content))}})
 		})
 
-		entry, err := c.WithName("docs").Write(astral.NewContext(nil), vfsID, "/a/x", bytes.NewReader(want))
+		// note: this reader returns its last bytes together with io.EOF.
+		r := iotest.DataErrReader(bytes.NewReader(want))
+		entry, err := c.WithName("docs").Write(astral.NewContext(nil), vfsID, "/a/x", r)
 		if err != nil {
 			t.Fatalf("%d bytes: Write: %v", size, err)
 		}
