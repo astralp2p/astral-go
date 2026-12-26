@@ -46,7 +46,7 @@ func clientForRead(t *testing.T, handler func(q *routing.IncomingQuery, args rea
 }
 
 // The client sends the VFS, the path and the limit the op binds, and returns
-// the raw bytes the op answers.
+// the raw bytes the op answers, up to the limit when the op answers more.
 func TestReadSendsArgsAndReturnsContent(t *testing.T) {
 	vfsID := astral.GenerateIdentity()
 	content := []byte("entry bytes")
@@ -64,8 +64,8 @@ func TestReadSendsArgsAndReturnsContent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
-	if !bytes.Equal(got, content) {
-		t.Fatalf("Read = %q; want %q", got, content)
+	if want := content[:7]; !bytes.Equal(got, want) {
+		t.Fatalf("Read = %q; want %q", got, want)
 	}
 }
 
