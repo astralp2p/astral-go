@@ -39,3 +39,14 @@ func (client *Client) vfsArgs(vfsID *astral.Identity) query.Args {
 	}
 	return args
 }
+
+// ctxErr returns the error of ctx in place of err when ctx has ended.
+//
+// why: a read that ends with ctx closes the channel, so it fails as a broken
+// transport and hides why.
+func ctxErr(ctx *astral.Context, err error) error {
+	if err != nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}

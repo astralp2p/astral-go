@@ -3,6 +3,7 @@ package vfs
 import (
 	"context"
 	"io"
+	"math"
 
 	"github.com/astralp2p/astral-go/api/vfs"
 	"github.com/astralp2p/astral-go/astral"
@@ -26,7 +27,11 @@ func (client *Client) Read(ctx *astral.Context, vfsID *astral.Identity, path str
 	// would hold the call past ctx.
 	defer context.AfterFunc(ctx, func() { _ = conn.Close() })()
 
-	data, err := io.ReadAll(conn)
+	var r io.Reader = conn
+	if limit > 0 { // the target may send more than it was asked for
+		r = io.LimitReader(r, int64(min(limit, math.MaxInt64)))
+	}
+	data, err := io.ReadAll(r)
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
