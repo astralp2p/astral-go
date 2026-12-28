@@ -161,6 +161,14 @@ func TestSysObjectTypes(t *testing.T) {
 	for want, obj := range map[string]astral.Object{
 		"mod.sys.register_manager_request": &RegisterManagerRequest{},
 		"mod.sys.policy_binding":           &PolicyBinding{},
+		"mod.sys.device_class":             &DeviceClass{},
+		"mod.sys.device_os":                &DeviceOS{},
+		"mod.sys.device_arch":              &DeviceArch{},
+		"mod.sys.os_version":               &OSVersion{},
+		"mod.sys.hardware":                 &Hardware{},
+		"mod.sys.power_source":             &PowerSource{},
+		"mod.sys.battery":                  &Battery{},
+		"mod.sys.astrald_version":          &AstraldVersion{},
 	} {
 		if got := obj.ObjectType(); got != want {
 			t.Errorf("%T.ObjectType() = %q, want %q", obj, got, want)
