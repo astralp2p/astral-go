@@ -6,8 +6,8 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// DeviceClass is the physical form of the device a node runs on, one of the Class
-// constants. A reader takes any other value as ClassUnknown.
+// DeviceClass is the class of device the node's astrald build is made for, one of
+// the Class constants. A reader takes any other value as ClassUnknown.
 type DeviceClass struct {
 	Class astral.String8
 }

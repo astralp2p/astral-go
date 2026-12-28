@@ -11,7 +11,7 @@ import (
 // in the offering's order.
 func deviceFacts() []astral.Object {
 	return []astral.Object{
-		&DeviceClass{Class: ClassLaptop},
+		&DeviceClass{Class: ClassDesktop},
 		&DeviceOS{OS: "linux"},
 		&DeviceArch{Arch: "amd64"},
 		&OSVersion{Version: "Ubuntu 24.04.1 LTS"},

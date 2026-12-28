@@ -17,9 +17,7 @@ var ErrProtocolError = errors.New("protocol error")
 
 // The values of DeviceClass.Class.
 const (
-	ClassPhone    = "phone"
-	ClassTablet   = "tablet"
-	ClassLaptop   = "laptop"
+	ClassMobile   = "mobile"
 	ClassDesktop  = "desktop"
 	ClassServer   = "server"
 	ClassTV       = "tv"
