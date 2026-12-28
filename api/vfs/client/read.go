@@ -10,12 +10,13 @@ import (
 )
 
 // Read returns the content of the file at path in the VFS of vfsID and the
-// client's name, at most limit bytes. A limit of 0 reads to the end. The
-// target answers raw bytes, so a refusal, a missing file and a folder all
-// return the rejection of the query.
-func (client *Client) Read(ctx *astral.Context, vfsID *astral.Identity, path string, limit uint64) ([]byte, error) {
+// client's name, from the byte at offset and at most limit bytes. A limit of 0
+// reads to the end, and an offset equal to the size of the file returns no
+// bytes. The target answers raw bytes, so a refusal, a missing file, a folder
+// and an offset past the end all return the rejection of the query.
+func (client *Client) Read(ctx *astral.Context, vfsID *astral.Identity, path string, offset, limit uint64) ([]byte, error) {
 	args := client.vfsArgs(vfsID)
-	args["path"], args["limit"] = path, limit
+	args["path"], args["offset"], args["limit"] = path, offset, limit
 
 	conn, err := client.astral.WithTarget(client.targetID).Query(ctx, vfs.MethodRead, args)
 	if err != nil {
