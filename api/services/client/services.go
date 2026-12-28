@@ -39,6 +39,9 @@ func Default() *Client {
 
 // Event is one item of a discovery stream. Exactly one of Update, Removed,
 // NotGranted, Initial and Err is set.
+//
+// Update.Info holds an object of a type this program has no blueprint for as
+// an *astral.UnparsedObject, which cannot be written as JSON.
 type Event struct {
 	Update       *services.Update        // one complete offering
 	Open         *bool                   // with Update on a tagged stream: the provider's visibility
@@ -98,7 +101,7 @@ func (client *Client) discover(ctx *astral.Context, names []string, follow bool,
 		args["services"] = list
 	}
 	args["follow"] = follow
-	ch, err := client.queryCh(ctx, services.MethodDiscover, args)
+	ch, err := client.queryCh(ctx, services.MethodDiscover, args, channel.AllowUnparsed(true))
 	if err != nil {
 		return nil, err
 	}
@@ -171,6 +174,12 @@ type discoveryReader struct {
 // is done.
 func (r *discoveryReader) read(o astral.Object) (*Event, bool, error) {
 	switch obj := o.(type) {
+	case *astral.UnparsedObject:
+		offering, err := decodeOffering(obj)
+		if err != nil {
+			return nil, false, err
+		}
+		return r.read(offering)
 	case *services.Update:
 		return &Event{Update: obj}, false, nil
 	case *services.TaggedUpdate:
