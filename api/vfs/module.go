@@ -36,6 +36,8 @@ const (
 	// endpoint clears the evaluator. The identity needs no VFS.
 	MethodSetEvaluator = "vfs.set_evaluator"
 
+	MethodWatch = "vfs.watch"
+
 	// MethodAuthorize is the default op of a VFS evaluator, which an app
 	// serves for its own VFSes and the node for the node's. An identity has
 	// one evaluator, which answers for all its VFSes. An evaluator endpoint
