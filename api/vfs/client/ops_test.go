@@ -18,6 +18,8 @@ type opArgs struct {
 	VFS       *astral.Identity
 	Name      *string
 	Path      *string
+	From      *string
+	To        *string
 	Recursive *bool
 	Endpoint  *string
 }
@@ -48,8 +50,8 @@ func equalPtr[T comparable](a, b *T) bool {
 	return a == b || a != nil && b != nil && *a == *b
 }
 
-// opCases are the five methods, each with the arguments its op must receive
-// from a client named docs and the objects that answer it.
+// opCases are the methods that answer objects, each with the arguments its op
+// must receive from a client named docs and the objects that answer it.
 var opCases = []struct {
 	method string
 	want   opArgs
@@ -106,10 +108,45 @@ var opCases = []struct {
 			return c.Remove(ctx, vfsID, "/a", false)
 		},
 	},
+	{
+		method: "vfs.statfs",
+		want:   opArgs{Name: ptr("docs")},
+		answer: []astral.Object{&vfs.Info{Name: "docs"}},
+		call: func(c *Client, ctx *astral.Context, vfsID *astral.Identity) error {
+			_, err := c.Statfs(ctx, vfsID)
+			return err
+		},
+	},
+	{
+		method: "vfs.mkdir",
+		want:   opArgs{Name: ptr("docs"), Path: ptr("/a")},
+		answer: []astral.Object{&astral.Ack{}},
+		call: func(c *Client, ctx *astral.Context, vfsID *astral.Identity) error {
+			return c.Mkdir(ctx, vfsID, "/a")
+		},
+	},
+	{
+		method: "vfs.move",
+		want:   opArgs{Name: ptr("docs"), From: ptr("/a"), To: ptr("/b")},
+		answer: []astral.Object{&vfs.Entry{Name: "b"}},
+		call: func(c *Client, ctx *astral.Context, vfsID *astral.Identity) error {
+			_, err := c.Move(ctx, vfsID, "/a", "/b")
+			return err
+		},
+	},
+	{
+		method: "vfs.touch",
+		want:   opArgs{Name: ptr("docs"), Path: ptr("/a")},
+		answer: []astral.Object{&vfs.Entry{Name: "a"}},
+		call: func(c *Client, ctx *astral.Context, vfsID *astral.Identity) error {
+			_, err := c.Touch(ctx, vfsID, "/a")
+			return err
+		},
+	},
 }
 
-// Each method sends the arguments its op takes, and the VFS name only where the
-// op takes one.
+// Each method sends the arguments its op takes. It sends the VFS name only
+// when the client has one and the op takes one.
 func TestOpsSendTheirArgs(t *testing.T) {
 	for _, tc := range opCases {
 		t.Run(tc.method, func(t *testing.T) {
@@ -127,12 +164,21 @@ func TestOpsSendTheirArgs(t *testing.T) {
 				return nil
 			})
 
-			if err := tc.call(c.WithName("docs"), astral.NewContext(nil), vfsID); err != nil {
-				t.Fatalf("call: %v", err)
-			}
-			if !got.VFS.IsEqual(vfsID) || !equalPtr(got.Name, tc.want.Name) || !equalPtr(got.Path, tc.want.Path) ||
-				!equalPtr(got.Recursive, tc.want.Recursive) || !equalPtr(got.Endpoint, tc.want.Endpoint) {
-				t.Fatalf("sent %+v; want %+v", got, tc.want)
+			unnamed := tc.want
+			unnamed.Name = nil
+			for _, call := range []struct {
+				client *Client
+				want   opArgs
+			}{{c.WithName("docs"), tc.want}, {c, unnamed}} {
+				if err := tc.call(call.client, astral.NewContext(nil), vfsID); err != nil {
+					t.Fatalf("call: %v", err)
+				}
+				want := call.want
+				if !got.VFS.IsEqual(vfsID) || !equalPtr(got.Name, want.Name) || !equalPtr(got.Path, want.Path) ||
+					!equalPtr(got.From, want.From) || !equalPtr(got.To, want.To) ||
+					!equalPtr(got.Recursive, want.Recursive) || !equalPtr(got.Endpoint, want.Endpoint) {
+					t.Fatalf("sent %+v; want %+v", got, want)
+				}
 			}
 		})
 	}
@@ -232,20 +278,61 @@ func TestLsReturnsEveryEntry(t *testing.T) {
 	}
 }
 
-// Stat returns the entry the node answers.
-func TestStatReturnsTheEntry(t *testing.T) {
+// Stat, Move and Touch return the entry the node answers.
+func TestEntryOpsReturnTheEntry(t *testing.T) {
 	want := &vfs.Entry{Name: "docs", ID: astral.ObjectID{Size: 5}, Flags: vfs.FlagFolder}
-	c := clientForOp(t, "vfs.stat", func(q *routing.IncomingQuery, _ opArgs) error {
+	for method, call := range map[string]func(c *Client, ctx *astral.Context, vfsID *astral.Identity) (*vfs.Entry, error){
+		"vfs.stat": func(c *Client, ctx *astral.Context, vfsID *astral.Identity) (*vfs.Entry, error) {
+			return c.Stat(ctx, vfsID, "/docs")
+		},
+		"vfs.move": func(c *Client, ctx *astral.Context, vfsID *astral.Identity) (*vfs.Entry, error) {
+			return c.Move(ctx, vfsID, "/old", "/docs")
+		},
+		"vfs.touch": func(c *Client, ctx *astral.Context, vfsID *astral.Identity) (*vfs.Entry, error) {
+			return c.Touch(ctx, vfsID, "/docs")
+		},
+	} {
+		t.Run(method, func(t *testing.T) {
+			c := clientForOp(t, method, func(q *routing.IncomingQuery, _ opArgs) error {
+				ch := q.Accept()
+				defer ch.Close()
+				return ch.Send(want)
+			})
+
+			got, err := call(c, astral.NewContext(nil), astral.GenerateIdentity())
+			if err != nil {
+				t.Fatalf("call: %v", err)
+			}
+			if got.Name != want.Name || got.ID != want.ID || got.Flags != want.Flags {
+				t.Fatalf("entry = %+v; want %+v", got, want)
+			}
+		})
+	}
+}
+
+// Statfs returns the facts the node answers.
+func TestStatfsReturnsTheInfo(t *testing.T) {
+	want := &vfs.Info{
+		VFS:       astral.GenerateIdentity(),
+		Name:      "docs",
+		Root:      astral.ObjectID{Size: 5},
+		Usage:     10,
+		Quota:     20,
+		VFSUsage:  3,
+		VFSInodes: 4,
+	}
+	c := clientForOp(t, "vfs.statfs", func(q *routing.IncomingQuery, _ opArgs) error {
 		ch := q.Accept()
 		defer ch.Close()
 		return ch.Send(want)
 	})
 
-	got, err := c.Stat(astral.NewContext(nil), astral.GenerateIdentity(), "/docs")
+	got, err := c.Statfs(astral.NewContext(nil), want.VFS)
 	if err != nil {
-		t.Fatalf("Stat: %v", err)
+		t.Fatalf("Statfs: %v", err)
 	}
-	if got.Name != want.Name || got.ID != want.ID || got.Flags != want.Flags {
-		t.Fatalf("Stat = %+v; want %+v", got, want)
+	if !got.VFS.IsEqual(want.VFS) || got.Name != want.Name || got.Root != want.Root || got.Usage != want.Usage ||
+		got.Quota != want.Quota || got.VFSUsage != want.VFSUsage || got.VFSInodes != want.VFSInodes {
+		t.Fatalf("Statfs = %+v; want %+v", got, want)
 	}
 }
