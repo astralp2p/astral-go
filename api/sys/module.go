@@ -10,6 +10,8 @@ const ModuleName = "sys"
 const Service = ModuleName
 
 const (
+	MethodBattery         = "sys.battery"
+	MethodDevice          = "sys.device"
 	MethodRegisterManager = "sys.register_manager"
 )
 
