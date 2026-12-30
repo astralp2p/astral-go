@@ -115,10 +115,10 @@ func checkRefs(t *testing.T, got, want []*user.SwarmStateRef) {
 	}
 }
 
-// The ref names the entry's file in the sending node's VFS.
+// The ref names the entry's file in the sending node's VFS named SwarmStateVFS.
 func TestSwarmStateRefPath(t *testing.T) {
 	ref := refOf(t, astral.NewString8("entry a"))
-	want := "/swarmstate/" + string(ref.Kind) + "/" + ref.ID.String()
+	want := "/" + string(ref.Kind) + "/" + ref.ID.String()
 	if ref.Path() != want {
 		t.Fatalf("Path() = %q; want %q", ref.Path(), want)
 	}
