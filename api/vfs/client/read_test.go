@@ -73,11 +73,11 @@ func TestReadSendsArgsAndReturnsContent(t *testing.T) {
 				return err
 			})
 
-			got, err := c.Read(astral.NewContext(nil), vfsID, "/swarmstate/k/x", tc.offset, tc.limit)
+			got, err := c.Read(astral.NewContext(nil), vfsID, "/k/x", tc.offset, tc.limit)
 			if err != nil {
 				t.Fatalf("Read: %v", err)
 			}
-			if !sent.VFS.IsEqual(vfsID) || sent.Name != nil || sent.Path != "/swarmstate/k/x" ||
+			if !sent.VFS.IsEqual(vfsID) || sent.Name != nil || sent.Path != "/k/x" ||
 				sent.Offset != tc.offset || sent.Limit != tc.limit {
 				t.Fatalf("sent %+v; want the VFS, the path, offset %d, limit %d and no name", sent, tc.offset, tc.limit)
 			}
