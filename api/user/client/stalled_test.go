@@ -22,7 +22,7 @@ func stalledClient(t *testing.T) *Client {
 	for _, name := range []string{
 		user.OpBootstrap, user.OpContract, user.OpDeriveIdentity, user.OpExpel, user.OpInfo,
 		user.OpJoin, user.OpAdopt, user.OpListExpelled, user.OpListSiblings, user.OpIntroduce,
-		user.OpSwarmStatus, user.OpFollowSwarmState, user.OpExchangeMembership,
+		user.OpSwarmStatus, user.OpFollowSwarmState, user.OpReadSwarmStateEntry, user.OpExchangeMembership,
 		user.OpSwarmRequests, user.OpAnswerRequest, user.OpCarryJoin, user.OpFileExpelRequest,
 	} {
 		op, err := routing.NewOp(func(_ *astral.Context, q *routing.IncomingQuery) error {
@@ -66,6 +66,10 @@ func TestEveryCallEndsWithCtx(t *testing.T) {
 			for range ids {
 			}
 			return *errPtr
+		},
+		"ReadSwarmStateEntry": func(ctx *astral.Context) error { _, err := c.ReadSwarmStateEntry(ctx, object); return err },
+		"ReadSwarmStateEntries": func(ctx *astral.Context) error {
+			return c.ReadSwarmStateEntries(ctx, []*astral.ObjectID{object}, func(astral.Object, error) {})
 		},
 		"ExchangeMembership": func(ctx *astral.Context) error {
 			_, err := c.ExchangeMembership(ctx, signedMembership(t, node, 1))
