@@ -190,7 +190,7 @@ func TestActionsRoundTrip(t *testing.T) {
 	actor := astral.GenerateIdentity()
 
 	var buf bytes.Buffer
-	in := &ReadAction{Check: auth.NewCheck(actor), VFSID: vfsID, Name: DefaultName, Path: "/swarmstate/k/id"}
+	in := &ReadAction{Check: auth.NewCheck(actor), VFSID: vfsID, Name: DefaultName, Path: "/k/id"}
 	if _, err := in.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}
