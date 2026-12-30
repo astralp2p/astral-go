@@ -34,12 +34,16 @@ func collectAnswers(got *[]answer) func(astral.Object, error) {
 }
 
 // The client names the entry in the id argument and returns the one answer: an
-// entry, an entry of a type this process has no blueprint for, or the error of
-// the target. A stream that ends before the answer is an unexpected end.
+// entry, an entry this process cannot decode, or the error of the target. A
+// stream that ends before the answer, and an answer larger than the ID says, are
+// an unexpected end.
 func TestReadClientReadsOneEntry(t *testing.T) {
 	known := astral.NewString8("entry")
 	unknown := astral.NewUnparsedObject("test.unknown_entry", []byte{1, 2, 3})
+	// why malformed: a string8 of length 9 with one byte.
+	malformed := astral.NewUnparsedObject(known.ObjectType(), []byte{9, 1})
 	refused := objectID(t, astral.NewString8("refused"))
+	large := objectID(t, astral.NewString8("large"))
 	cut := objectID(t, astral.NewString8("cut"))
 	c := clientForOp(t, "user.read_swarm_state_entry", func(_ *astral.Context, q *routing.IncomingQuery, args readArgs) error {
 		ch := q.Accept()
@@ -49,6 +53,11 @@ func TestReadClientReadsOneEntry(t *testing.T) {
 			return ch.Send(known)
 		case args.ID.IsEqual(objectID(t, unknown)):
 			return ch.Send(unknown)
+		case args.ID.IsEqual(objectID(t, malformed)):
+			return ch.Send(malformed)
+		case args.ID.IsEqual(large):
+			_ = ch.Send(astral.NewUnparsedObject("test.large", make([]byte, 1<<20)))
+			return nil
 		case args.ID.IsEqual(refused):
 			return ch.Send(auth.ErrNotPermitted)
 		}
@@ -56,7 +65,7 @@ func TestReadClientReadsOneEntry(t *testing.T) {
 	})
 	ctx := astral.NewContext(nil)
 
-	for _, want := range []astral.Object{known, unknown} {
+	for _, want := range []astral.Object{known, unknown, malformed} {
 		got, err := c.ReadSwarmStateEntry(ctx, objectID(t, want))
 		if err != nil || !objectID(t, got).IsEqual(objectID(t, want)) {
 			t.Errorf("read %v = %#v, %v; want the entry", want.ObjectType(), got, err)
@@ -65,8 +74,20 @@ func TestReadClientReadsOneEntry(t *testing.T) {
 	if got, err := c.ReadSwarmStateEntry(ctx, refused); got != nil || !errors.Is(err, auth.ErrNotPermitted) {
 		t.Errorf("a refused read = %#v, %v; want %v", got, err, auth.ErrNotPermitted)
 	}
-	if got, err := c.ReadSwarmStateEntry(ctx, cut); got != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Errorf("a cut read = %#v, %v; want %v", got, err, io.ErrUnexpectedEOF)
+	for name, id := range map[string]*astral.ObjectID{"cut": cut, "large": large} {
+		if got, err := c.ReadSwarmStateEntry(ctx, id); got != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Errorf("a %v answer = %v, %v; want %v", name, got, err, io.ErrUnexpectedEOF)
+		}
+	}
+
+	big := astral.NewUnparsedObject("test.big_entry", make([]byte, 64<<10))
+	c = clientForOp(t, "user.read_swarm_state_entry", func(_ *astral.Context, q *routing.IncomingQuery, _ readArgs) error {
+		ch := q.Accept()
+		defer ch.Close()
+		return ch.Send(big)
+	})
+	if got, err := c.ReadSwarmStateEntry(ctx, objectID(t, big)); err != nil || !objectID(t, got).IsEqual(objectID(t, big)) {
+		t.Errorf("read an entry of 64 KiB = %v, %v; want the entry", got, err)
 	}
 }
 

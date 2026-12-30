@@ -1,7 +1,11 @@
 package user
 
 import (
+	"bytes"
+	"context"
+	"errors"
 	"io"
+	"math"
 
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/astral"
@@ -9,22 +13,66 @@ import (
 	"github.com/astralp2p/astral-go/lib/query"
 )
 
+// minEntryAnswer is the least ReadSwarmStateEntry reads of an answer.
+// why: a refusal may be longer than a small entry.
+const minEntryAnswer = 4 << 10
+
 // ReadSwarmStateEntry reads the entry id names from the target node's
-// SwarmState. An entry of a type this process has no blueprint for is an
-// *astral.UnparsedObject. id must not be nil.
+// SwarmState. An entry this process cannot decode, for want of a blueprint or
+// because its payload does not fit the one it has, is an
+// *astral.UnparsedObject. id must be a full ID: the call reads no more than its
+// size, or minEntryAnswer when that is larger.
 //
 // The target answers the user and the members of its swarm with every entry,
 // and a hosted app with the entries it may see; it refuses others. The call
 // does not check that the answer is the entry id names.
-func (client *Client) ReadSwarmStateEntry(ctx *astral.Context, id *astral.ObjectID) (entry astral.Object, err error) {
-	ch, err := client.queryCh(ctx, user.OpReadSwarmStateEntry, query.Args{"id": id}, channel.AllowUnparsed(true))
+func (client *Client) ReadSwarmStateEntry(ctx *astral.Context, id *astral.ObjectID) (astral.Object, error) {
+	conn, err := client.astral.WithTarget(client.targetID).Query(ctx, user.OpReadSwarmStateEntry, query.Args{"id": id})
 	if err != nil {
 		return nil, err
 	}
-	defer ch.Close()
+	defer conn.Close()
+	// why: a target that stops sending would hold the call past ctx.
+	defer context.AfterFunc(ctx, func() { _ = conn.Close() })()
 
-	err = readAnswer(ctx, ch, &entry)
-	return entry, err
+	// why the size of id: the frame of an entry is as long as its canonical form,
+	// with the length of the payload in place of the stamp.
+	limit := min(max(id.Size, minEntryAnswer), math.MaxInt64)
+	entry, err := readEntryFrame(io.LimitReader(conn, int64(limit)))
+	if err = ctxErr(ctx, err); err != nil {
+		return nil, err
+	}
+	if refusal, ok := entry.(astral.Error); ok {
+		return nil, refusal
+	}
+	return entry, nil
+}
+
+// readEntryFrame reads one object of a binary channel, or an
+// *astral.UnparsedObject when it does not decode.
+// why not a channel: its receiver drops the bytes of an object of a known type
+// that does not decode, and the caller needs them to check the ID.
+func readEntryFrame(r io.Reader) (astral.Object, error) {
+	var typ astral.ObjectType
+	var payload astral.Bytes32
+	_, err := typ.ReadFrom(r)
+	if err == nil {
+		_, err = payload.ReadFrom(r)
+	}
+	switch {
+	case errors.Is(err, io.EOF):
+		return nil, io.ErrUnexpectedEOF
+	case err != nil:
+		return nil, err
+	}
+
+	obj := astral.New(typ.String())
+	if obj != nil {
+		if _, err := obj.ReadFrom(bytes.NewReader(payload)); err == nil {
+			return obj, nil
+		}
+	}
+	return astral.NewUnparsedObject(typ.String(), payload), nil
 }
 
 // ReadSwarmStateEntry calls the operation on the default client.
