@@ -33,9 +33,8 @@ naming the caller, they act on the caller's own mailbox. For any other mailbox:
   mailbox. The authority decides: no root rule answers the action, so a
   handler registered for it or the external authority the node names for it
   grants the read. A node with neither refuses every delegated read.
-* No clause carries `mod.messaging.read_mailbox_action`: the action refuses
-  every clause, constrained or not. No contract carries a delegated read, and
-  the authority is asked about the reader alone.
+* A contract lends a delegated read only from an issuer that the external
+  authority allows the same read. The action takes no constraints.
 * A delegated read never stamps. No message it answers, a reply under
   `full` included, is marked read, and no sender is told a body was collected.
 

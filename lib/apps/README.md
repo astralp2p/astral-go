@@ -114,7 +114,12 @@ its host registered holds `mod.apphost.hosted_identity_role` on that host,
 which backs the actions below. The app asks for another action, such as
 `mod.vfs.read_action`, with `apphost.request_contract`, which answers with a
 signed contract. The contract passes an action on only when its issuer holds
-the action through a role marked `ChainRoot()`.
+the action through a role marked `ChainRoot()`, or when the node's external
+authority allows the issuer the action.
+
+An app defines an action of its own as a type that embeds `auth.Check`, pushes
+it to the node with `WithBlueprintSync`, and asks the node about it with the
+`auth` client's `Authorize`.
 
 | Option | Node op | Action |
 |---|---|---|
@@ -124,6 +129,7 @@ the action through a role marked `ChainRoot()`.
 | `WithObjectSearcher` | `objects.register_searcher` | `mod.objects.register_searcher_action` |
 | `WithObjectDescriber` | `objects.register_describer` | `mod.objects.register_describer_action` |
 | `WithBlueprintSync` | `objects.blueprints`, `objects.register_blueprint` | `mod.objects.read_blueprint_action`, `mod.objects.register_blueprint_action` |
+| `auth` client `Authorize` | `auth.authorize` | `mod.auth.ask_authorization_action` |
 | `crypto` client `RegisterSigner` | `crypto.register_signer` | `mod.crypto.register_signer_action` |
 
 A refused `objects.blueprints` fails the first registration with

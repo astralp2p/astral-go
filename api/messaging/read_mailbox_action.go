@@ -8,7 +8,8 @@ import (
 )
 
 // ReadMailboxAction allows the identity to list and read the mailbox of MailboxID. It grants no stamp, send, archive
-// or wait. No contract carries it: a node signs with the key of every identity it minted, so no contract proves consent.
+// or wait. Only a node's external authority answers it, for the reader or for an identity that lends the read to the
+// reader by contract. A contract from the mailbox's own identity lends nothing unless the authority allows that identity.
 type ReadMailboxAction struct {
 	auth.Check
 	MailboxID *astral.Identity

@@ -48,20 +48,54 @@ var _ crypto.SignableTextObject = &Contract{}
 
 func (Clause) ObjectType() string { return "mod.auth.clause" }
 
-func (p Clause) WriteTo(w io.Writer) (int64, error)   { return astral.Objectify(&p).WriteTo(w) }
-func (p *Clause) ReadFrom(r io.Reader) (int64, error) { return astral.Objectify(p).ReadFrom(r) }
+func (p Clause) WriteTo(w io.Writer) (int64, error) { return astral.Objectify(&p).WriteTo(w) }
+
+// ReadFrom keeps a constraint whose type this process has no blueprint for as an *astral.UnparsedObject, so the
+// contract still decodes and encodes to the bytes its parties signed. Such a clause allows nothing.
+func (p *Clause) ReadFrom(r io.Reader) (n int64, err error) {
+	var c struct {
+		Type        astral.String8
+		Constraints *constraints
+		Delegation  astral.Uint8
+	}
+	if n, err = astral.Objectify(&c).ReadFrom(r); err != nil {
+		return n, err
+	}
+	*p = Clause{Type: c.Type, Delegation: c.Delegation}
+	if c.Constraints != nil {
+		p.Constraints = &c.Constraints.Bundle
+	}
+	return n, nil
+}
+
+// constraints is a bundle that reads a member of an unknown type instead of failing on it.
+type constraints struct{ astral.Bundle }
+
+func (c *constraints) ReadFrom(r io.Reader) (int64, error) { return c.ReadFromUnparsed(r) }
 
 func (p Clause) MarshalJSON() ([]byte, error)  { return astral.Objectify(&p).MarshalJSON() }
 func (p *Clause) UnmarshalJSON(b []byte) error { return astral.Objectify(p).UnmarshalJSON(b) }
 
-func (p *Clause) Allows(a Authorizable) bool {
-	if string(p.Type) != a.ObjectType() {
+// Allows reports whether the clause names the type of a and its constraints accept a. A constraint of a type this
+// process does not know accepts nothing, and neither does one on an action of a type registered at runtime, which
+// only an external authority judges.
+func (p *Clause) Allows(a astral.Object) bool {
+	_, unparsed := unparsedConstraint(p.Constraints)
+	if string(p.Type) != a.ObjectType() || unparsed {
 		return false
 	}
 	if ca, ok := a.(Constrainable); ok {
 		return ca.ApplyConstraints(p.Constraints)
 	}
 	return NoConstraints(p.Constraints)
+}
+
+// unparsedConstraint returns the first constraint of a type this process has no blueprint for.
+func unparsedConstraint(cs *astral.Bundle) (*astral.UnparsedObject, bool) {
+	if cs == nil {
+		return nil, false
+	}
+	return astral.First[*astral.UnparsedObject](cs.Objects())
 }
 
 func (c *Contract) HasClause(typ string) []*Clause {

@@ -3,6 +3,7 @@ package astral
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -116,8 +117,14 @@ func (b *Bundle) WriteTo(w io.Writer) (n int64, err error) {
 	return
 }
 
-// ReadFrom reads Bundle's payload from the reader.
-func (b *Bundle) ReadFrom(r io.Reader) (n int64, err error) {
+// ReadFrom reads Bundle's payload from the reader. A member of an unknown type fails the read.
+func (b *Bundle) ReadFrom(r io.Reader) (n int64, err error) { return b.readFrom(r, false) }
+
+// ReadFromUnparsed reads as ReadFrom does, and keeps a member with no blueprint as an *UnparsedObject. Such a member
+// has the same Object ID and writes the same bytes as the decoded one.
+func (b *Bundle) ReadFromUnparsed(r io.Reader) (n int64, err error) { return b.readFrom(r, true) }
+
+func (b *Bundle) readFrom(r io.Reader, allowUnparsed bool) (n int64, err error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
@@ -156,6 +163,9 @@ func (b *Bundle) ReadFrom(r io.Reader) (n int64, err error) {
 		// one, so a Bundle anywhere in a nested payload reset the depth guard for
 		// everything below it — and it dropped the per-call Blueprints registry too.
 		o, _, err = Decode(or.sub(buf), WithBlueprints(or.resolve()))
+		if allowUnparsed && errors.Is(err, ErrBlueprintNotFound) {
+			o, err = unparsedMember(buf)
+		}
 		if err != nil {
 			return
 		}
@@ -169,6 +179,16 @@ func (b *Bundle) ReadFrom(r io.Reader) (n int64, err error) {
 	b.objects, b.index = objects, index
 
 	return
+}
+
+// unparsedMember returns the member a bundle block holds without decoding its payload.
+func unparsedMember(block []byte) (Object, error) {
+	r := bytes.NewReader(block)
+	typ, _, err := ShortTypeDecoder(r)
+	if err != nil {
+		return nil, err
+	}
+	return NewUnparsedObject(typ, block[len(block)-r.Len():]), nil
 }
 
 // appendUnique adds o to a bundle under construction, rejecting a duplicate Object ID.

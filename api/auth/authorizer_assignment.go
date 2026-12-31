@@ -7,11 +7,13 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// AuthorizerAssignment names the external authorizer the node asks about one
+// AuthorizerAssignment names an external authorizer the node asks about one
 // action type, after its handlers and the contract chain have not allowed it.
 //
-// A nil Actor makes the assignment action-wide. An assignment with an Actor
-// answers for that actor alone and takes precedence over the action-wide one.
+// A nil Actor makes the assignment action-wide. Assignments with an Actor
+// answer for that actor alone and take precedence over the action-wide ones.
+// One Action and Actor may have several, each with an Endpoint of its own, and
+// then one yes is enough.
 //
 // Endpoint selects the transport by scheme: http://, https:// or astral://.
 // An http endpoint authenticates with at most one of TokenFile (a file holding

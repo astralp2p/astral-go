@@ -31,9 +31,8 @@ mod.messaging.read_mailbox_action (ReadMailboxAction) for it; the caller's own
 mailbox need not be hosted there. The authority decides: no root rule answers
 the action, so a handler registered for it or the external authority the node
 names for it grants the read, and a node with neither refuses every delegated
-read. No clause carries the action: ReadMailboxAction refuses every clause, so
-no contract carries a delegated read and the authority is asked about the
-reader alone. A delegated read never stamps: no message it answers, reply
+read. A contract lends the read only from an issuer that the external authority
+allows the same read. A delegated read never stamps: no message it answers, reply
 included, is marked read, and no sender is told a body was collected.
 MethodSendMessage, MethodWait and MethodArchive name no mailbox and act on the
 caller's own.
