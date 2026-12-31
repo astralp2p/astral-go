@@ -8,7 +8,7 @@ const (
 	CodeInternalError
 )
 
-// note: 5 is not a generic code; a messaging node that predates ErrNotAdmitted sends it as RejectNotAdmitted.
+// note: 5 is not a generic code and stays unassigned; an earlier node sends it when it does not admit a message.
 const (
 	// CodeTimeout - the query was not answered in time (an HTTP 504).
 	CodeTimeout = 6

@@ -12,15 +12,14 @@ func stamped(origin any) *InFlightQuery {
 
 func TestOriginPredicates(t *testing.T) {
 	tests := []struct {
-		name                      string
-		origin                    any
-		isLocal, isNetwork, isMCP bool
+		name               string
+		origin             any
+		isLocal, isNetwork bool
 	}{
-		{"unset", nil, true, false, false},
-		{"empty", "", true, false, false},
-		{"local", OriginLocal, true, false, false},
-		{"network", OriginNetwork, false, true, false},
-		{"mcp", OriginMCP, false, false, true},
+		{"unset", nil, true, false},
+		{"empty", "", true, false},
+		{"local", OriginLocal, true, false},
+		{"network", OriginNetwork, false, true},
 	}
 
 	for _, test := range tests {
@@ -33,21 +32,18 @@ func TestOriginPredicates(t *testing.T) {
 			if got := q.IsNetwork(); got != test.isNetwork {
 				t.Errorf("IsNetwork() = %v, want %v", got, test.isNetwork)
 			}
-			if got := q.IsMCP(); got != test.isMCP {
-				t.Errorf("IsMCP() = %v, want %v", got, test.isMCP)
-			}
 		})
 	}
 }
 
-// an origin this build does not know is neither local nor network nor MCP, so a
+// an origin this build does not know is neither local nor network, so a
 // guard written as a positive test refuses it and one written against a named
 // value does not.
 func TestUnknownOriginMatchesNoPredicate(t *testing.T) {
 	q := stamped("something-else")
 
-	if q.IsLocal() || q.IsNetwork() || q.IsMCP() {
-		t.Fatalf("unknown origin matched a predicate: local=%v network=%v mcp=%v",
-			q.IsLocal(), q.IsNetwork(), q.IsMCP())
+	if q.IsLocal() || q.IsNetwork() {
+		t.Fatalf("unknown origin matched a predicate: local=%v network=%v",
+			q.IsLocal(), q.IsNetwork())
 	}
 }
