@@ -13,11 +13,11 @@ import (
 	"github.com/astralp2p/astral-go/lib/query"
 )
 
-// minEntryAnswer is the least ReadSwarmStateEntry reads of an answer.
+// minEntryAnswer is the least GetSwarmEntry reads of an answer.
 // why: a refusal may be longer than a small entry.
 const minEntryAnswer = 4 << 10
 
-// ReadSwarmStateEntry reads the entry id names from the target node's
+// GetSwarmEntry reads the entry id names from the target node's
 // SwarmState. An entry this process cannot decode, for want of a blueprint or
 // because its payload does not fit the one it has, is an
 // *astral.UnparsedObject. id must be a full ID: the call reads no more than its
@@ -26,8 +26,8 @@ const minEntryAnswer = 4 << 10
 // The target answers the user and the members of its swarm with every entry,
 // and a hosted app with the entries it may see; it refuses others. The call
 // does not check that the answer is the entry id names.
-func (client *Client) ReadSwarmStateEntry(ctx *astral.Context, id *astral.ObjectID) (astral.Object, error) {
-	conn, err := client.astral.WithTarget(client.targetID).Query(ctx, user.OpReadSwarmStateEntry, query.Args{"id": id})
+func (client *Client) GetSwarmEntry(ctx *astral.Context, id *astral.ObjectID) (astral.Object, error) {
+	conn, err := client.astral.WithTarget(client.targetID).Query(ctx, user.OpGetSwarmEntry, query.Args{"id": id})
 	if err != nil {
 		return nil, err
 	}
@@ -75,24 +75,24 @@ func readEntryFrame(r io.Reader) (astral.Object, error) {
 	return astral.NewUnparsedObject(typ.String(), payload), nil
 }
 
-// ReadSwarmStateEntry calls the operation on the default client.
-func ReadSwarmStateEntry(ctx *astral.Context, id *astral.ObjectID) (astral.Object, error) {
-	return Default().ReadSwarmStateEntry(ctx, id)
+// GetSwarmEntry calls the operation on the default client.
+func GetSwarmEntry(ctx *astral.Context, id *astral.ObjectID) (astral.Object, error) {
+	return Default().GetSwarmEntry(ctx, id)
 }
 
-// ReadSwarmStateEntries reads the entries that ids name from the target
+// GetSwarmEntries reads the entries that ids name from the target
 // node's SwarmState, in one batch. got runs once for each answer, in the
 // order of ids: with the entry, or with the error the target answered for
 // that ID. An entry of a type this process has no blueprint for arrives as an
 // *astral.UnparsedObject. ids must hold no nil.
 //
 // The target answers only the user and the members of its swarm; a hosted app
-// reads one entry at a time (ReadSwarmStateEntry). A refusal sent
+// reads one entry at a time (GetSwarmEntry). A refusal sent
 // as its only answer reaches got, and the call returns it: a stream the target
 // ends before its eos returns the last error it answered, or
 // io.ErrUnexpectedEOF.
-func (client *Client) ReadSwarmStateEntries(ctx *astral.Context, ids []*astral.ObjectID, got func(entry astral.Object, err error)) error {
-	ch, err := client.queryCh(ctx, user.OpReadSwarmStateEntry, nil, channel.AllowUnparsed(true))
+func (client *Client) GetSwarmEntries(ctx *astral.Context, ids []*astral.ObjectID, got func(entry astral.Object, err error)) error {
+	ch, err := client.queryCh(ctx, user.OpGetSwarmEntry, nil, channel.AllowUnparsed(true))
 	if err != nil {
 		return err
 	}
@@ -129,9 +129,9 @@ func (client *Client) ReadSwarmStateEntries(ctx *astral.Context, ids []*astral.O
 	return io.ErrUnexpectedEOF
 }
 
-// ReadSwarmStateEntries calls the operation on the default client.
-func ReadSwarmStateEntries(ctx *astral.Context, ids []*astral.ObjectID, got func(entry astral.Object, err error)) error {
-	return Default().ReadSwarmStateEntries(ctx, ids, got)
+// GetSwarmEntries calls the operation on the default client.
+func GetSwarmEntries(ctx *astral.Context, ids []*astral.ObjectID, got func(entry astral.Object, err error)) error {
+	return Default().GetSwarmEntries(ctx, ids, got)
 }
 
 // sendIDs sends ids, then the eos that asks the target to end its answers

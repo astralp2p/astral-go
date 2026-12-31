@@ -14,7 +14,7 @@ import (
 )
 
 // followArgs mirrors the arguments the sync ticket gives
-// user.follow_swarm_state. The op binder skips a key it does not declare, so
+// user.follow_swarmstate. The op binder skips a key it does not declare, so
 // a client that names the flag anything else leaves Follow false.
 type followArgs struct {
 	Follow bool
@@ -52,7 +52,7 @@ func TestFollowClientSendsFollowFlag(t *testing.T) {
 	for _, follow := range []bool{false, true} {
 		t.Run(fmt.Sprint("follow=", follow), func(t *testing.T) {
 			bound := make(chan bool, 1)
-			c := clientForOp(t, "user.follow_swarm_state", func(_ *astral.Context, q *routing.IncomingQuery, args followArgs) error {
+			c := clientForOp(t, "user.follow_swarmstate", func(_ *astral.Context, q *routing.IncomingQuery, args followArgs) error {
 				bound <- args.Follow
 
 				ch := q.Accept()
@@ -70,13 +70,13 @@ func TestFollowClientSendsFollowFlag(t *testing.T) {
 				return nil
 			})
 
-			refs, errPtr := c.FollowSwarmState(astral.NewContext(nil), follow)
+			refs, errPtr := c.FollowSwarmstate(astral.NewContext(nil), follow)
 			var got []*user.SwarmStateRef
 			for ref := range refs {
 				got = append(got, ref)
 			}
 			if *errPtr != nil {
-				t.Fatalf("FollowSwarmState: %v", *errPtr)
+				t.Fatalf("FollowSwarmstate: %v", *errPtr)
 			}
 
 			if b := <-bound; b != follow {
@@ -135,7 +135,7 @@ func TestSwarmStateRefPath(t *testing.T) {
 // and returns the refs the caller got and the error the call set.
 func followFrom(t *testing.T, follow bool, replies ...astral.Object) ([]*user.SwarmStateRef, error) {
 	t.Helper()
-	c := clientForOp(t, "user.follow_swarm_state", func(_ *astral.Context, q *routing.IncomingQuery, _ followArgs) error {
+	c := clientForOp(t, "user.follow_swarmstate", func(_ *astral.Context, q *routing.IncomingQuery, _ followArgs) error {
 		ch := q.Accept()
 		defer ch.Close()
 		for _, o := range replies {
@@ -146,7 +146,7 @@ func followFrom(t *testing.T, follow bool, replies ...astral.Object) ([]*user.Sw
 		return nil
 	})
 
-	refs, errPtr := c.FollowSwarmState(astral.NewContext(nil), follow)
+	refs, errPtr := c.FollowSwarmstate(astral.NewContext(nil), follow)
 	var got []*user.SwarmStateRef
 	for ref := range refs {
 		got = append(got, ref)
@@ -196,7 +196,7 @@ func TestFollowClientClosesTheChannelWhenTheQueryFails(t *testing.T) {
 		return q.Reject()
 	})
 
-	refs, errPtr := c.FollowSwarmState(astral.NewContext(nil), true)
+	refs, errPtr := c.FollowSwarmstate(astral.NewContext(nil), true)
 	select {
 	case ref, ok := <-refs:
 		if ok {
