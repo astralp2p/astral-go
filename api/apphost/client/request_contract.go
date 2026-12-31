@@ -16,6 +16,9 @@ import (
 // caller stays connected. A later call with the same permits re-attaches to
 // the same request.
 //
+// For an action of a type an app registered, the host issues the contract itself
+// or refuses, and files no request.
+//
 // The query carries no arguments: the permits travel on the channel, ended by
 // eos. progress, when not nil, runs for each object the host sends before the
 // contract, in order, such as the request's entry ID and the answers to the
