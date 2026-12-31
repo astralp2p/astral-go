@@ -13,7 +13,7 @@ import (
 )
 
 // readArgs mirrors the arguments the sync ticket gives
-// user.read_swarm_state_entry. Without an id the op runs its batch mode.
+// user.get_swarm_entry. Without an id the op runs its batch mode.
 type readArgs struct {
 	ID       *astral.ObjectID
 	Unparsed bool
@@ -45,7 +45,7 @@ func TestReadClientReadsOneEntry(t *testing.T) {
 	refused := objectID(t, astral.NewString8("refused"))
 	large := objectID(t, astral.NewString8("large"))
 	cut := objectID(t, astral.NewString8("cut"))
-	c := clientForOp(t, "user.read_swarm_state_entry", func(_ *astral.Context, q *routing.IncomingQuery, args readArgs) error {
+	c := clientForOp(t, "user.get_swarm_entry", func(_ *astral.Context, q *routing.IncomingQuery, args readArgs) error {
 		ch := q.Accept()
 		defer ch.Close()
 		switch {
@@ -66,27 +66,27 @@ func TestReadClientReadsOneEntry(t *testing.T) {
 	ctx := astral.NewContext(nil)
 
 	for _, want := range []astral.Object{known, unknown, malformed} {
-		got, err := c.ReadSwarmStateEntry(ctx, objectID(t, want))
+		got, err := c.GetSwarmEntry(ctx, objectID(t, want))
 		if err != nil || !objectID(t, got).IsEqual(objectID(t, want)) {
 			t.Errorf("read %v = %#v, %v; want the entry", want.ObjectType(), got, err)
 		}
 	}
-	if got, err := c.ReadSwarmStateEntry(ctx, refused); got != nil || !errors.Is(err, auth.ErrNotPermitted) {
+	if got, err := c.GetSwarmEntry(ctx, refused); got != nil || !errors.Is(err, auth.ErrNotPermitted) {
 		t.Errorf("a refused read = %#v, %v; want %v", got, err, auth.ErrNotPermitted)
 	}
 	for name, id := range map[string]*astral.ObjectID{"cut": cut, "large": large} {
-		if got, err := c.ReadSwarmStateEntry(ctx, id); got != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
+		if got, err := c.GetSwarmEntry(ctx, id); got != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
 			t.Errorf("a %v answer = %v, %v; want %v", name, got, err, io.ErrUnexpectedEOF)
 		}
 	}
 
 	big := astral.NewUnparsedObject("test.big_entry", make([]byte, 64<<10))
-	c = clientForOp(t, "user.read_swarm_state_entry", func(_ *astral.Context, q *routing.IncomingQuery, _ readArgs) error {
+	c = clientForOp(t, "user.get_swarm_entry", func(_ *astral.Context, q *routing.IncomingQuery, _ readArgs) error {
 		ch := q.Accept()
 		defer ch.Close()
 		return ch.Send(big)
 	})
-	if got, err := c.ReadSwarmStateEntry(ctx, objectID(t, big)); err != nil || !objectID(t, got).IsEqual(objectID(t, big)) {
+	if got, err := c.GetSwarmEntry(ctx, objectID(t, big)); err != nil || !objectID(t, got).IsEqual(objectID(t, big)) {
 		t.Errorf("read an entry of 64 KiB = %v, %v; want the entry", got, err)
 	}
 }
@@ -108,7 +108,7 @@ func TestReadClientBatchEncoding(t *testing.T) {
 
 	batchMode := make(chan bool, 1)
 	var received []*astral.ObjectID
-	c := clientForOp(t, "user.read_swarm_state_entry", func(_ *astral.Context, q *routing.IncomingQuery, args readArgs) error {
+	c := clientForOp(t, "user.get_swarm_entry", func(_ *astral.Context, q *routing.IncomingQuery, args readArgs) error {
 		batchMode <- args.ID == nil
 
 		ch := q.Accept()
@@ -124,8 +124,8 @@ func TestReadClientBatchEncoding(t *testing.T) {
 	})
 
 	var got []answer
-	if err := c.ReadSwarmStateEntries(astral.NewContext(nil), ids, collectAnswers(&got)); err != nil {
-		t.Fatalf("ReadSwarmStateEntries: %v; want nil after the target's eos", err)
+	if err := c.GetSwarmEntries(astral.NewContext(nil), ids, collectAnswers(&got)); err != nil {
+		t.Fatalf("GetSwarmEntries: %v; want nil after the target's eos", err)
 	}
 
 	if !<-batchMode {
@@ -158,7 +158,7 @@ func TestReadClientBatchEncoding(t *testing.T) {
 // A refusal is the target's only answer: got sees it, and the call returns it
 // rather than a bare unexpected end of stream.
 func TestReadClientReturnsTheRefusal(t *testing.T) {
-	c := clientForOp(t, "user.read_swarm_state_entry", func(_ *astral.Context, q *routing.IncomingQuery, _ readArgs) error {
+	c := clientForOp(t, "user.get_swarm_entry", func(_ *astral.Context, q *routing.IncomingQuery, _ readArgs) error {
 		ch := q.Accept()
 		defer ch.Close()
 		return ch.Send(auth.ErrNotPermitted)
@@ -166,7 +166,7 @@ func TestReadClientReturnsTheRefusal(t *testing.T) {
 
 	var got []answer
 	ids := []*astral.ObjectID{objectID(t, astral.NewString8("entry"))}
-	err := c.ReadSwarmStateEntries(astral.NewContext(nil), ids, collectAnswers(&got))
+	err := c.GetSwarmEntries(astral.NewContext(nil), ids, collectAnswers(&got))
 
 	var msg *astral.ErrorMessage
 	if !errors.As(err, &msg) || err.Error() != auth.ErrNotPermitted.Error() {
@@ -182,7 +182,7 @@ func TestReadClientReturnsTheRefusal(t *testing.T) {
 func TestReadClientReportsACutBatch(t *testing.T) {
 	entry := astral.NewString8("entry a")
 	ids := []*astral.ObjectID{objectID(t, entry), objectID(t, astral.NewString8("entry b"))}
-	c := clientForOp(t, "user.read_swarm_state_entry", func(_ *astral.Context, q *routing.IncomingQuery, _ readArgs) error {
+	c := clientForOp(t, "user.get_swarm_entry", func(_ *astral.Context, q *routing.IncomingQuery, _ readArgs) error {
 		ch := q.Accept()
 		defer ch.Close()
 		if _, err := ch.Receive(); err != nil {
@@ -192,7 +192,7 @@ func TestReadClientReportsACutBatch(t *testing.T) {
 	})
 
 	var got []answer
-	err := c.ReadSwarmStateEntries(astral.NewContext(nil), ids, collectAnswers(&got))
+	err := c.GetSwarmEntries(astral.NewContext(nil), ids, collectAnswers(&got))
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("err = %v; want %v", err, io.ErrUnexpectedEOF)
 	}

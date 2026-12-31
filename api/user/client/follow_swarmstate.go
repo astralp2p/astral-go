@@ -8,7 +8,7 @@ import (
 	"github.com/astralp2p/astral-go/sig"
 )
 
-// FollowSwarmState streams a *user.SwarmStateRef for each entry in the target
+// FollowSwarmstate streams a *user.SwarmStateRef for each entry in the target
 // node's SwarmState; the error pointer is valid only after the channel closes.
 // The target sends the ref of each entry it holds, then eos. With follow, a nil
 // ref marks that eos, and the refs of the entries the target adds later follow
@@ -20,11 +20,11 @@ import (
 // ends cleanly at an eos: the first without follow, the second with it. A
 // stream that ends otherwise sets io.ErrUnexpectedEOF, or the error of ctx once
 // ctx ends.
-func (client *Client) FollowSwarmState(ctx *astral.Context, follow bool) (<-chan *user.SwarmStateRef, *error) {
+func (client *Client) FollowSwarmstate(ctx *astral.Context, follow bool) (<-chan *user.SwarmStateRef, *error) {
 	out := make(chan *user.SwarmStateRef)
 	errPtr := new(error)
 
-	ch, err := client.queryCh(ctx, user.OpFollowSwarmState, query.Args{"follow": follow})
+	ch, err := client.queryCh(ctx, user.OpFollowSwarmstate, query.Args{"follow": follow})
 	if err != nil {
 		// why: a range over a nil channel blocks forever, and a caller ranges
 		// before it reads the error.
@@ -58,7 +58,7 @@ func (client *Client) FollowSwarmState(ctx *astral.Context, follow bool) (<-chan
 	return out, errPtr
 }
 
-// FollowSwarmState calls the operation on the default client.
-func FollowSwarmState(ctx *astral.Context, follow bool) (<-chan *user.SwarmStateRef, *error) {
-	return Default().FollowSwarmState(ctx, follow)
+// FollowSwarmstate calls the operation on the default client.
+func FollowSwarmstate(ctx *astral.Context, follow bool) (<-chan *user.SwarmStateRef, *error) {
+	return Default().FollowSwarmstate(ctx, follow)
 }
