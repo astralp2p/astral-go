@@ -13,8 +13,8 @@ import (
 // name.
 const SwarmStateVFS = "swarmstate"
 
-// SwarmStateRef names one SwarmState entry. user.follow_swarm_state sends one
-// for each entry, and user.read_swarm_state_entry answers the entry ID names.
+// SwarmStateRef names one SwarmState entry. user.follow_swarmstate sends one
+// for each entry, and user.get_swarm_entry answers the entry ID names.
 // The entry's file is /<Kind>/<ID> (Path) in the VFS named SwarmStateVFS of the
 // node that sent it.
 type SwarmStateRef struct {
