@@ -21,7 +21,6 @@ type opArgs struct {
 	From      *string
 	To        *string
 	Recursive *bool
-	Endpoint  *string
 }
 
 // clientForOp returns a client of a stub that serves the one op method.
@@ -64,14 +63,6 @@ var opCases = []struct {
 		answer: []astral.Object{&astral.Ack{}},
 		call: func(c *Client, ctx *astral.Context, vfsID *astral.Identity) error {
 			return c.Create(ctx, vfsID)
-		},
-	},
-	{
-		method: "vfs.set_evaluator",
-		want:   opArgs{Endpoint: ptr("astral://app:vfs.authorize")},
-		answer: []astral.Object{&astral.Ack{}},
-		call: func(c *Client, ctx *astral.Context, vfsID *astral.Identity) error {
-			return c.SetEvaluator(ctx, vfsID, "astral://app:vfs.authorize")
 		},
 	},
 	{
@@ -176,7 +167,7 @@ func TestOpsSendTheirArgs(t *testing.T) {
 				want := call.want
 				if !got.VFS.IsEqual(vfsID) || !equalPtr(got.Name, want.Name) || !equalPtr(got.Path, want.Path) ||
 					!equalPtr(got.From, want.From) || !equalPtr(got.To, want.To) ||
-					!equalPtr(got.Recursive, want.Recursive) || !equalPtr(got.Endpoint, want.Endpoint) {
+					!equalPtr(got.Recursive, want.Recursive) {
 					t.Fatalf("sent %+v; want %+v", got, want)
 				}
 			}

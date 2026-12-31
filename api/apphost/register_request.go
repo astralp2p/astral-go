@@ -18,8 +18,7 @@ import (
 // Icon is the bytes of the app's icon, an image file, and empty for none. The
 // node stores them as one object and neither reads nor verifies them.
 //
-// The app creates its VFSes by using them, and names their evaluator with
-// vfs.set_evaluator, so the request asks for neither.
+// The app creates its VFSes by using them, so the request asks for none.
 type RegisterRequest struct {
 	Name astral.String8
 	Icon astral.Bytes16
