@@ -11,9 +11,13 @@ import (
 // means that authority is reached — a request, a query, a local lookup. What it
 // does not do is decide: the answer is the authority's.
 //
+// The question is the action itself, or a *ConstrainedAction when contracts
+// constrain an action of a type registered at runtime. An authority that does
+// not know a question's type refuses it.
+//
 // An error is a question that could not be put, which is not an answer. A caller
 // that cannot reach its authority has been permitted nothing, so an error
 // refuses rather than defaults.
 type AuthorizeAsk interface {
-	Ask(ctx *astral.Context, action Authorizable) (allow bool, err error)
+	Ask(ctx *astral.Context, question astral.Object) (allow bool, err error)
 }

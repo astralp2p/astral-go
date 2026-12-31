@@ -15,3 +15,7 @@ var ErrNotPermitted = astral.NewError("not permitted")
 
 // ErrInvalidClause refuses a clause ValidateClause refuses. A refusal reads "invalid clause: <type>: <detail>".
 var ErrInvalidClause = astral.NewError("invalid clause")
+
+// ErrUnknownType is wrapped by the refusal of a clause whose type, or the type of one of its constraints, has no
+// blueprint in this process. Registering the type can make the clause valid.
+var ErrUnknownType = errors.New("unknown type")

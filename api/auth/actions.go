@@ -6,7 +6,7 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// ManageAuthorizerAction allows the identity to set, list and remove external authorizers.
+// ManageAuthorizerAction allows the identity to set, add, list and remove external authorizers.
 // TargetID is the actor an authorizer answers for; nil is an authorizer for every actor.
 type ManageAuthorizerAction struct {
 	Check
