@@ -8,7 +8,6 @@ import (
 
 	"github.com/astralp2p/astral-go/api/apphost"
 	"github.com/astralp2p/astral-go/api/auth"
-	"github.com/astralp2p/astral-go/api/messaging"
 	"github.com/astralp2p/astral-go/api/user"
 	"github.com/astralp2p/astral-go/api/vfs"
 	"github.com/astralp2p/astral-go/astral"
@@ -32,7 +31,6 @@ func roundTripCases(t *testing.T) []struct {
 	actor := astral.GenerateIdentity()
 	vfsID := astral.GenerateIdentity()
 	nodeID := astral.GenerateIdentity()
-	mailboxID := astral.GenerateIdentity()
 	requestID := &astral.ObjectID{Size: 7}
 	requestID.Hash[0] = 1
 
@@ -50,8 +48,6 @@ func roundTripCases(t *testing.T) []struct {
 			&vfs.ReadAction{Check: auth.NewCheck(actor), VFSID: vfsID, Path: "/r"}},
 		{"HostedIdentityRole", &apphost.HostedIdentityRole{}, func() auth.Role { return &apphost.HostedIdentityRole{} },
 			&apphost.ApproveAppRegistrationAction{Check: auth.NewCheck(actor), RequestID: requestID}},
-		{"HostedMailboxRole", &messaging.HostedMailboxRole{}, func() auth.Role { return &messaging.HostedMailboxRole{} },
-			&messaging.ReadMailboxAction{Check: auth.NewCheck(actor), MailboxID: mailboxID}},
 		{"OwnerRole", &vfs.OwnerRole{}, func() auth.Role { return &vfs.OwnerRole{} },
 			&vfs.ReadAction{Check: auth.NewCheck(actor), VFSID: vfsID, Path: "/o"}},
 	}

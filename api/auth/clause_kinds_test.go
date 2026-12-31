@@ -6,7 +6,6 @@ import (
 
 	"github.com/astralp2p/astral-go/api/apphost"
 	"github.com/astralp2p/astral-go/api/auth"
-	"github.com/astralp2p/astral-go/api/messaging"
 	"github.com/astralp2p/astral-go/api/nodes"
 	"github.com/astralp2p/astral-go/api/objects"
 	"github.com/astralp2p/astral-go/api/services"
@@ -59,7 +58,6 @@ func TestRolesPassAtDelegationZeroOnly(t *testing.T) {
 		&user.SwarmTrustedMemberRole{},
 		&user.SwarmMemberRole{},
 		&apphost.HostedIdentityRole{},
-		&messaging.HostedMailboxRole{},
 		&vfs.OwnerRole{},
 	} {
 		typ := astral.String8(r.ObjectType())

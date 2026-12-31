@@ -18,8 +18,6 @@ import (
 	_ "github.com/astralp2p/astral-go/api/inference"
 	_ "github.com/astralp2p/astral-go/api/ip"
 	_ "github.com/astralp2p/astral-go/api/kcp"
-	_ "github.com/astralp2p/astral-go/api/mcp"
-	_ "github.com/astralp2p/astral-go/api/messaging"
 	_ "github.com/astralp2p/astral-go/api/nat"
 	_ "github.com/astralp2p/astral-go/api/nearby"
 	_ "github.com/astralp2p/astral-go/api/nodes"

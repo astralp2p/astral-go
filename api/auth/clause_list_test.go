@@ -14,8 +14,6 @@ import (
 	"github.com/astralp2p/astral-go/api/ip"
 	"github.com/astralp2p/astral-go/api/kcp"
 	"github.com/astralp2p/astral-go/api/log"
-	"github.com/astralp2p/astral-go/api/mcp"
-	"github.com/astralp2p/astral-go/api/messaging"
 	"github.com/astralp2p/astral-go/api/nat"
 	"github.com/astralp2p/astral-go/api/nearby"
 	"github.com/astralp2p/astral-go/api/nodes"
@@ -42,7 +40,6 @@ func TestClauseListRoles(t *testing.T) {
 		{"mod.user.swarm_trusted_member_role", &user.SwarmTrustedMemberRole{}, ""},
 		{"mod.user.swarm_member_role", &user.SwarmMemberRole{}, ""},
 		{"mod.apphost.hosted_identity_role", &apphost.HostedIdentityRole{}, ""},
-		{"mod.messaging.hosted_mailbox_role", &messaging.HostedMailboxRole{}, ""},
 	} {
 		t.Run(tc.objectType, func(t *testing.T) { checkType(t, tc.objectType, tc.role, tc.fields) })
 	}
@@ -77,8 +74,6 @@ func TestClauseListActions(t *testing.T) {
 		{"mod.dir.apply_filters_action", &dir.ApplyFiltersAction{}, ""},
 		{"mod.dir.set_alias_action", &dir.SetAliasAction{}, ""},
 		{"mod.log.listen_action", &log.ListenAction{}, ""},
-		{"mod.mcp.see_agent_action", &mcp.SeeAgentAction{}, "AgentID *astral.Identity"},
-		{"mod.mcp.manage_agent_action", &mcp.ManageAgentAction{}, "AgentID *astral.Identity"},
 		{"mod.user.claim_node_action", &user.ClaimNodeAction{}, ""},
 		{"mod.user.adopt_node_action", &user.AdoptNodeAction{}, "NodeID *astral.Identity, Powers []astral.String8"},
 		{"mod.user.expel_node_action", &user.ExpelNodeAction{}, "SubjectID *astral.Identity"},
@@ -115,11 +110,6 @@ func TestClauseListActions(t *testing.T) {
 		{"mod.ip.see_addresses_action", &ip.SeeAddressesAction{}, ""},
 		{"mod.nearby.see_nearby_action", &nearby.SeeNearbyAction{}, ""},
 		{"mod.nearby.broadcast_action", &nearby.BroadcastAction{}, ""},
-		{"mod.messaging.see_mailbox_action", &messaging.SeeMailboxAction{}, "MailboxID *astral.Identity"},
-		{"mod.messaging.manage_mailbox_action", &messaging.ManageMailboxAction{}, "MailboxID *astral.Identity"},
-		{"mod.messaging.send_message_action", &messaging.SendMessageAction{}, "ToID *astral.Identity"},
-		{"mod.messaging.receive_message_action", &messaging.ReceiveMessageAction{}, "FromID *astral.Identity"},
-		{"mod.messaging.read_mailbox_action", &messaging.ReadMailboxAction{}, "MailboxID *astral.Identity"},
 		{"mod.crypto.register_signer_action", &auth.RegisterSignerAction{}, "Key *crypto.PublicKey"},
 		{"mod.auth.manage_authorizer_action", &auth.ManageAuthorizerAction{}, "Action astral.String8, TargetID *astral.Identity"},
 	} {

@@ -7,7 +7,7 @@ import (
 	"github.com/astralp2p/astral-go/astral"
 )
 
-// HostedIdentityRole is held by an identity this node hosts: an app, a messaging participant or an MCP agent.
+// HostedIdentityRole is held by an identity this node hosts: an app.
 type HostedIdentityRole struct {
 	auth.RoleCheck
 }
