@@ -18,6 +18,9 @@ const (
 	MethodRequestContract = "apphost.request_contract"
 	MethodWhoami          = "apphost.whoami"
 	MethodHosts           = "apphost.hosts"
+	MethodCreateGroup     = "apphost.create_group"
+	MethodListGroup       = "apphost.list_group"
+	MethodJoinGroup       = "apphost.join_group"
 )
 
 var ErrProtocolError = errors.New("protocol error")

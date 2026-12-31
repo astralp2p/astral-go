@@ -70,6 +70,26 @@ func TestApphostWireTypesRoundTrip(t *testing.T) {
 			obj:   signedAppRequest(t, vectorAppRequest()),
 			fresh: &SignedAppRequest{}, json: &SignedAppRequest{},
 		},
+		{
+			name:  "signed app group",
+			obj:   &SignedAppGroup{AppGroup: vectorAppGroup(), HostSig: validGroupSig(t)},
+			fresh: &SignedAppGroup{}, json: &SignedAppGroup{},
+		},
+		{
+			name:  "app group info",
+			obj:   &AppGroupInfo{ID: groupID(t, "group"), Name: "Home wiki", Purpose: "wiki", CreatedBy: worstIdentity(), Members: []*astral.Identity{worstIdentity()}},
+			fresh: &AppGroupInfo{}, json: &AppGroupInfo{},
+		},
+		{
+			name:  "signed app group join request",
+			obj:   &SignedAppGroupJoinRequest{AppGroupJoinRequest: NewAppGroupJoinRequest(worstIdentity(), groupID(t, "group"))},
+			fresh: &SignedAppGroupJoinRequest{}, json: &SignedAppGroupJoinRequest{},
+		},
+		{
+			name:  "app group member role",
+			obj:   &AppGroupMemberRole{GroupID: groupID(t, "group")},
+			fresh: &AppGroupMemberRole{}, json: &AppGroupMemberRole{},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			roundTrip(t, tc.obj, tc.fresh, tc.json)
@@ -107,6 +127,13 @@ func TestApphostObjectTypes(t *testing.T) {
 		"mod.apphost.register_request":   &RegisterRequest{},
 		"mod.apphost.app_request":        &AppRequest{},
 		"mod.apphost.signed_app_request": &SignedAppRequest{},
+
+		"mod.apphost.app_group":                     &AppGroup{},
+		"mod.apphost.signed_app_group":              &SignedAppGroup{},
+		"mod.apphost.app_group_info":                &AppGroupInfo{},
+		"mod.apphost.app_group_join_request":        &AppGroupJoinRequest{},
+		"mod.apphost.signed_app_group_join_request": &SignedAppGroupJoinRequest{},
+		"mod.apphost.app_group_member_role":         &AppGroupMemberRole{},
 	} {
 		if got := obj.ObjectType(); got != want {
 			t.Errorf("%T.ObjectType() = %q, want %q", obj, got, want)
