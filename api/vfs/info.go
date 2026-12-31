@@ -9,10 +9,6 @@ import (
 // Info is the facts about one VFS.
 //
 // VFS and Name name the VFS. Root is the ObjectID of its root folder.
-// Evaluator is the evaluator of the identity VFS, which answers for all its
-// VFSes: the endpoint the node asks about a caller its own rules refuse, of
-// the form astral://<identity-or-alias>:vfs.authorize; empty means no
-// evaluator.
 //
 // Limits belong to the identity and cover all its VFSes together; no VFS has
 // limits of its own. Usage and Inodes are the identity's totals: the sums of
@@ -32,7 +28,6 @@ type Info struct {
 	Quota      astral.Uint64
 	Inodes     astral.Uint64
 	InodeLimit astral.Uint64
-	Evaluator  astral.String8
 	VFSUsage   astral.Uint64
 	VFSInodes  astral.Uint64
 	VFSCount   astral.Uint64
